@@ -236,5 +236,5 @@ Owner: Planner. Tidak ada worker yang menyentuh berkas di bagian ini.
 4. `/admin` dan `/admin.csv` menampilkan `Jarak_hotspot_px` + `Kategori_klik`; `data/laporan.md` memuat `DRAFT`.
 5. Empat screenshot README benar-benar dari `demo/`; `README.md` mengikuti bagian `BLANK_README`.
 6. Alur-dipandu terbukti pada proyek tiruan, termasuk cabang Windows-native (perintah versi PowerShell, path relatif).
-7. Tidak ada dependency npm; tidak ada berkas berisi `/mnt/`.
+7. Tidak ada dependency npm; tidak ada path `/mnt/` di kode, `config.json`, atau perintah yang dikirim ke pengguna (prosa aturan yang melarangnya tentu boleh).
 8. Semua ini diverifikasi Planner di branch integrasi sebelum task dicentang.
