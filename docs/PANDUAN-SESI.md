@@ -57,7 +57,8 @@ manual, `/admin` hanya memberi angka tanpa sebab — dan bagian naratif laporan 
 
 ## 4. Tiga hal yang mudah disalahpahami
 
-**Tombol `Tampilkan area klik`** — default mati. Kalau partisipan menyalakannya, langkah dan
+**Tombol `Sorot area klik`** — default mati (disembunyikan total di mode `pemula`). Kalau
+partisipan menyalakannya, langkah dan
 kesalahan sesudahnya menjadi lebih mudah (area klik tersorot), sehingga angkanya tidak sebanding
 dengan peserta lain. Pemakaiannya tercatat di `data/results.json` (`bantuan.sorotKlik` dan
 `bantuan.sorotKlikKali`), jadi saat analisis pisahkan mereka.
