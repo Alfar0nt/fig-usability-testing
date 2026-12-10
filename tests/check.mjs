@@ -237,6 +237,26 @@ try {
   assert.ok(rowP9.includes("pemula"), rowP9);
   assert.ok(rowP9.includes("FU1=ya"), rowP9);
 
+// AUTH-1: rute penguji dikunci di mode publik
+// Berkas hasil sendiri supaya tidak bertabrakan dengan server non-publik di atas.
+const dirPub = await mkdtemp(path.join(tmpdir(), "fut-pub-"));
+const pub = createServer({ resultsPath: path.join(dirPub, "results.json"), prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", dataDir: dirPub, publicMode: true });
+pub.listen(0, "127.0.0.1");
+await once(pub, "listening");
+const pbase = `http://127.0.0.1:${pub.address().port}`;
+assert.equal((await fetch(`${pbase}/admin`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin?t=salah`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin.csv`)).status, 401);
+assert.equal((await fetch(`${pbase}/api/summary`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin?t=${pub.publik.tokenAdmin}`)).status, 200);
+assert.equal((await fetch(`${pbase}/admin.csv?t=${pub.publik.tokenAdmin}`)).status, 200);
+// token peserta TIDAK boleh membuka rute penguji
+const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")[0];
+assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
+// non-publik: perilaku lama utuh
+assert.equal((await fetch(`${base}/admin`)).status, 200);
+pub.close();
+
 } finally {
   srv.close();
   await once(srv, "close");

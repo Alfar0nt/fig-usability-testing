@@ -1,5 +1,6 @@
 import http from "node:http";
 import os from "node:os";
+import { randomBytes } from "node:crypto";
 import { promises as fs, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -7,7 +8,23 @@ import { computeSummary, csvCell } from "./public/logic.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 1024 * 1024;
+const COOKIE = "fut_t";
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml" };
+
+function parseToken(req, url) {
+  const dariQuery = url.searchParams.get("t");
+  if (dariQuery) return dariQuery;
+  const dariHeader = req.headers["x-token"];
+  if (dariHeader) return Array.isArray(dariHeader) ? dariHeader[0] : dariHeader;
+  const dariCookie = String(req.headers.cookie || "").split(";").map((item) => item.trim()).find((item) => item.startsWith(`${COOKIE}=`));
+  return dariCookie ? decodeURIComponent(dariCookie.slice(COOKIE.length + 1)) : null;
+}
+function slotPeserta(config) {
+  const prefix = config.partisipan?.prefixKode || "P";
+  const jumlah = Math.max(0, Number(config.partisipan?.jumlah) || 5);
+  return Array.from({ length: jumlah }, (_, index) => `${prefix}${index + 1}`);
+}
+function buatToken() { return randomBytes(16).toString("hex"); }
 
 export function parseArgs(argv = []) {
   const options = { demo: false, port: Number(process.env.PORT) || 8080, prototypeDir: process.env.PROTOTYPE_DIR || "public", configPath: "config.json" };
@@ -100,10 +117,15 @@ export function renderAdmin(records, summary, port = 8080) {
   return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
 }
 
-export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080 } = {}) {
+export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080, publicMode = false } = {}) {
   const configFile = path.resolve(ROOT, configPath);
   const prototypeRoot = path.resolve(ROOT, prototypeDir);
   const config = jsonFile(configFile, "config.json");
+  const publik = { base: null, tokenAdmin: "", tokenSesi: new Map() };
+  if (publicMode) {
+    publik.tokenAdmin = buatToken();
+    for (const kode of slotPeserta(config)) publik.tokenSesi.set(buatToken(), kode);
+  }
   const candidateMapPath = mapPath ? path.resolve(ROOT, mapPath) : [path.join(prototypeRoot, "prototype-map.json"), path.join(prototypeRoot, "map.json")].find((candidate) => {
     try { readFileSync(candidate); return true; } catch { return false; }
   });
@@ -142,10 +164,16 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
     await fs.rename(tempFile, resultsFile);
   }
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     (async () => {
       const url = new URL(req.url, "http://localhost");
       const pathname = url.pathname;
+      if (publicMode) {
+        const token = parseToken(req, url);
+        if (token && url.searchParams.has("t")) res.setHeader("set-cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`);
+        const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary";
+        if (ruteAdmin && token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });
+      }
       if (pathname === "/api/config" && req.method === "GET") return sendJson(res, 200, config);
       if (pathname === "/api/prototype" && req.method === "GET") return sendJson(res, 200, prototypeMap);
       if (pathname === "/api/state" && req.method === "GET") {
@@ -211,6 +239,9 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
       else res.end();
     });
   });
+  server.publik = publik;
+  server.setPublicBase = (url) => { publik.base = url; };
+  return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
