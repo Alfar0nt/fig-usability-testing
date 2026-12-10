@@ -113,10 +113,18 @@ function renderCsv(records, summary) {
   rows.push([], ["DRAFT", "Peringatan: angka area-tak-berfungsi perlu ditinjau manual."]);
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
-export function renderAdmin(records, summary, port = 8080) {
+export function renderAdmin(records, summary, port = 8080, publik = null) {
   const base = lanBaseUrl(port);
   const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td><td>${escapeHtml(row.modeSesi || "-")}</td></tr>`).join("");
-  const links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a></p>`;
+  let links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a></p>`;
+  if (publik) {
+    if (publik.base) {
+      const daftar = [...publik.tokenSesi.entries()].map(([token, kode]) => `<li>${escapeHtml(kode)}: <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=pemula`)}">pemula</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=expert`)}">expert</a></li>`).join("");
+      links = `<p>Penguji: <a href="${escapeHtml(`${publik.base}/admin?t=${publik.tokenAdmin}`)}">buka /admin</a></p><ul>${daftar}</ul><p>Catatan: tautan ini memuat token, jangan disebar.</p>`;
+    } else {
+      links = "<p>Menunggu URL tunnel...</p>";
+    }
+  }
   return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
 }
 
@@ -254,7 +262,7 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
       if ((pathname === "/admin" || pathname === "/admin.csv") && req.method === "GET") {
         const records = await readRecords();
         const summary = summaryFor(records);
-        if (pathname === "/admin") return send(res, 200, renderAdmin(records, summary, port), "text/html; charset=utf-8");
+        if (pathname === "/admin") return send(res, 200, renderAdmin(records, summary, port, publicMode ? publik : null), "text/html; charset=utf-8");
         return send(res, 200, renderCsv(records, summary), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="usability-hasil.csv"' });
       }
       if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Metode tidak didukung." });

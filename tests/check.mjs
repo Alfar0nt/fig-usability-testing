@@ -158,6 +158,13 @@ for (const key of ["modeSesi", "tampilan", "aturanInput", "followUp"]) assert.ok
 const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
 assert.match(adminHtml, /\?mode=pemula/);
 assert.match(adminHtml, /\?mode=expert/);
+// ADMIN-1: mode publik menampilkan tautan per slot; non-publik tetap tautan LAN
+const htmlPub = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} }, 8080, { base: "https://uji.trycloudflare.com", tokenAdmin: "ADM", tokenSesi: new Map([["T1", "P1"]]) });
+assert.match(htmlPub, /https:\/\/uji\.trycloudflare\.com\/\?t=T1&amp;mode=pemula/);
+assert.match(htmlPub, /t=ADM/);
+assert.match(htmlPub, /P1/);
+assert.match(adminHtml, /Tautan sesi/); // regresi: perilaku lama
+assert.doesNotMatch(adminHtml, /trycloudflare/);
 const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
 assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
