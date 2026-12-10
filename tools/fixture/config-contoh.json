@@ -1,0 +1,33 @@
+{
+  "aplikasi": "Aplikasi Contoh",
+  "deskripsi": "Contoh config untuk uji pipeline, bukan proyek nyata.",
+  "sumber": { "jenis": "figcraft", "link": "contoh.figcraft", "halaman": "Desktop Web", "pageId": 1 },
+  "mcp": { "tersedia": true, "nama": "figcraft" },
+  "viewBox": { "width": 1440, "height": 900 },
+  "partisipan": { "jumlah": 5, "prefixKode": "P" },
+  "peran": ["customer"],
+  "aturanPeran": { "01": "customer", "02": "customer", "03": "customer" },
+  "tugas": {
+    "jumlah": 2,
+    "sumber": "manual",
+    "items": [
+      { "id": "T1", "role": "customer", "start": "02 Form Booking", "goal": "03 Pembayaran",
+        "skenario": "Buka form booking.", "indikator": "Form booking terbuka.", "batasan": "Tanpa login." },
+      { "id": "T2", "role": "customer", "start": "03 Pembayaran", "goal": "02 Form Booking",
+        "skenario": "Lanjut ke pembayaran.", "indikator": "Halaman pembayaran terbuka.", "batasan": "Satu percobaan." }
+    ]
+  },
+  "kuesioner": {
+    "jenis": "baku-7",
+    "items": [
+      { "kode": "S1", "pernyataan": "Saya merasa mudah memahami tampilan aplikasi." },
+      { "kode": "S2", "pernyataan": "Saya mudah menemukan menu yang dibutuhkan." },
+      { "kode": "S3", "pernyataan": "Informasi yang disajikan mudah dipahami." },
+      { "kode": "S4", "pernyataan": "Saya merasa nyaman menggunakan aplikasi." },
+      { "kode": "S5", "pernyataan": "Saya merasa yakin ketika melakukan aktivitas di aplikasi." },
+      { "kode": "S6", "pernyataan": "Saya tidak mengalami banyak kesulitan ketika menggunakan aplikasi." },
+      { "kode": "S7", "pernyataan": "Secara keseluruhan, saya puas menggunakan aplikasi." }
+    ]
+  },
+  "server": { "port": 8080, "hasil": "data/results.json", "direktoriPrototipe": "public" }
+}

@@ -1,0 +1,89 @@
+{
+  "id": 1,
+  "name": "Desktop Web",
+  "type": "PAGE",
+  "children": [
+    {
+      "id": 1,
+      "name": "01 Beranda",
+      "type": "FRAME",
+      "absoluteBounds": { "x": 0, "y": 0, "width": 1440, "height": 900 },
+      "children": [
+        {
+          "id": 11,
+          "name": "CTA 02",
+          "type": "RECTANGLE",
+          "absoluteBounds": { "x": 100, "y": 100, "width": 50, "height": 50 },
+          "interactions": [
+            { "trigger": { "type": "onClick" }, "actions": [ { "type": "navigate", "dest": 2 } ] }
+          ]
+        },
+        {
+          "id": 12,
+          "name": "CTA 02 duplikat",
+          "type": "RECTANGLE",
+          "absoluteBounds": { "x": 100, "y": 100, "width": 50, "height": 50 },
+          "interactions": [
+            { "trigger": { "type": "onClick" }, "actions": [ { "type": "navigate", "dest": 2 } ] }
+          ]
+        },
+        {
+          "id": 13,
+          "name": "CTA 03",
+          "type": "RECTANGLE",
+          "absoluteBounds": { "x": 200, "y": 150, "width": 80, "height": 40 },
+          "interactions": [
+            { "trigger": { "type": "onClick" }, "actions": [ { "type": "openOverlay", "dest": 3 } ] }
+          ]
+        },
+        {
+          "id": 14,
+          "name": "Keluar Peta",
+          "type": "RECTANGLE",
+          "absoluteBounds": { "x": 300, "y": 200, "width": 40, "height": 40 },
+          "interactions": [
+            { "trigger": { "type": "onClick" }, "actions": [ { "type": "navigate", "dest": 999 } ] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "02 Form Booking",
+      "type": "FRAME",
+      "absoluteBounds": { "x": 1600, "y": 0, "width": 1440, "height": 900 },
+      "children": [
+        {
+          "id": 21,
+          "name": "Lanjut 03",
+          "type": "RECTANGLE",
+          "absoluteBounds": { "x": 2800, "y": 700, "width": 80, "height": 40 },
+          "interactions": [
+            { "trigger": { "type": "onClick" }, "actions": [ { "type": "navigate", "dest": 3 } ] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "03 Pembayaran",
+      "type": "FRAME",
+      "absoluteBounds": { "x": 3200, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    },
+    {
+      "id": 4,
+      "name": "99 Lain",
+      "type": "FRAME",
+      "absoluteBounds": { "x": 4800, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    },
+    {
+      "id": 5,
+      "name": "01 Beranda",
+      "type": "FRAME",
+      "absoluteBounds": { "x": 7200, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    }
+  ]
+}
