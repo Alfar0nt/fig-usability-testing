@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
-import { createServer, parseArgs } from "../server.mjs";
+import { createServer, parseArgs, renderAdmin } from "../server.mjs";
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
 assert.equal(kategoriKlik(6), "target-kekecilan");
@@ -138,6 +138,17 @@ assert.match(cssSource, /#followUpModal/);
 // Regresi: sesi baru (kode berbeda) wajib menerapkan mode lagi agar `session.tampilan` ada.
 assert.match(appSource, /session\.pengalaman = experience;[\s\S]*?terapkanMode\(\)/);
 
+// F2.6: ekspor & dokumen fase 2.
+const rootConfig = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
+for (const key of ["modeSesi", "tampilan", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
+const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
+assert.match(adminHtml, /\?mode=pemula/);
+assert.match(adminHtml, /\?mode=expert/);
+const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
+assert.match(agentsDoc, /mode sesi default/i);
+assert.match(agentsDoc, /posisi panel/i);
+assert.match(agentsDoc, /kolom input/i);
+
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
 const resultsPath = path.join(tempDir, "results.json");
@@ -186,7 +197,14 @@ try {
   assert.ok(csv.includes("Kategori_klik"));
   assert.ok(csv.includes("Navigasi_buntu"));
   assert.ok(csv.includes("Klik_tanpa_data"));
+  assert.ok(csv.includes("Mode_sesi"));
+  assert.ok(csv.includes("Jalur_cocok"));
+  assert.ok(csv.includes("Input_terisi"));
+  assert.ok(csv.includes("Input_nilai"));
+  assert.ok(csv.includes("Follow_up"));
   assert.ok(csv.includes("area-tak-berfungsi"));
+  assert.ok(laporan.includes("### Jawaban lanjutan"));
+  assert.ok(laporan.includes("Mode sesi"));
 
 } finally {
   srv.close();

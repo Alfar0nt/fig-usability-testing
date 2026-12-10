@@ -256,8 +256,6 @@ function recordMiss(frame, point, category, distance) {
 function finishTask(status, via = "manual") {
   const active = activeTask();
   if (!active) return;
-  clearTimeout(inputTimer);
-  catatInput();
   const task = taskById(active.id);
   const jalurDiharapkan = jalurTerpendek(map, task.start, task.goal);
   const record = {
@@ -325,6 +323,8 @@ function clickHotspot(event) {
     return;
   }
   active.jumlah_langkah++;
+  clearTimeout(inputTimer);
+  catatInput();
   if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
   else session.ui.overlayDari = null;
   session.ui.frameId = hotspot.target;
@@ -506,8 +506,8 @@ function attachEvents() {
     renderInstruksi();
     save();
   });
-  $("#btnBerhasil").addEventListener("click", () => finishTask("Berhasil"));
-  $("#btnGagal").addEventListener("click", () => finishTask("Gagal"));
+  $("#btnBerhasil").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Berhasil"); });
+  $("#btnGagal").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Gagal"); });
   $("#hotspots").addEventListener("click", clickHotspot);
   $("#overlayClose").addEventListener("click", () => {
     if (!activeTask() || session.ui.overlayDari == null) return;

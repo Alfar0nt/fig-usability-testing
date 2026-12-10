@@ -209,6 +209,14 @@ Setiap klik yang tidak mengenai hotspot dicatat dengan `jarak_hotspot_px` dan `k
 | `Infinity` (layar tanpa hotspot) | `tanpa-data` | tidak |
 | — (klik hotspot menuju jalan buntu) | `navigasi-buntu` | tidak |
 
+### Mode sesi & pertanyaan lanjutan
+
+Dua mode disediakan lewat tautan di `/admin`: `?mode=pemula` (timer, chip progres, dan tombol
+sorot disembunyikan; pengukuran tetap penuh) dan `?mode=expert` (semua chrome uji tampil).
+Mode default diatur `config.modeSesi`; `?mode=` menimpa per sesi, dan pilihan tercatat di kolom
+`Mode_sesi` pada CSV. Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
+(ya-tidak, skala, pilihan, teks) yang muncul otomatis saat tugas selesai.
+
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ## Batasan

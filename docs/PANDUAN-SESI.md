@@ -12,7 +12,9 @@ Terminal akan mencetak alamat, mis. `Harness siap di http://0.0.0.0:8080`. Cek d
 partisipan: `http://<ip-lan>:8080/`. Kalau tidak bisa dibuka, server belum jalan, port tertutup,
 atau laptop tidak di Wi-Fi yang sama.
 
-Buka juga `http://<ip-lan>:8080/admin` di laptopmu untuk memantau data masuk.
+Buka juga `http://<ip-lan>:8080/admin` di laptopmu untuk memantau data masuk. Halaman itu juga
+mencetak dua tautan berbagi: `?mode=pemula` (chrome uji disembunyikan, pengukuran tetap penuh)
+dan `?mode=expert` (timer dan sorot tampil). Pilihan mode tercatat di kolom `Mode_sesi` CSV.
 
 > Jalankan **satu sesi uji-coba** (`P0`) lebih dulu, lalu hapus/arsipkan hasilnya
 > (`data/results.json`) sebelum 5 sesi nyata. Lebih baik menemukan masalah teknis di `P0`
