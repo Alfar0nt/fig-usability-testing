@@ -1,0 +1,190 @@
+{
+  "id": 1,
+  "name": "Demo",
+  "type": "PAGE",
+  "children": [
+    {
+      "id": "01",
+      "name": "01 Beranda",
+      "type": "FRAME",
+      "absoluteBounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "children": [
+        {
+          "id": 11,
+          "name": "Tombol ke Form Booking",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 100,
+            "y": 100,
+            "width": 260,
+            "height": 64
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "navigate",
+                  "dest": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "name": "Tombol ke Pembayaran",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 100,
+            "y": 200,
+            "width": 260,
+            "height": 64
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "openOverlay",
+                  "dest": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "name": "Bantuan belum berfungsi",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 100,
+            "y": 300,
+            "width": 260,
+            "height": 64
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "navigate",
+                  "dest": 999
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "name": "02 Form Booking",
+      "type": "FRAME",
+      "absoluteBounds": {
+        "x": 1600,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "children": [
+        {
+          "id": 21,
+          "name": "Kembali ke Beranda",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 2400,
+            "y": 100,
+            "width": 180,
+            "height": 56
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "navigate",
+                  "dest": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "name": "Lanjut ke Pembayaran",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 2400,
+            "y": 200,
+            "width": 180,
+            "height": 56
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "navigate",
+                  "dest": 3
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "name": "03 Pembayaran",
+      "type": "FRAME",
+      "absoluteBounds": {
+        "x": 3200,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "children": [
+        {
+          "id": 31,
+          "name": "Batal ke Beranda",
+          "type": "RECTANGLE",
+          "absoluteBounds": {
+            "x": 4000,
+            "y": 100,
+            "width": 180,
+            "height": 56
+          },
+          "interactions": [
+            {
+              "trigger": {
+                "type": "onClick"
+              },
+              "actions": [
+                {
+                  "type": "navigate",
+                  "dest": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

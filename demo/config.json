@@ -1,0 +1,39 @@
+{
+  "aplikasi": "Demo Futsal",
+  "deskripsi": "Prototipe placeholder untuk mode demo dan screenshot README.",
+  "sumber": { "jenis": "figcraft", "link": "demo", "halaman": "Demo", "pageId": 1 },
+  "mcp": { "tersedia": false, "nama": "figcraft" },
+  "viewBox": { "width": 1440, "height": 900 },
+  "partisipan": { "jumlah": 5, "prefixKode": "P" },
+  "peran": ["customer"],
+  "aturanPeran": { "01": "customer", "02": "customer", "03": "customer" },
+  "tugas": {
+    "jumlah": 5,
+    "sumber": "manual",
+    "items": [
+      { "id": "T1", "role": "customer", "start": "01 Beranda", "goal": "02 Form Booking",
+        "skenario": "Buka form booking dari beranda.", "indikator": "Form booking terbuka.", "batasan": "Tanpa login." },
+      { "id": "T2", "role": "customer", "start": "01 Beranda", "goal": "03 Pembayaran",
+        "skenario": "Buka halaman pembayaran lewat menu overlay.", "indikator": "Halaman pembayaran terbuka.", "batasan": "Satu percobaan." },
+      { "id": "T3", "role": "customer", "start": "02 Form Booking", "goal": "01 Beranda",
+        "skenario": "Kembali ke beranda dari form booking.", "indikator": "Beranda tampil kembali.", "batasan": "Tanpa mengisi form." },
+      { "id": "T4", "role": "customer", "start": "02 Form Booking", "goal": "03 Pembayaran",
+        "skenario": "Lanjut dari form booking ke pembayaran.", "indikator": "Halaman pembayaran terbuka.", "batasan": "Satu kali lanjut." },
+      { "id": "T5", "role": "customer", "start": "03 Pembayaran", "goal": "01 Beranda",
+        "skenario": "Batal membayar dan kembali ke beranda.", "indikator": "Beranda tampil kembali.", "batasan": "Tanpa menyelesaikan pembayaran." }
+    ]
+  },
+  "kuesioner": {
+    "jenis": "baku-7",
+    "items": [
+      { "kode": "S1", "pernyataan": "Saya merasa mudah memahami tampilan aplikasi." },
+      { "kode": "S2", "pernyataan": "Saya mudah menemukan menu yang dibutuhkan." },
+      { "kode": "S3", "pernyataan": "Informasi yang disajikan mudah dipahami." },
+      { "kode": "S4", "pernyataan": "Saya merasa nyaman menggunakan aplikasi." },
+      { "kode": "S5", "pernyataan": "Saya merasa yakin ketika melakukan aktivitas di aplikasi." },
+      { "kode": "S6", "pernyataan": "Saya tidak mengalami banyak kesulitan ketika menggunakan aplikasi." },
+      { "kode": "S7", "pernyataan": "Secara keseluruhan, saya puas menggunakan aplikasi." }
+    ]
+  },
+  "server": { "port": 8080, "hasil": "data/results.json", "direktoriPrototipe": "demo" }
+}
