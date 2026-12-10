@@ -432,3 +432,32 @@ perbedaan penafsiran dengan §10–§13.
 | 4 | Mekanisme ekspor docx? | **Langkah agen lewat MCP WordCraft**, bukan Node. `tools/export-docx.mjs` dibatalkan; diganti `data/summary.json` + `/api/summary`. |
 | 5 | Aturan menurunkan `role` dari nama frame? | `config.aturanPeran` (awalan 2 digit → peran) diisi agen saat wawancara; tak cocok → `"umum"`. Peran `error` induk dibuang. |
 | 6 | `navigasi_buntu` (F3) itu apa dan dihitung sebagai apa? | Nilai ke-4 `kategori_klik` (`navigasi-buntu`) + penghitung `jumlah_navigasi_buntu` per tugas; **tidak** menambah `jumlah_kesalahan`. |
+
+### 21.1 Amandemen setelah kritik worker (v2, 2026-12-10)
+
+Diperbarui setelah briefing kritik `fut-a`/`fut-b`. Mengikat dan menggantikan bagian yang
+bertentangan.
+
+1. **`kategori_klik` punya 5 nilai**, bukan 4: tambah `tanpa-data` untuk klik di frame yang
+   sama sekali tidak punya hotspot (`jarak = Infinity`). Nilai ini **tidak** menambah
+   `jumlah_kesalahan`.
+2. **Ambang dinyatakan dalam unit frame** (viewBox 1440×900), bukan px CSS. 6 unit kira-kira
+   4 px pada skala 0,72; menyebutnya "px" menyesatkan.
+3. **Penghitung terpisah per tugas**: `jumlah_kesalahan` (target-kekecilan + berdekatan +
+   area-tak-berfungsi), `jumlah_navigasi_buntu`, `jumlah_klik_tanpa_data`.
+4. **`computeSummary(sessions, konteks)`** — tidak ada lagi daftar tugas/pernyataan
+   ter-hardcode; `konteks = { tasks: [{id}], kuesioner: [{kode}] }`.
+5. **`viewBox` wajib ada di `config.viewBox`**; hotspot di luar viewBox → build gagal.
+6. **Raw Figma dinormalisasi**: id numerik sintetis, `nodeId` string disimpan di frame (tanpa
+   `:`, karena dipakai sebagai nama berkas). Bila MCP tidak mengekspos interaksi,
+   `build-map` gagal keras dan pengguna diarahkan ke mode manual.
+7. **`build-map.mjs` CLI**: `--config --raw --out`. Input pengguna di `tools/raw/`, fixture
+   tes di `tools/fixture/`.
+8. **`--demo` menetapkan dua hal**: `prototypeDir=demo` dan `configPath=demo/config.json`.
+9. **Laporan ditulis setelah tiap `POST /api/state`** dan pada `GET /api/summary`, bukan
+   hanya saat `/admin` dibuka.
+10. **Docx dibuat sekali lalu di-commit**; runtime tidak pernah menghasilkan docx.
+
+Konsekuensi orkestrasi: setiap worktree wajib lulus tesnya sendiri. Tes Worker A memakai
+`tests/fixtures/` (milik A); tes Worker B tidak mengimpor `public/*`. Uji demo end-to-end
+milik Planner (P5).
