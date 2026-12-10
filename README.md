@@ -86,7 +86,8 @@ terikat pada satu aplikasi tertentu.
   ```
 * Harness agen yang bisa menjalankan perintah shell (OpenCode, Claude Code, Codex, Cursor, …)
 * Browser modern (Chrome/Brave/Firefox/Edge) di laptop partisipan, zoom 100%
-* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama)
+* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama) — atau, bila mereka
+  tidak bisa dikumpulkan, akses publik lewat [mode publik](#akses-publik-opsional)
 
 Berjalan di **WSL maupun langsung di Windows**. Perintah shell-nya berbeda (`bash` vs
 PowerShell), tetapi tidak ada perintah khusus Linux di dalam repo ini. Lihat tabel

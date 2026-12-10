@@ -10,7 +10,8 @@ node server.mjs
 
 Terminal akan mencetak alamat, mis. `Harness siap di http://0.0.0.0:8080`. Cek dari laptop
 partisipan: `http://<ip-lan>:8080/`. Kalau tidak bisa dibuka, server belum jalan, port tertutup,
-atau laptop tidak di Wi-Fi yang sama.
+atau laptop tidak di Wi-Fi yang sama. Peserta yang tidak bisa berada di jaringan itu memakai
+jalur publik — lihat §7.
 
 Buka juga `http://<ip-lan>:8080/admin` di laptopmu untuk memantau data masuk. Halaman itu juga
 mencetak dua tautan berbagi: `?mode=pemula` (chrome uji disembunyikan, pengukuran tetap penuh)
@@ -91,6 +92,10 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 | Angka waktu 0,0/0,1 s | hanya terjadi kalau tugas diselesaikan skrip uji, bukan manusia |
 | Data tidak muncul di `/admin` | submit gagal? lihat pesan merah di Langkah 3, cek terminal server |
 | Gambar frame kosong | `node tools/export-frames.mjs --map public/prototype-map.json` |
+| Tautan tunnel "tidak dapat dijangkau" / DNS probe saat dibuka | tunggu 10–15 detik setelah server mencetak URL, lalu muat ulang; record DNS tunnel baru matang |
+| "Tautan ini tidak lengkap atau sudah tidak berlaku" | tautan dibuka tanpa token, atau server sudah di-restart (token dibuat baru) — kirim ulang tautan yang baru |
+| `/admin` membalas 401 | buka lewat tautan penguji `?t=<token-penguji>` yang dicetak server, bukan `/admin` polos |
+
 ## 7. Varian: peserta terlepas (akses publik)
 
 Dipakai bila peserta mengerjakan sendiri dari internet tanpa kamu dampingi.
@@ -106,7 +111,9 @@ Dipakai bila peserta mengerjakan sendiri dari internet tanpa kamu dampingi.
    komentar dan di pertanyaan lanjutan, atau tetap dampingi lewat video call.
 5. **Jangan tutup laptop, jangan restart server.** Kalau server dijalankan ulang, URL *dan* token
    dibuat baru — semua tautan yang sudah dikirim tidak berlaku lagi. Kalau itu terjadi, kirim
-   ulang tautan yang baru.
+   ulang tautan yang baru. Setelah URL tercetak, tunggu 10–15 detik sebelum membuka tautan
+   pertama: record DNS tunnel baru matang, jadi percobaan pertama bisa gagal lalu berhasil saat
+   dimuat ulang.
 6. **Satu tautan, satu orang.** Kalau dua orang memakai tautan yang sama, keduanya tercatat
    sebagai slot itu dan yang kedua masuk sebagai `percobaan 2`. Rekap jadi kabur.
 

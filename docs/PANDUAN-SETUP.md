@@ -41,7 +41,7 @@ Lalu:
 | Node | ≥ 20 (tanpa dependency npm) |
 | Browser | Chrome/Brave/Firefox terbaru, zoom 100% |
 | Layar partisipan | laptop; 1366×768 ke atas |
-| Jaringan | server dan partisipan di LAN yang sama |
+| Jaringan | server dan partisipan di LAN yang sama — atau internet lewat `--public` (lihat "Akses publik (opsional)" di bawah) |
 
 ### Windows vs WSL
 
@@ -52,6 +52,7 @@ Keduanya didukung, tetapi perintahnya berbeda:
 | Jalankan server | `node server.mjs` (node WSL) | `node server.mjs` (PowerShell) |
 | Buka firewall | PowerShell host: `scripts/allow-port.ps1 -Port 8080` | sama |
 | Cek IP LAN | `ip addr` / `hostname -I` | `ipconfig` |
+| Akses publik (`--public`) | biner cloudflared Windows dipanggil lewat path absolut (dicari otomatis oleh `tools/tunnel.mjs`) | `winget install --id Cloudflare.cloudflared` |
 | Path di config | relatif | relatif |
 
 Jangan jalankan server WSL sambil `node` menunjuk binari Windows (atau sebaliknya): server

@@ -180,4 +180,7 @@ Batasan yang wajib disampaikan ke pengguna saat ia memilih publik:
 - Koneksi internet harus tetap hidup.
 - Jangan me-restart server di tengah sesi: URL quick tunnel berubah dan tautan yang sudah
   dikirim mati.
+- Setelah URL tercetak, tunggu 10–15 detik sebelum membuka tautan pertama: record DNS tunnel
+  baru matang, jadi percobaan pertama bisa gagal ("tidak dapat dijangkau" / DNS probe) lalu
+  berhasil setelah dimuat ulang.
 - Peserta tanpa pendamping memberi data yang lebih lemah; lihat `docs/PANDUAN-SESI.md` §7.

@@ -114,8 +114,10 @@ keliru menulis `200` untuk token penguji.)
 2. header `x-token`
 3. cookie `fut_t`
 
-Saat token ditemukan lewat query, server mengirim
-`Set-Cookie: fut_t=<token>; Path=/; HttpOnly; SameSite=Lax`. Cookie inilah yang membuat
+Saat token **sah** ditemukan lewat query, server mengirim
+`Set-Cookie: fut_t=<token>; Path=/; HttpOnly; SameSite=Lax`. Token yang tidak dikenal (tautan
+sampah) **tidak** menyetel cookie — tautan salah tidak boleh menimpa cookie sah milik peserta
+yang sedang bekerja. Cookie inilah yang membuat
 `/admin.csv` bisa diunduh lewat klik tautan relatif, dan yang menyelamatkan peserta yang pindah
 tab atau kehilangan `sessionStorage`.
 
@@ -160,6 +162,12 @@ mode LAN). Bila `base` sudah ada, tautan per slot tercetak lengkap dengan tokenn
   **terkunci**. Karakteristik dan pengalaman tetap diisi peserta; hanya kode yang tidak boleh
   diketik bebas — tanpa penguji yang mendampingi, tidak ada yang bisa mengoreksi peserta yang
   menulis dirinya `P3`.
+- Bila halaman dibuka **tanpa token** atau dengan token yang tidak berlaku, klien tidak melempar
+  galat dan tidak mengotori console: ia menampilkan "Tautan ini tidak lengkap atau sudah tidak
+  berlaku. Minta tautan baru ke penguji." dan menonaktifkan tombol submit. Peserta remote tidak
+  punya penguji untuk ditanyai, jadi jalan buntu harus terlihat sebagai pesan, bukan layar kosong.
+  (Ditambahkan 2026-12-11 setelah smoke test tunnel menemukan `Gagal memuat harness` + error
+  console pada kunjungan tanpa token.)
 - Tautan peserta yang disarankan: `?t=<token>&mode=pemula`. Mode `pemula` menyembunyikan timer,
   chip progres, dan tombol sorot — tepat untuk peserta yang tidak didampingi.
 - Saat `--public` menyala, terminal mencetak empat notice, dan keempatnya sungguh-sungguh:

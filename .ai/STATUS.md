@@ -1,6 +1,6 @@
 # STATUS — fig-usability-testing
 
-Diperbarui: 2026-12-10
+Diperbarui: 2026-12-11
 
 ## Planner
 
@@ -130,7 +130,7 @@ Rencana: `.ai/IMPLEMENTATION-PLAN.md` §"Fase 3". Lingkup kode saja: `server.mjs
 | T4 `tools/tunnel.mjs` + `--public` + notice + `config.publik` | selesai | `6466b34` |
 | T5 `/admin` mode publik | selesai | `c445db4` |
 | Perbaikan 1 (pesan tautan tidak berlaku, cookie hanya token sah, `sumber: ""`) | selesai | `b7b5b74` |
-| T6 lapor | selesai | `.superpowers/sdd/IMPLEMENTATION-PLAN/fase3-report.md` |
+| T6 lapor | selesai | `.superpowers/sdd/IMPLEMENTATION-PLAN/fase3-report.md` (scratch, dihapus setelah merge) |
 
 Review: spec ✅ · kualitas approved · 4 Minor; re-review putaran perbaikan: 3/3 ADDRESSED, nol
 kerusakan baru. Review akhir seluruh branch: **siap merge**, nol Critical, nol klaim DoD palsu.
@@ -141,17 +141,30 @@ Empat Minor diparkir dengan pemicu upgrade di spec §10 (token di HTML `/admin` 
 SIGINT baru aktif setelah tunnel siap, cookie dibagi antar tab, 405 vs 401, token admin di `/`).
 Blocker: tidak ada.
 
-**Status: menunggu pemeriksaan pemilik.** Tidak di-merge, tidak di-push.
+**Status: di-merge lokal ke `master` (fast-forward) 2026-12-11, branch kerja dihapus. Belum
+di-push** — push menunggu keputusan pemilik.
 
 ## Planner — Fase 3 (akses publik)
 
-- **Branch**: `feat/akses-publik`, 6 commit kode (`e8d1560`..`b7b5b74`) dari `e925d8e`. Belum
-  di-merge, belum di-push — menunggu pemeriksaan pemilik.
+- **Branch**: `feat/akses-publik`, 6 commit kode (`e8d1560`..`b7b5b74`) dari `e925d8e`, lalu
+  1 commit dokumen (`4ef520b`). Fast-forward ke `master`; `feat/akses-publik` sudah dihapus.
+  **Belum di-push** — `master` berada 9 commit di depan `origin/master`.
 - **Tanpa worktree**: satu worker berarti tidak ada pekerjaan paralel (ruling dicatat di ledger).
 - **Dokumen**: `docs/specs/2026-12-11-akses-publik-design.md` (baru), `.ai/TRD.md` (larangan
   "jangan dibuka ke internet" diganti model dua token), `.ai/PRD.md`, `.ai/APP-FLOW.md` (Q1–Q9 →
   Q1–Q13), `.ai/DESIGN.md` (ketiga spec terdaftar), `AGENTS.md` §8 + Q13, `README.md`,
   `docs/PANDUAN-SETUP.md`, `docs/PANDUAN-SESI.md` §7, `LESSONS.md` §6–§8.
+- **Uji manual pemilik (2026-12-11)**: jalur publik berhasil; kunjungan tanpa token menampilkan
+  pesan "tautan tidak lengkap" dengan benar. Temuan: percobaan pertama membuka URL tunnel bisa
+  balas "tidak dapat dijangkau"/DNS probe sampai record DNS matang. Perbaikan: notice keempat
+  ("tunggu 10–15 detik") di terminal + `README.md`, `docs/PANDUAN-SETUP.md`, `docs/PANDUAN-SESI.md`
+  §6/§7, `.ai/APP-FLOW.md`, spec §8. Commit `b06bfaa`.
+- **Penyisiran dokumen usang (2026-12-11, sebelum push)**: cookie hanya untuk token sah
+  (spec §7.3 + plan kontrak), perilaku tanpa token dicatat di spec §8, syarat jaringan di
+  `README.md`/`docs/PANDUAN-SETUP.md` menyebut `--public`, tabel Windows vs WSL menambah baris
+  akses publik, `docs/PANDUAN-SESI.md` §1 + tabel "kalau aneh" ditambah gejala tunnel/token,
+  `.ai/APP-FLOW.md` langkah 3 kuesioner diperbaiki (menyebut "GPS" yang tidak ada di kode),
+  rujukan `LESSONS.md` §10/§11/§14 ditandai "proyek induk" (berkas repo ini hanya §1–§8).
 
 ### Bukti DoD Fase 3
 

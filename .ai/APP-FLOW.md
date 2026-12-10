@@ -54,7 +54,7 @@ Langkah 2 Tugas      ── frame TERKUNCI + diredupkan, teks soal selalu terlih
         tugas dinilai selesai otomatis (goal tercapai) atau lewat tombol manual
         ulangi untuk T1..T5 (chips progres di topbar)
         ↓
-Langkah 3 Kuesioner  ── jika ada GPS, tampilkan grid; jika tidak, penilaian verbal (lihat PANDUAN-PANDUAN)
+Langkah 3 Kuesioner  ── grid Likert 1–5 dari config.kuesioner.items (7 baku) + kolom komentar
         ↓
 Langkah 4 Simpan     ── POST /api/state, tampil ringkasan; kode boleh diulang → percobaan++
 ```

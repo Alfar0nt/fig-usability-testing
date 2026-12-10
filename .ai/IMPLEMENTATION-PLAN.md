@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node ≥ 20 stdlib, vanilla HTML/CSS/JS, nol dependency npm. Verifikasi browser: Brave headless via CDP (`LESSONS.md` §10 proyek induk).
 
-**Spec:** [`docs/specs/2026-12-10-fig-usability-testing-design.md`](../../docs/specs/2026-12-10-fig-usability-testing-design.md)
+**Spec:** [`docs/specs/2026-12-10-fig-usability-testing-design.md`](../docs/specs/2026-12-10-fig-usability-testing-design.md)
 
 **Revisi:** v2 (2026-12-10) — menerapkan kritik `fut-a` dan `fut-b`. Perubahan besar: kontrak nama dipaku, deadlock lintas-worker dihapus, `computeSummary` tidak lagi hardcode T1–T5/S1–S7.
 
@@ -19,7 +19,7 @@
 - Semua teks antarmuka berbahasa Indonesia.
 - `prototype-map.json` beku (spec §10.2). Hanya `tools/build-map.mjs` yang menulisnya.
 - Tidak ada `git commit`/`git push` otomatis (`AGENTS.md` §4). Worker **tidak** menyentuh `.ai/*`, `docs/*`, `README.md`.
-- Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14.
+- Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14 proyek induk.
 - Setiap keluaran hasil wajib memuat label `DRAFT` dan peringatan `area-tak-berfungsi` (spec §13).
 - **Satu worktree hanya boleh bergantung pada berkas miliknya sendiri.** Bila tes butuh artefak worker lain, artefaknya diganti fixture milik sendiri. Ini mengikat semua task.
 
@@ -161,7 +161,7 @@ assert.equal(s6.satisfaction[0].pernyataan.startsWith("Q1"), true);
 - [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `kategoriKlik is not a function`.
 - [x] **Step 3: Implementasikan.** F1 memakai `records.length` (bukan `t.total`). Iterasi tugas dari `konteks.tasks`, kuesioner dari `konteks.kuesioner`; bila `konteks` absen, turunkan dari `sessions`. Kecualikan `navigasi-buntu` + `tanpa-data` dari `errText`/`flattenErrors`/`masalahTeratas`, hitung di `distribusiKategori`.
 - [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
-- [x] **Step 5: Penjaga sintaks ESM** — pipa tiap `public/*.js` + `server.mjs` (bila ada) ke `node --input-type=module --check` lewat stdin; galat → exit ≠ 0 (`LESSONS.md` §11).
+- [x] **Step 5: Penjaga sintaks ESM** — pipa tiap `public/*.js` + `server.mjs` (bila ada) ke `node --input-type=module --check` lewat stdin; galat → exit ≠ 0 (`LESSONS.md` §11 proyek induk).
 - [x] **Step 6: Siapkan `tests/fixtures/`** — `config.json` mini (1 peran, 2 tugas, 1 pernyataan), `map.json` (2 frame, 2 hotspot), `frame.png` 10×10. Dipakai A2/A3; **jangan** bergantung pada `demo/`.
 - [x] **Step 7: Commit** — `git commit -m "feat(logic): peta generik + perbaikan alat ukur F1-F3"`
 
@@ -199,7 +199,7 @@ const srv = createServer({ resultsPath: tmpResults, prototypeDir: "tests/fixture
 - [x] **Step 1: Tulis tes yang gagal** (statis, tanpa browser): `index.html` memuat `/public/app.js`; tidak ada id tugas `T1..T5` maupun kode `S1..S7` yang di-hardcode di `public/*`; `style.css` tidak punya `display:none` untuk `.skenario`; `app.js` **tidak** mendefinisikan `fetch("/api/submit")`.
 - [x] **Step 2: Jalankan, pastikan gagal.**
 - [x] **Step 3: Implementasikan.** Angkat dari `../usability/public/*` lalu ambil semua teks dari `/api/config` dan tugas dari `/api/prototype`. Wajib: wizard 4 langkah; frame terkunci + diredupkan sampai "Mulai Tugas"; auto-fit `k = min(1, w/1440, h/900)`; topbar 2 baris dengan teks soal **selalu terlihat**; chrome ringkas 72 px; `#scaleNotice` bila skala < 0,72; toggle sorot area klik tercatat di `bantuan`. Tiap klik meleset menulis `jarak_hotspot_px` + `kategori_klik`; `navigasi-buntu` dan `tanpa-data` menaikkan penghitungnya sendiri, **tidak** menambah `jumlah_kesalahan`.
-- [x] **Step 4: Verifikasi browser** — Brave headless CDP (`LESSONS.md` §10), 1366×768 memakai `tests/fixtures/`: skenario terlihat & tidak terpotong, 0 error console, tanpa scroll.
+- [x] **Step 4: Verifikasi browser** — Brave headless CDP (`LESSONS.md` §10 proyek induk), 1366×768 memakai `tests/fixtures/`: skenario terlihat & tidak terpotong, 0 error console, tanpa scroll.
 - [x] **Step 5: Commit** — `git commit -m "feat(ui): harness klien generik dari config"`
 
 ### Task A4: Ekspor CSV + markdown
@@ -270,7 +270,7 @@ assert.throws(() => buildMap(figcraftRaw, cfg({ viewBox: { width: 800, height: 6
 
 - [x] **Step 1: Tulis tes yang gagal** — `allow-port.ps1` semua byte < 128; `kuisioner.json` tepat 7 pernyataan `S1..S7`; `export-frames` exit 1 bila jumlah PNG ≠ jumlah frame di peta.
 - [x] **Step 2: Jalankan, pastikan gagal.**
-- [x] **Step 3: Implementasikan.** `allow-port.ps1` ASCII murni, parameter `-Port` default 8080 (`LESSONS.md` §14).
+- [x] **Step 3: Implementasikan.** `allow-port.ps1` ASCII murni, parameter `-Port` default 8080 (`LESSONS.md` §14 proyek induk).
 - [x] **Step 4: Jalankan, pastikan lulus.**
 - [x] **Step 5: Commit** — `git commit -m "feat(tools,templates): export-frames, firewall ASCII, kuisioner baku"`
 
@@ -434,7 +434,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
   - `modeSesiSah(nilai: unknown) -> "pemula" | "expert" | null`
   - `computeSummary` menambah `baris[].modeSesi`, `baris[].jalurCocok`, `baris[].input`, `baris[].followUp`, dan `summary.ringkasFollowUp`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — tambahkan ke `tests/check.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — tambahkan ke `tests/check.mjs`:
 
 ```js
 // normalisasiNama: "  Kata  Sandi " -> "kata sandi"
@@ -453,18 +453,18 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 // computeSummary(recordsDenganFu, KONTEKS).ringkasFollowUp.FU2.rataRata === 5.5
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `normalisasiNama is not a function`.
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `normalisasiNama is not a function`.
 
-- [ ] **Step 3: Implementasikan** `public/logic.js`. BFS memakai antrean sederhana; sisi graf
+- [x] **Step 3: Implementasikan** `public/logic.js`. BFS memakai antrean sederhana; sisi graf
   = `frame.hotspots` dengan `target != null && tipe !== "input"`, hasil berupa id frame sebagai
   string. `ringkasFollowUp` mengabaikan `jenis: "teks"` (kumpulkan maksimum 5 `contoh`), untuk
   `skala` hitung `rataRata` + `sebaran`, untuk `ya-tidak`/`pilihan` hitung `jumlah` per nilai.
   Semua fungsi defensif: `records` tanpa field Fase 2 → nilai kosong, bukan galat.
 
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
   Lalu pipa `public/logic.js` ke `node --input-type=module --check` lewat stdin (penjaga ESM).
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(logic): input, jalur BFS, ringkas followUp, mode sesi"`
+- [x] **Step 5: Commit** — `git commit -m "feat(logic): input, jalur BFS, ringkas followUp, mode sesi"`
 
 ---
 
@@ -479,26 +479,26 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 - Produces: setiap hotspot di `public/prototype-map.json` mendapat `tipe` (`"navigasi"` default)
   dan — bila input — `input: { nama, jenis }`. Hotspot input **tidak** punya `target`.
 
-- [ ] **Step 1: Tulis tes yang gagal** di `tests/check-map.mjs` (tanpa mengimpor `public/*`):
+- [x] **Step 1: Tulis tes yang gagal** di `tests/check-map.mjs` (tanpa mengimpor `public/*`):
   hotspot bernama “Kata Sandi” pada raw fixture menjadi `{tipe:"input", input:{jenis:"password"}, target:null}`;
   nama “Masuk” tetap `tipe:"navigasi"`; `build-map` exit 1 bila sebuah entri `cocok` tidak
   menemukan hotspot; exit 1 bila hotspot input menutup >50% area hotspot navigasi; entri
   manual (`frame` + `x/y/w/h`) disuntikkan walau tak ada di raw; peta demo hasil build
   memuat tepat satu hotspot input.
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-map.mjs` → tes baru merah.
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-map.mjs` → tes baru merah.
 
-- [ ] **Step 3: Implementasikan.** Urutan: bangun hotspot navigasi dari raw → tempel entri
+- [x] **Step 3: Implementasikan.** Urutan: bangun hotspot navigasi dari raw → tempel entri
   `aturanInput` `cocok` (pertama cocok menang, boleh banyak) → tempel entri manual
   (`frame` dikembalikan lewat `resolveFrameId` yang sudah ada) → validasi tumpang tindih →
   tandai `tipe`/`input` → tulis keluaran. Tambah “Cari” ke frame 02 di
   `tools/fixture/raw-demo.json` dan `aturuanInput` + `followUp` ke `demo/config.json`.
 
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-map.mjs` → `OK check-map`;
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-map.mjs` → `OK check-map`;
   lalu `node tools/build-map.mjs --config demo/config.json --raw tools/fixture/raw-demo.json
   --out demo/prototype-map.json` dan periksa keenam masukan buruk lama **masih** exit 1.
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(build-map): resolusi aturanInput + hard-fail tumpang tindih"`
+- [x] **Step 5: Commit** — `git commit -m "feat(build-map): resolusi aturanInput + hard-fail tumpang tindih"`
 
 ---
 
@@ -513,15 +513,15 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 - Produces: `<aside id="instruksi">` berisi `#skenario`/`#roleBadge`/`#progress`,
   `#btnInstruksi`; `body.mode-pemula`; `session.mode_sesi`; `session.tampilan.instruksiTerbuka`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — asersi statis: `index.html` memuat `id="instruksi"` dan
+- [x] **Step 1: Tulis tes yang gagal** — asersi statis: `index.html` memuat `id="instruksi"` dan
   `id="btnInstruksi"`; `.skenario` **tidak** lagi di dalam `.topbar`; `style.css` memuat
   `body.mode-pemula .timer{display:none}`; `app.js` memuat `requestFullscreen` dan
   `URLSearchParams`; asersi lama “`#skenario` selalu terlihat” **diganti** menjadi “panel
   instruksi terbuka saat tugas dimulai”.
 
-- [ ] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 2: Jalankan, pastikan gagal.**
 
-- [ ] **Step 3: Implementasikan.** Pindahkan `.skenario`, `#roleBadge`, `#progress` ke `<aside>`
+- [x] **Step 3: Implementasikan.** Pindahkan `.skenario`, `#roleBadge`, `#progress` ke `<aside>`
   `position: fixed` pada sudut dari `config.tampilan.posisiInstruksi` (kiri-bawah default),
   dengan `#btnInstruksi` untuk tutup/buka; status disimpan di `session.tampilan.instruksiTerbuka`
   dan dipulihkan saat `init()`. Mode dibaca berurutan `?mode=` → `config.modeSesi` → `"expert"`
@@ -531,11 +531,11 @@ Yang paling mungkin menggigit pemakai, urut peluang:
   (bukan bagian rasa “ujian”). Layar penuh: `document.documentElement.requestFullscreen()`
   di dalam handler `#btnMulai`, `.catch(() => {})`.
 
-- [ ] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; buka `--demo` di Brave
+- [x] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; buka `--demo` di Brave
   headless 1366×768 dengan `?mode=pemula`: timer/chip/sorot tak terlihat, panel mengapung,
   klik “Mulai Tugas” masuk layar penuh atau gagal dengan aman, 0 error console.
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(ui): panel instruksi mengapung, mode sesi, layar penuh"`
+- [x] **Step 5: Commit** — `git commit -m "feat(ui): panel instruksi mengapung, mode sesi, layar penuh"`
 
 ---
 
@@ -552,14 +552,14 @@ Yang paling mungkin menggigit pemakai, urut peluang:
   `active.kriteria_sukses`, `active.jalur_diharapkan`, `active.jalur_cocok`;
   `classifyClick` mengembalikan `-2` untuk titik di dalam hotspot input.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `classifyClick(frameDenganInput, x, y)` di dalam hotspot
+- [x] **Step 1: Tulis tes yang gagal** — `classifyClick(frameDenganInput, x, y)` di dalam hotspot
   input → `-2`; `computeSummary` menulis `input_nilai` kosong untuk `jenis: "password"` walau
   `nilai` terisi; `csvCell` tetap mengawali `'` untuk teks yang diawali `=`;
   `computeSummary` menulis `Jalur_cocok` dari `record.jalur_cocok` (`"ya"`/`"tidak"`).
 
-- [ ] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 2: Jalankan, pastikan gagal.**
 
-- [ ] **Step 3: Implementasikan.** `#inputLayer` dirender bersaudara dengan `#hotspots`, **di
+- [x] **Step 3: Implementasikan.** `#inputLayer` dirender bersaudara dengan `#hotspots`, **di
   atas**nya (`z-index` lebih tinggi), satu `<input>`/`<textarea>` per hotspot input dengan
   posisi/ukuran persis kotak hotspot, `background: transparent`, `font` disetel agar sejajar
   gambar. `classifyClick` memeriksa hotspot input lebih dulu → `-2`; `clickHotspot` mengabaikan
@@ -569,11 +569,11 @@ Yang paling mungkin menggigit pemakai, urut peluang:
   dan `jalur_cocok: jalurCocok(active.jalur, jalur_diharapkan)`; bila `jalurTerpendek`
   mengembalikan `null`, tulis `jalur_cocok: null` dan jangan gagal.
 
-- [ ] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; di `--demo`, mengetik “Cari”
+- [x] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; di `--demo`, mengetik “Cari”
   membuat `results.json` memuat satu entri `input` dengan `terisi: true`, dan `jumlah_langkah`
   tidak bertambah.
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(ui): input asli di atas hotspot + perekaman nilai"`
+- [x] **Step 5: Commit** — `git commit -m "feat(ui): input asli di atas hotspot + perekaman nilai"`
 
 ---
 
@@ -588,13 +588,13 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 - Produces: `#followUpModal`; `active.follow_up` = `Record<kode, jawaban>`; dipicu di
   `finishTask()` untuk **semua** jalur.
 
-- [ ] **Step 1: Tulis tes yang gagal** — asersi statis: `app.js` memanggil
+- [x] **Step 1: Tulis tes yang gagal** — asersi statis: `app.js` memanggil
   `bukaFollowUp` di dalam `finishTask`; `index.html` memuat `id="followUpModal"` dengan
   `role="dialog"`; `app.js` memuat `wajib` dengan default `false` hanya untuk `jenis: "teks"`.
 
-- [ ] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 2: Jalankan, pastikan gagal.**
 
-- [ ] **Step 3: Implementasikan.** `finishTask` tetap menyimpan rekaman lebih dulu seperti
+- [x] **Step 3: Implementasikan.** `finishTask` tetap menyimpan rekaman lebih dulu seperti
   sekarang, lalu memanggil `bukaFollowUp(session.ui.tugasSelesai)`. Modal merender tiap
   `followUp`: `ya-tidak` → dua tombol, praterisi dari `status` (`Berhasil` → “ya”);
   `skala` → radio `min..max` dengan label; `pilihan` → satu radio per `opsi`; `teks` → textarea.
@@ -603,11 +603,11 @@ Yang paling mungkin menggigit pemakai, urut peluang:
   `init()`: bila tugas selesai terakhir punya `follow_up` kosong, buka lagi modalnya.
   `config.followUp` kosong/absen → tak ada modal (perilaku v1).
 
-- [ ] **Step 4: Verifikasi** — di `--demo`, T1 dan T3 (tuntas **otomatis** saat frame `goal`
+- [x] **Step 4: Verifikasi** — di `--demo`, T1 dan T3 (tuntas **otomatis** saat frame `goal`
   tercapai) **wajib** memunculkan modal; muat ulang di tengah modal memunculkannya lagi;
   `results.json` memuat `follow_up` setelah dijawab.
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(ui): modal pertanyaan lanjutan per tugas"`
+- [x] **Step 5: Commit** — `git commit -m "feat(ui): modal pertanyaan lanjutan per tugas"`
 
 ---
 
@@ -622,24 +622,24 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 - Produces: `/admin` memuat dua tautan `?mode=`; header CSV +5 kolom; `laporan.md` memuat
   sebaran `followUp` dan `Mode sesi`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `renderAdmin` memuat `?mode=pemula` **dan**
+- [x] **Step 1: Tulis tes yang gagal** — `renderAdmin` memuat `?mode=pemula` **dan**
   `?mode=expert`; header CSV memuat `Mode_sesi`, `Jalur_cocok`, `Input_terisi`, `Input_nilai`,
   `Follow_up`; `laporan.md` memuat `### Jawaban lanjutan` dan `Mode sesi`;
   `config.json` memuat `modeSesi`, `tampilan`, `aturanInput`, `followUp`;
   `AGENTS.md` memuat tiga pertanyaan wawancara baru (mode default, posisi panel, kolom input).
 
-- [ ] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 2: Jalankan, pastikan gagal.**
 
-- [ ] **Step 3: Implementasikan.** `/admin`: hitung alamat LAN (sudah ada logika cetak alamat di
+- [x] **Step 3: Implementasikan.** `/admin`: hitung alamat LAN (sudah ada logika cetak alamat di
   `server.mjs`) lalu cetak `<a href="http://<ip>:<port>/?mode=pemula">` dan `expert`.
   CSV: ambil `input_terisi` = `Nama=terisi;...`, `input_nilai` = entri non-password saja,
   `follow_up` = `FU1=ya;FU2=6`. `laporan.md`: tambah bagian sebaran `followUp` + kolom mode.
   `AGENTS.md`: tiga pertanyaan baru di §1 dan catatan mode di §5. `README.md` +
   `docs/PANDUAN-SESI.md`: satu paragraf mode sesi dan tautan berbagi dari `/admin`.
 
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(export,docs): kolom input/followUp/mode, tautan mode di /admin"`
+- [x] **Step 5: Commit** — `git commit -m "feat(export,docs): kolom input/followUp/mode, tautan mode di /admin"`
 
 ---
 
@@ -647,21 +647,21 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 **Files:** tidak ada berkas sumber baru; bukti ditulis di `.ai/STATUS.md` (bagian Fase 2).
 
-- [ ] **Step 1: DoD Fase 2** — jalankan `node server.mjs --demo` di WSL pada port bebas, skrip
+- [x] **Step 1: DoD Fase 2** — jalankan `node server.mjs --demo` di WSL pada port bebas, skrip
   E2E (`/tmp/opencode/e2e/demo-e2e.mjs` disesuaikan) menyelesaikan T1–T5 dengan:
   modal lanjutan muncul di kelima tugas **termasuk T1/T3 yang otomatis**; satu tugas dikerjakan
   dalam `?mode=pemula` sambil sengaja salah klik → `jumlah_kesalahan > 0` **dan** timer/chip
   tidak terlihat; satu mengetik di hotspot “Cari” → `input[]` terisi; 0 error console;
   0 respons ≥ 400.
-- [ ] **Step 2: CSV & laporan** — unduh `/admin.csv`: ada 5 kolom baru, `Input_nilai` kosong
+- [x] **Step 2: CSV & laporan** — unduh `/admin.csv`: ada 5 kolom baru, `Input_nilai` kosong
   untuk baris password, `Follow_up` terisi. `data/laporan.md` memuat `### Jawaban lanjutan`.
-- [ ] **Step 3: Data lama** — jalankan `node tests/check.mjs` dengan
+- [x] **Step 3: Data lama** — jalankan `node tests/check.mjs` dengan
   `tests/fixtures/results-lama.json` (rekaman v1) → lulus, kolom baru kosong, tanpa galat.
-- [ ] **Step 4: Windows-native** — ulangi Step 1 dengan `node.exe` pada port lain; catat
+- [x] **Step 4: Windows-native** — ulangi Step 1 dengan `node.exe` pada port lain; catat
   versi `node.exe` dan hasilnya.
-- [ ] **Step 5: Screenshot README** — perbarui `assets/readme/02-tugas.png` (panel mengapung +
+- [x] **Step 5: Screenshot README** — perbarui `assets/readme/02-tugas.png` (panel mengapung +
   input) dan `03-kuesioner.png` bila berubah; `04-admin.png` karena `/admin` bertambah tautan.
-- [ ] **Step 6: Commit** — `git commit -m "test(e2e): bukti DoD Fase 2 + screenshot README"`
+- [x] **Step 6: Commit** — `git commit -m "test(e2e): bukti DoD Fase 2 + screenshot README"`
 
 ## Definition of Done (Fase 2)
 
@@ -690,7 +690,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 **Tech Stack:** Node ≥ 20 stdlib saja (`node:crypto`, `node:child_process`, `node:http`). Nol dependency npm. Klien: ESM vanilla.
 
-**Spec:** [`docs/specs/2026-12-10-fig-usability-testing-design.md`](../../docs/specs/2026-12-10-fig-usability-testing-design.md) §22 (ditulis di P1 rencana ini)
+**Spec:** [`docs/specs/2026-12-10-fig-usability-testing-design.md`](../docs/specs/2026-12-10-fig-usability-testing-design.md) §22 (ditulis di P1 rencana ini)
 
 ## Global Constraints (Fase 3)
 
@@ -699,7 +699,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 - Pengecualian yang disengaja: `tools/tunnel.mjs` **boleh** memuat path Windows absolut literal (`/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe`, dst.) di daftar kandidat biner. Selain berkas itu dan selain kandidat tersebut, tidak ada path `/mnt/*` di berkas yang dikirim. Jangan menyamarkan path dengan penggabungan string.
 - Semua teks antarmuka berbahasa Indonesia.
 - Token **tidak pernah** ditulis ke disk: hanya di memori proses. `config.json` tidak boleh memuat token.
-- Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14.
+- Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14 proyek induk.
 - `AGENTS.md` §4: tidak ada `git push`. Worker **tidak** menyentuh `.ai/*`, `docs/*`, `README.md`, `AGENTS.md`.
 - Keputusan pemilik (2026-12-11): model auth **dua token**; tunnel **quick** sebagai default dengan domain sendiri didokumentasikan; peserta remote **sepenuhnya lepas** (tanpa penguji) sehingga token per-slot; `cloudflared` dipasang lewat **winget**; jawaban publik disimpan **di `config.json`**; fallback `ssh -R` **cukup dicetak**, tidak dikodekan.
 
@@ -718,7 +718,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 | `tools/tunnel.mjs` → `startTunnel({ port, timeoutMs = 30000 })` | `Promise<{ url: string\|null, perintah: string, stop(): void }>` | `url === null` berarti biner tak ada/gagal; `perintah` = teks manual siap cetak. |
 | `tools/tunnel.mjs` → `perintahManual(port)` | `(number) => string` | dua perintah: `cloudflared tunnel --url ...` dan `ssh -R 80:localhost:...` (localhost.run). Fungsi murni. |
 | `parseToken(req, url)` | `(req, URL) => string\|null` | urutan: query `t` → header `x-token` → cookie `fut_t`. |
-| cookie | `fut_t=<token>; Path=/; HttpOnly; SameSite=Lax` | diset saat token ditemukan di query. |
+| cookie | `fut_t=<token>; Path=/; HttpOnly; SameSite=Lax` | diset hanya bila token di query **sah** (token penguji atau token slot). |
 | rute dikunci admin | `GET /admin`, `GET /admin.csv`, `GET /api/summary` | tanpa token admin → `401 {"error":"Perlu token penguji."}` |
 | rute dikunci peserta | `POST /api/state`, `GET /api/state` | tanpa token peserta → `401`. Peserta **tidak** boleh membuka rute admin, dan sebaliknya. |
 | kode tidak cocok slot | `POST /api/state` | `403 {"error":"Token ini milik sesi P1, bukan P2."}` |
@@ -787,7 +787,7 @@ pub.close();
 ```
 
 - [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → gagal di `assert.equal(401, 200)` (membuktikan kunci belum ada), atau galat opsi `publicMode` tak dikenal.
-- [x] **Step 3: Implementasi di `server.mjs`** — tambah `import { randomBytes } from "node:crypto";`, konstanta `const COOKIE = "fut_t";`, `function parseToken(req, url)`, `function slotPeserta(config)`, `function buatToken(n)`. Tambah `publicMode = false` pada parameter `createServer`. Di dalam `createServer`, buat `const publik = { base: null, tokenAdmin: publicMode ? randomBytes(16).toString("hex") : "", tokenSesi: new Map() }` dan isi `tokenSesi` dari slot. Sisipkan gerbang setelah `const pathname = url.pathname;` (baris 148): bila `publicMode`, hitung `const token = parseToken(req, url)`, lalu untuk rute admin `if (!token || token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });`, dan bila token datang lewat query, kirim `Set-Cookie`. Kembalikan objek server dengan `server.publik = publik` dan `server.setPublicBase = (url) => { publik.base = url; };` sebelum `return`.
+- [x] **Step 3: Implementasi di `server.mjs`** — tambah `import { randomBytes } from "node:crypto";`, konstanta `const COOKIE = "fut_t";`, `function parseToken(req, url)`, `function slotPeserta(config)`, `function buatToken(n)`. Tambah `publicMode = false` pada parameter `createServer`. Di dalam `createServer`, buat `const publik = { base: null, tokenAdmin: publicMode ? randomBytes(16).toString("hex") : "", tokenSesi: new Map() }` dan isi `tokenSesi` dari slot. Sisipkan gerbang setelah `const pathname = url.pathname;` (baris 148): bila `publicMode`, hitung `const token = parseToken(req, url)`, lalu untuk rute admin `if (!token || token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });`, dan bila token datang lewat query **dan sah**, kirim `Set-Cookie` (revisi putaran perbaikan 1: token tak dikenal tidak menyetel cookie). Kembalikan objek server dengan `server.publik = publik` dan `server.setPublicBase = (url) => { publik.base = url; };` sebelum `return`.
 - [x] **Step 4: Jalankan tes** — `node tests/check.mjs` → `OK check`.
 - [x] **Step 5: Commit** — `git commit -m "feat(auth): gerbang token penguji untuk mode publik"`
 
