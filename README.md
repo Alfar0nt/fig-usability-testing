@@ -223,12 +223,15 @@ Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hany
 sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
 `/admin.csv`, atau `/api/summary` — di sanalah letak `results.json` semua orang.
 
-Tiga hal yang harus dijaga selama sesi publik:
+Empat hal yang harus dijaga selama sesi publik:
 
 1. **Laptop jangan sampai sleep** — Windows: `powercfg /change standby-timeout-ac 0`.
 2. **Koneksi harus tetap hidup** — tunnel mati berarti semua peserta melihat halaman gagal.
 3. **Jangan me-restart server di tengah sesi** — URL quick tunnel berubah tiap kali dijalankan
    ulang, dan setiap tautan yang sudah kamu kirim langsung mati.
+4. **Tunggu 10–15 detik sebelum membuka tautan pertama** — record tunnel baru matang, jadi
+   percobaan pertama bisa balas "tidak dapat dijangkau" atau pesan DNS probe. Tunggu sebentar,
+   muat ulang, dan halaman akan terbuka.
 
 Ingin URL yang tetap (tidak berubah saat restart) dan memakai domain sendiri? Lihat
 [`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md). Peserta yang sepenuhnya tanpa pendamping juga

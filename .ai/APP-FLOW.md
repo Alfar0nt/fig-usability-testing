@@ -38,7 +38,7 @@ node server.mjs --public
   tautan per slot: https://<host>/?t=<tokenP1>&mode=pemula   ... P5
   tautan penguji:  https://<host>/admin?t=<tokenAdmin>
       ↓ peserta lepas: kode partisipan terkunci dari tokennya
-      ↓ tiga notice: laptop jangan sleep · koneksi hidup · jangan restart server
+      ↓ empat notice: laptop jangan sleep · koneksi hidup · jangan restart server · tunggu 10-15 detik sebelum buka
 ```
 
 ## Alur sesi uji (dijalankan partisipan, diulang 1× per orang)

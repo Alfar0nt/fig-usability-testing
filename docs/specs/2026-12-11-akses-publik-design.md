@@ -162,11 +162,14 @@ mode LAN). Bila `base` sudah ada, tautan per slot tercetak lengkap dengan tokenn
   menulis dirinya `P3`.
 - Tautan peserta yang disarankan: `?t=<token>&mode=pemula`. Mode `pemula` menyembunyikan timer,
   chip progres, dan tombol sorot — tepat untuk peserta yang tidak didampingi.
-- Saat `--public` menyala, terminal mencetak tiga notice, dan ketiganya sungguh-sungguh:
+- Saat `--public` menyala, terminal mencetak empat notice, dan keempatnya sungguh-sungguh:
   1. laptop tidak boleh sleep (`powercfg /change standby-timeout-ac 0` di Windows);
   2. koneksi internet harus tetap hidup;
   3. **server tidak boleh di-restart selama sesi** — URL quick tunnel berubah tiap kali dijalankan
-     ulang, dan semua tautan yang sudah dikirim langsung mati.
+     ulang, dan semua tautan yang sudah dikirim langsung mati;
+  4. **tunggu 10–15 detik sebelum membuka tautan pertama** — record DNS tunnel baru matang, jadi
+     percobaan pertama bisa balas "tidak dapat dijangkau" atau pesan DNS probe. Muat ulang setelahnya.
+     (Notice keempat ditambahkan 2026-12-11 setelah uji manual pemilik menemui kegagalan DNS pertama.)
 
 ## 9. Verifikasi / Definisi Selesai
 
@@ -223,7 +226,7 @@ memori · cookie HttpOnly sebagai sandaran kedua · kode partisipan terkunci dar
 ## 13. Yang Diserahkan ke Builder
 
 - Bentuk HTML tabel tautan di `/admin` mode publik.
-- Teks persis tiga notice di terminal.
+- Teks persis empat notice di terminal.
 - Isi `scripts/tunnel.sh` dan `scripts/tunnel.ps1` (pembungkus tipis).
 - Cara mendeteksi URL dari keluaran cloudflared (cocokkan pola, bukan parsing baris tetap).
 - Penamaan berkas brief/report di `.superpowers/`.

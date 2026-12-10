@@ -140,6 +140,7 @@ Lalu jalankan `node server.mjs` seperti biasa di terminal lain.
 | Laptop tidak sleep — Windows: `powercfg /change standby-timeout-ac 0` | Sleep memutus tunnel |
 | Koneksi internet tetap hidup | Tidak ada jalur lain ke server |
 | Jangan restart server di tengah sesi | URL quick tunnel berubah; tautan yang sudah dikirim mati |
+| Tunggu 10–15 detik sebelum membuka tautan pertama | Record DNS tunnel baru matang; percobaan pertama bisa balas "tidak dapat dijangkau" atau DNS probe |
 
 ### Menguji jalur publik tanpa prototipe nyata
 

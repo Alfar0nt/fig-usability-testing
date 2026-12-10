@@ -164,7 +164,7 @@ Blocker: tidak ada.
 | 5. Smoke test internet | `https://boxes-rss-waterproof-immediate.trycloudflare.com`: kode terkunci `P1`, `?t=` hilang, T1–T5 `Berhasil` (jalur `1>2`, `1>2>3`, `2>1`, `2>3`, `3>1`), 5 follow-up, `percobaan 1`, `/admin` memuat P1 + DRAFT, `/admin.csv` 200 lewat klik tautan relatif, **0 error console, 0 respons ≥ 400** |
 | 6. Tanpa cloudflared | `CLOUDFLARED=/tmp/tidak-ada node server.mjs --public` → dua perintah manual tercetak (cloudflared + `ssh -R`), server tetap jalan lokal |
 | 7. `--public --demo` | `Mode demo tidak boleh dipublikasikan.` + exit 1 |
-| 8. Tiga notice | Tercetak saat `--public`: laptop jangan sleep · koneksi hidup · jangan restart server |
+| 8. Empat notice | Tercetak saat `--public`: laptop jangan sleep · koneksi hidup · jangan restart server · tunggu 10–15 detik sebelum membuka tautan (keempat dari uji manual pemilik) |
 | 9. Kebersihan | Tidak ada `package.json`; 0 path `/mnt/` di berkas kiriman selain 2 kandidat literal di `tools/tunnel.mjs`; `scripts/tunnel.ps1` ASCII murni (0 byte >127); 0 token di ketiga `config.json` |
 | 10. WSL + Windows | Suite lulus di WSL (`node v24.20.0`) dan Windows-native (`node.exe v26.13.0`) |
 | Tambahan: token salah tidak menimpa cookie | `?t=salah` → nilai cookie `fut_t` identik sebelum/sesudah |

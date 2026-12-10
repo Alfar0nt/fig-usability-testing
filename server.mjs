@@ -139,6 +139,8 @@ function cetakNotice() {
   console.log("  1. Laptop jangan tidur: Windows `powercfg /change standby-timeout-ac 0`; di WSL matikan sleep lewat pengaturan.");
   console.log("  2. Koneksi internet harus tetap hidup selama sesi; tunnel mati berarti tautan mati.");
   console.log("  3. Jangan restart server: URL tunnel akan berubah dan semua tautan yang sudah dibagikan mati.");
+  console.log("  4. Tunggu 10-15 detik sebelum membuka tautan. Percobaan pertama bisa balas \"tidak dapat dijangkau\"");
+  console.log("     atau DNS probe (record tunnel belum matang); muat ulang setelahnya dan halaman akan terbuka.");
 }
 
 export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080, publicMode = false } = {}) {
