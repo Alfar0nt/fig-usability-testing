@@ -1,0 +1,51 @@
+{
+  "jumlah": 5,
+  "sumber": "contoh",
+  "items": [
+    {
+      "id": "T1",
+      "role": "customer",
+      "start": "01 Beranda",
+      "goal": "02 Detail Produk",
+      "skenario": "Temukan satu produk yang ingin dibeli dan buka halaman detailnya.",
+      "indikator": "Halaman detail produk terbuka.",
+      "batasan": "Tanpa login; berhenti setelah detail terbuka."
+    },
+    {
+      "id": "T2",
+      "role": "customer",
+      "start": "01 Beranda",
+      "goal": "03 Keranjang",
+      "skenario": "Tambahkan produk tersebut ke keranjang.",
+      "indikator": "Produk muncul di halaman keranjang.",
+      "batasan": "Satu produk; tanpa login."
+    },
+    {
+      "id": "T3",
+      "role": "customer",
+      "start": "03 Keranjang",
+      "goal": "04 Pembayaran",
+      "skenario": "Lanjutkan ke halaman pembayaran dan pilih metode pembayaran.",
+      "indikator": "Halaman pembayaran terbuka dengan metode pembayaran terpilih.",
+      "batasan": "Tidak menyelesaikan pembayaran."
+    },
+    {
+      "id": "T4",
+      "role": "admin",
+      "start": "05 Login Admin",
+      "goal": "06 Dasbor Admin",
+      "skenario": "Masuk sebagai admin dan buka dasbor.",
+      "indikator": "Dasbor admin tampil.",
+      "batasan": "Gunakan akun uji yang disediakan."
+    },
+    {
+      "id": "T5",
+      "role": "admin",
+      "start": "06 Dasbor Admin",
+      "goal": "07 Daftar Pesanan",
+      "skenario": "Buka daftar pesanan dan temukan pesanan terbaru.",
+      "indikator": "Daftar pesanan terbuka dan pesanan terbaru terlihat.",
+      "batasan": "Tanpa mengubah status pesanan."
+    }
+  ]
+}

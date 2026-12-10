@@ -1,6 +1,8 @@
 // Validasi kontrak pipeline prototipe. Tidak boleh mengimpor public/*.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMap } from "../tools/build-map.mjs";
@@ -90,5 +92,44 @@ assert.ok(
 );
 assert.ok(demoHotspots.some((h) => h.kind === "overlay"));
 assert.ok(demoHotspots.some((h) => h.target === null));
+
+// B3: firewall ASCII murni + parameter port.
+const ps1 = readFileSync(join(ROOT, "scripts/allow-port.ps1"));
+for (const byte of ps1) assert.ok(byte < 128, "allow-port.ps1 harus ASCII murni");
+const ps1Text = ps1.toString("utf8");
+assert.ok(/-Port/.test(ps1Text));
+assert.ok(/8080/.test(ps1Text));
+
+// B3: kuisioner baku tepat 7 pernyataan S1..S7.
+const kuis = readJson("templates/kuisioner.json");
+assert.equal(kuis.items.length, 7);
+assert.deepEqual(kuis.items.map((i) => i.kode), ["S1", "S2", "S3", "S4", "S5", "S6", "S7"]);
+
+// B3: contoh 5 tugas.
+assert.equal(readJson("templates/tugas-contoh.json").items.length, 5);
+
+// B3: export-frames gagal bila jumlah PNG != jumlah frame peta.
+const tmp = mkdtempSync(join(tmpdir(), "fut-b-export-"));
+try {
+  mkdirSync(join(tmp, "frames"));
+  writeFileSync(join(tmp, "map.json"), JSON.stringify({
+    frames: [{ id: 1, image: "frames/1.png" }, { id: 2, image: "frames/2.png" }],
+  }));
+  writeFileSync(join(tmp, "frames/1.png"), Buffer.from([1]));
+  const run = () => spawnSync(process.execPath, [join(ROOT, "tools/export-frames.mjs"), "--map", join(tmp, "map.json")], { encoding: "utf8" });
+
+  let r = run();
+  assert.equal(r.status, 1, "PNG kurang harus exit 1");
+
+  writeFileSync(join(tmp, "frames/2.png"), Buffer.from([1]));
+  r = run();
+  assert.equal(r.status, 0, r.stderr);
+
+  writeFileSync(join(tmp, "frames/3.png"), Buffer.from([1]));
+  r = run();
+  assert.equal(r.status, 1, "PNG berlebih harus exit 1");
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}
 
 console.log("OK check-map");

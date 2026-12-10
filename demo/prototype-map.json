@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10T15:35:17.687Z",
+  "generated": "2026-12-10T15:37:48.314Z",
   "source": "demo#Demo",
   "viewBox": {
     "width": 1440,
@@ -9,7 +9,7 @@
     {
       "id": 1,
       "name": "01 Beranda",
-      "image": "frames/1.png",
+      "image": "frames/01.png",
       "role": "customer",
       "hotspots": [
         {
@@ -44,7 +44,7 @@
     {
       "id": 2,
       "name": "02 Form Booking",
-      "image": "frames/2.png",
+      "image": "frames/02.png",
       "role": "customer",
       "hotspots": [
         {
@@ -70,7 +70,7 @@
     {
       "id": 3,
       "name": "03 Pembayaran",
-      "image": "frames/3.png",
+      "image": "frames/03.png",
       "role": "customer",
       "hotspots": [
         {
