@@ -80,6 +80,25 @@ try {
   await writeFile(noFramesMap, JSON.stringify({ frames: [], tasks: [], viewBox: { width: 1440, height: 900 } }));
   assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: noFramesMap }), /frame/i);
 
+// A4: ekspor ditulis setelah POST state, walau /admin tidak dibuka.
+  const exportSession = { kode: "P1", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-10T11:00:00Z", perangkat: { browser: "Test", os: "Linux", ua: "x", layar: "1366x768" }, tugas: [{ id: "T1", status: "Gagal", waktu_detik: 9, jumlah_langkah: 2, jumlah_kesalahan: 1, jumlah_navigasi_buntu: 1, jumlah_klik_tanpa_data: 1, kesalahan_hambatan: [ { layar: "x", x: 1, y: 1, jarak_hotspot_px: 51, kategori_klik: "area-tak-berfungsi" }, { layar: "x", x: 2, y: 2, kategori_klik: "navigasi-buntu" }, { layar: "x", x: 3, y: 3, kategori_klik: "tanpa-data" }] }], kuesioner: { S1: 2 }, komentar: "a" };
+  const exportResponse = await fetch(`${base}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(exportSession) });
+  assert.equal(exportResponse.status, 200);
+  const summaryJson = JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8"));
+  assert.equal(summaryJson.distribusiKategori["area-tak-berfungsi"], 1);
+  assert.equal(summaryJson.distribusiKategori["navigasi-buntu"], 1);
+  assert.equal(summaryJson.distribusiKategori["tanpa-data"], 1);
+  assert.equal(summaryJson.successRate[0].tugas, "T1");
+  const laporan = await readFile(path.join(dataDir, "laporan.md"), "utf8");
+  assert.ok(laporan.includes("DRAFT"));
+  assert.ok(laporan.includes("area-tak-berfungsi"));
+  const csv = await (await fetch(`${base}/admin.csv`)).text();
+  assert.ok(csv.includes("Jarak_hotspot_px"));
+  assert.ok(csv.includes("Kategori_klik"));
+  assert.ok(csv.includes("Navigasi_buntu"));
+  assert.ok(csv.includes("Klik_tanpa_data"));
+  assert.ok(csv.includes("area-tak-berfungsi"));
+
 } finally {
   srv.close();
   await once(srv, "close");

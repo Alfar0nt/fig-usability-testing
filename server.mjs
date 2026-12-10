@@ -63,13 +63,13 @@ function renderReport(summary) {
   return `# Laporan Usability — DRAFT\n\n> DRAFT: hasil otomatis wajib ditinjau manusia. Angka area-tak-berfungsi perlu ditinjau manual; sebagian dapat berasal dari elemen prototipe yang belum aktif.\n\n## Keberhasilan tugas\n\n| Tugas | Berhasil | Gagal | Success rate |\n|---|---:|---:|---:|\n${rows || "| - | 0 | 0 | - |"}\n\n## Distribusi kategori klik\n\n${distribution}\n`;
 }
 function renderCsv(records, summary) {
-  const rows = [["Kode", "Tugas", "Status", "Waktu_detik", "Langkah", "Kesalahan", "Jarak_hotspot_px", "Kategori_klik", "Navigasi_buntu", "Klik_tanpa_data"]];
+  const rows = [["Kode", "Tugas", "Status", "Selesai_via", "Waktu_detik", "Langkah", "Jumlah_kesalahan", "Jarak_hotspot_px", "Kategori_klik", "Navigasi_buntu", "Klik_tanpa_data"]];
   for (const session of records) for (const task of session.tugas || []) {
-    const errors = task.kesalahan_hambatan || [];
-    if (!errors.length) rows.push([session.kode, task.id, task.status, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, "", "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
-    else for (const error of errors) rows.push([session.kode, task.id, task.status, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, error.jarak_hotspot_px ?? "", error.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
+    const errors = (task.kesalahan_hambatan || []).filter((error) => error.kategori_klik && error.kategori_klik !== "navigasi-buntu" && error.kategori_klik !== "tanpa-data");
+    const first = errors[0] || {};
+    rows.push([session.kode, task.id, task.status, task.selesai_via, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, first.jarak_hotspot_px ?? "", first.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
   }
-  rows.push([], ["DRAFT", "Peringatan: kategori area-tak-berfungsi perlu ditinjau manual."]);
+  rows.push([], ["DRAFT", "Peringatan: angka area-tak-berfungsi perlu ditinjau manual."]);
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 function renderAdmin(records, summary) {
