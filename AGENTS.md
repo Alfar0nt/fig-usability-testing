@@ -50,6 +50,16 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
    **ubah / tambah / hapus**? Terapkan ke `config.kuesioner.items`.
 9. **Port server** (default 8080; ubah lewat env `PORT`, bukan `config.json`) dan berkas hasil
    (default `data/results.json`).
+10. **Mode sesi default** — `pemula` (chrome uji disembunyikan; pengukuran tetap penuh) atau
+    `expert` (timer & sorot tampil)? Tulis ke `config.modeSesi`. Bila kunci ini **tidak diisi**,
+    harness memakai `expert` sebagai **fallback terakhir**; `?mode=` menimpa per sesi. Untuk
+    peserta awam, `pemula` biasanya lebih disarankan — pastikan kamu memilihnya, jangan
+    mengandalkan default.
+11. **Posisi panel instruksi** — `kiri-bawah` / `kanan-bawah` / `kiri-atas` / `kanan-atas`,
+    dan ciutkan otomatis saat tugas mulai? Tulis ke `config.tampilan`
+    (`posisiInstruksi`, `ciutkanInstruksi`).
+12. **Kolom input di prototipe** — nama kolom mana yang bisa diisi peserta (cocokkan ke nama
+    hotspot, atau tentukan koordinat manual)? Tulis ke `config.aturanInput`.
 
 ## 2. Ekspor frame + bangun peta
 
@@ -99,6 +109,11 @@ Tunjukkan ke pengguna:
 
 - `http://<ip-lan>:<port>/` untuk partisipan,
 - `http://<ip-lan>:<port>/admin` untuk penguji.
+
+Tautan mode sesi ada di `/admin`: `?mode=pemula` dan `?mode=expert`. Bagikan tautan `pemula`
+ke peserta yang perlu tampilan bersih; angka utama tetap digabung lintas mode, pemisahan
+dilakukan di spreadsheet lewat kolom `Mode_sesi`. Tanpa `?mode=` dan tanpa `config.modeSesi`,
+mode yang dipakai adalah **`expert`**.
 
 Bila hanya localhost yang bisa membuka, buka firewall:
 

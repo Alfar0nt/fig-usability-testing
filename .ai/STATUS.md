@@ -65,6 +65,48 @@ komentar tidak muat di 768 px. Layar tugas tidak scroll.
   `data/results.json` (`bantuan.sorotKlik`, `bantuan.sorotKlikKali`).
 - `AGENTS.md`: nama berkas frame = `<nodeId>.png`; port hanya lewat env `PORT`.
 
+## FASE 2 — Fitur Bergaya Maze (2026-12-11, branch `feat/fitur-maze`)
+
+Bukti DoD Fase 2 (semua di worktree `wt-fut-maze`, Brave headless CDP 1366×768, `--demo`):
+
+| Butir DoD | Bukti |
+|---|---|
+| `tests/check.mjs` + `tests/check-map.mjs` lulus | `OK check` · `OK check-map` |
+| `build-map` gagal keras | exit 1 pada 6 masukan lama **+** entri `cocok` tanpa hasil **+** input menutup >50% hotspot navigasi; entri manual sah tetap exit 0 |
+| Demo T1–T5 selesai; modal tiap tugas | 5/5 `Berhasil` via `goal`; modal muncul di T1–T5; `follow_up` tersimpan di kelimanya; `jalur_cocok` `true` |
+| Mode pemula | timer/chip/sorot tak terlihat; tombol “Lewati tugas” mencatat `Gagal` (`selesai_via: manual`); `jumlah_kesalahan: 1`, `jalur: [1]`, `jalur_diharapkan: ["1","2"]` |
+| Hotspot input | mengetik “Cari futsal” tidak menambah `jumlah_langkah`; `input[]` = `{nama:"Kotak Cari",jenis:"cari",terisi:true,panjang:10,nilai:"Cari futsal"}`; klik hotspot input → `classifyClick -2` (tanpa langkah/meleset/navigasi) |
+| Password tak bocor | CSV `Input_nilai` hanya jenis non-password; baris ber-`password` tidak memuat nilai (tes `check.mjs`) |
+| CSV +5 kolom & laporan | `Mode_sesi`, `Jalur_cocok`, `Input_terisi`, `Input_nilai`, `Follow_up` terisi; `laporan.md` memuat `### Jawaban lanjutan` + bagian `Mode sesi` |
+| Rekaman v1 terbaca | `tests/fixtures/results-lama.json` → `modeSesi:""`, `input:[]`, `jalurCocok:""`, `rate:100`, tanpa galat |
+| `?mode=` ngawur | jatuh ke `config.modeSesi` (`expert`), tanpa error console |
+| Layar penuh | `requestFullscreen` saat “Mulai Tugas” (headless: `document.fullscreenElement` terisi); gagal aman |
+| 0 error console · 0 respons ≥ 400 | expert + pemula + ngawur, semua bersih |
+| Windows-native | `node.exe v26.13.0`: `/api/config`, `/api/prototype` (3 frame, 1 hotspot input), `/admin` bertaut `?mode=`; UI `?mode=pemula` mulai tugas dengan 0 error console |
+| Nol dependency npm | `package.json`/`node_modules` tidak ada |
+| Nol path `/mnt/` dipakai kode/config | hanya disebut sebagai **larangan** di `AGENTS.md`/`docs/specs`, bukan dipakai |
+| Nol hardcode `T1..T5`/`S1..S7` di `public/*` | grep bersih |
+| Screenshot README | `assets/readme/02-tugas.png` (panel mengapung + input), `03-kuesioner.png`, `04-admin.png` (tautan mode + kolom Mode sesi) diperbarui |
+
+Temuan perbaikan saat F2.7: tombol “Sembunyikan instruksi” putih-di-atas-putih (warisan `color: inherit`) → warna teks eksplisit `#14233b`.
+
+Perbaikan pasca-review (1 Critical + 3 Important, TDD RED→GREEN):
+
+- **Critical** rasio tumpang tindih hotspot input dihitung terhadap luas **hotspot navigasi** (bukan luas input); input besar yang menelan tombol navigasi sekarang ditolak.
+- **Important** `jenis` input divalidasi `build-map` (hard-fail bila tak dikenal) dan perbandingan password jadi case-insensitive (`inputDisimpan`, CSV) — typo `"Password"` tak lagi membocorkan nilai.
+- **Important** nilai kolom input dipulihkan setelah muat ulang di tengah tugas, dan tidak ditimpa jadi kosong bila DOM kosong sementara catatan ada.
+- **Important** `tampilan.ciutkanInstruksi: true` kini benar-benar memulai panel tertutup.
+
+Minor (ditunda): `nomor`/`multi` belum dipetakan khusus; `classifyClick` tidak benar-benar “input lebih dulu” (hanya jalur aktivasi keyboard); modal tanpa Escape/focus-trap.
+
+Temuan demo (pengguna, 2026-12-11):
+
+- **Gulir halaman diblokir** `html/body { overflow: hidden }` → pada jendela pendek/mobile tombol “Kirim” (kuesioner) dan tombol lanjut jatuh di bawah lipatan dan tak bisa ditekan; pengguna terpaksa F11. Perbaikan: `overflow-x: hidden` saja (gulir vertikal aktif). Bukti: 1366×768 `#btnKirim` bottom 779 → tergulir & submit sukses; 390×844 bottom 1338 → sama; 1366×600 step 1 tadinya terpotong 36 px kini tergulir. Di dalam tugas tidak ada overflow (tanpa scrollbar) → pengalaman peserta tidak berubah. Suite: 3 asersi baru di `tests/check.mjs` (RED→GREEN).
+- **Mode `?mode=pemula` tak berbeda** — bukan cacat kode: demo dijalankan dari repo utama (`fig-usability-testing`, cabang `master` = v1, tanpa F2.3), bukan worktree `wt-fut-maze`. Bukti: `fig-usability-testing/data/results.json` (01:54) tanpa field `input`/`jalur_cocok` dan `laporan.md` tanpa “Mode sesi”. Di worktree, `?mode=pemula` → `body.mode-pemula`, `#timer` `display:none` (E2E 1366×768 & 390×844), expert tetap menampilkan timer.
+- **Default mode** ditegaskan di dokumen: tanpa `?mode=` dan tanpa `config.modeSesi`, mode = `expert` (AGENTS.md Q10 + §5, README, PANDUAN). Pertanyaan setup kini meminta penguji memilih eksplisit, bukan mengandalkan default.
+- **Dokumen usang diperbaiki**: PANDUAN/README masih menyuruh partisipan menekan `F11` padahal F2.3 sudah masuk layar penuh otomatis (F11 kini hanya cadangan); daftar “yang direkam otomatis” ditambah `input[]`, `follow_up`, `mode_sesi`, `jalur_cocok` + peringatan kolom sandi; checklist sesi menjelaskan panel instruksi.
+- **Panel “Perangkat terdeteksi” dulu kosong** walau dokumen menjanjikan terisi otomatis: `renderIdentity` kini mengisi browser/OS/layar dari `navigator`, dan submit identitas menyimpan `session.perangkat` (E2E: `Brave 159, Chromium 159` / `Windows` / `1440x900`). Pelipatan `<details>` inilah pemicu tombol “Lanjut ke tugas” tertutup lipatan di laporan pengguna.
+
 ## Worker (arsip)
 
 - **Worker A** (`worker/A-harness`, `../wt-fut-A`): A1 logic+F1–F3 · A2 server · A3 klien ·

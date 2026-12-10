@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10T15:37:48.314Z",
+  "generated": "2026-12-10T18:49:02.366Z",
   "source": "demo#Demo",
   "viewBox": {
     "width": 1440,
@@ -64,6 +64,20 @@
           "w": 180,
           "h": 56,
           "target": 3
+        },
+        {
+          "name": "Kotak Cari",
+          "kind": "input",
+          "x": 400,
+          "y": 620,
+          "w": 320,
+          "h": 44,
+          "target": null,
+          "tipe": "input",
+          "input": {
+            "nama": "Kotak Cari",
+            "jenis": "cari"
+          }
         }
       ]
     },

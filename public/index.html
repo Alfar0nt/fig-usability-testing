@@ -12,15 +12,12 @@
   <header class="topbar">
     <div class="topbar-line1">
       <strong id="appName">Memuat aplikasi…</strong>
-      <span id="roleBadge" class="badge"></span>
-      <span id="progress" class="progress"></span>
       <span class="spacer"></span>
       <span id="chips" class="chips" aria-label="Progres tugas"></span>
       <span id="timer" class="timer">00:00.0</span>
       <button id="btnSorot" type="button" class="ghost" aria-pressed="false">Sorot area klik</button>
     </div>
     <div class="topbar-line2">
-      <p id="skenario" class="skenario">Menyiapkan tugas…</p>
       <p id="staticHint" class="static-hint"></p>
       <div class="task-actions">
         <button id="btnMulai" type="button" class="primary">Mulai Tugas</button>
@@ -31,6 +28,13 @@
       </div>
     </div>
   </header>
+  <aside id="instruksi" class="instruksi" data-posisi="kiri-bawah" aria-label="Instruksi tugas">
+    <button id="btnInstruksi" type="button" class="ghost" aria-expanded="true">Sembunyikan instruksi</button>
+    <div class="isi-instruksi">
+      <p id="skenario" class="skenario">Menyiapkan tugas…</p>
+      <p class="meta-instruksi"><span id="roleBadge" class="badge"></span><span id="progress" class="progress"></span></p>
+    </div>
+  </aside>
   <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>
   <main id="app">
     <section data-step="1" class="panel">
@@ -61,6 +65,7 @@
         <div id="stage" class="stage is-locked">
           <img id="frameImg" alt="" draggable="false">
           <div id="hotspots" class="hotspots"></div>
+          <div id="inputLayer" class="input-layer"></div>
           <div id="startPrompt" class="start-prompt" hidden>Tekan “Mulai Tugas” untuk memulai</div>
           <div id="overlayWrap" class="overlay-wrap" hidden>
             <button id="overlayClose" type="button" class="overlay-close">Tutup overlay</button>
@@ -85,6 +90,15 @@
       <button id="btnBaru" type="button">Mulai sesi baru</button>
     </section>
   </main>
+  <div id="followUpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="followUpTitle" hidden>
+    <div class="modal-card">
+      <h2 id="followUpTitle">Pertanyaan lanjutan</h2>
+      <p class="modal-intro">Jawab singkat untuk menutup tugas ini.</p>
+      <div id="followUpBody"></div>
+      <p id="followUpError" class="error" hidden>Jawab semua pertanyaan wajib sebelum lanjut.</p>
+      <button id="btnFollowUpLanjut" type="button" class="primary">Lanjut</button>
+    </div>
+  </div>
   <script type="module" src="/public/app.js"></script>
 </body>
 </html>

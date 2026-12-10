@@ -7,6 +7,14 @@
   "partisipan": { "jumlah": 5, "prefixKode": "P" },
   "peran": ["customer"],
   "aturanPeran": { "01": "customer", "02": "customer", "03": "customer" },
+  "aturanInput": [
+    { "frame": "02 Form Booking", "label": "Kotak Cari", "jenis": "cari", "x": 400, "y": 620, "w": 320, "h": 44 }
+  ],
+  "followUp": [
+    { "kode": "FU1", "jenis": "ya-tidak", "pertanyaan": "Apakah kamu berhasil menyelesaikan tugas ini?" },
+    { "kode": "FU2", "jenis": "skala", "min": 1, "max": 7, "label": { "1": "Sangat sulit", "7": "Sangat mudah" }, "pertanyaan": "Seberapa mudah tugas ini?" },
+    { "kode": "FU3", "jenis": "teks", "pertanyaan": "Apa yang membuatnya sulit?" }
+  ],
   "tugas": {
     "jumlah": 5,
     "sumber": "manual",

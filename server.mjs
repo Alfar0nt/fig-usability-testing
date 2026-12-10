@@ -1,4 +1,5 @@
 import http from "node:http";
+import os from "node:os";
 import { promises as fs, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -55,29 +56,51 @@ function contextFrom(config) {
   return {
     tasks: (config.tugas?.items || []).map(({ id }) => ({ id })),
     kuesioner: (config.kuesioner?.items || []).map(({ kode, pernyataan }) => ({ kode, pernyataan })),
+    followUp: config.followUp || [],
   };
+}
+function lanBaseUrl(port = 8080) {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list || []) if (net.family === "IPv4" && !net.internal) return `http://${net.address}:${port}`;
+  }
+  return `http://localhost:${port}`;
 }
 function renderReport(summary) {
   const rows = summary.successRate.map((row) => `| ${row.tugas} | ${row.berhasil} | ${row.gagal} | ${row.rate == null ? "-" : `${row.rate}%`} |`).join("\n");
   const distribution = Object.entries(summary.distribusiKategori).map(([category, count]) => `- ${category}: ${count}`).join("\n");
-  return `# Laporan Usability — DRAFT\n\n> DRAFT: hasil otomatis wajib ditinjau manusia. Angka area-tak-berfungsi perlu ditinjau manual; sebagian dapat berasal dari elemen prototipe yang belum aktif.\n\n## Keberhasilan tugas\n\n| Tugas | Berhasil | Gagal | Success rate |\n|---|---:|---:|---:|\n${rows || "| - | 0 | 0 | - |"}\n\n## Distribusi kategori klik\n\n${distribution}\n`;
+  const modes = {};
+  for (const row of summary.observation || []) modes[row.modeSesi || "-"] = (modes[row.modeSesi || "-"] || 0) + 1;
+  const modeText = Object.entries(modes).map(([mode, count]) => `- ${mode}: ${count}`).join("\n") || "-";
+  const followUp = Object.entries(summary.ringkasFollowUp || {}).map(([kode, ringkas]) => {
+    if (ringkas.jenis === "skala") return `- ${kode}: rata-rata ${ringkas.rataRata ?? "-"} (${JSON.stringify(ringkas.sebaran)})`;
+    if (ringkas.jenis === "teks") return `- ${kode}: ${ringkas.contoh.length ? ringkas.contoh.join(" | ") : "-"}`;
+    return `- ${kode}: ${JSON.stringify(ringkas.jumlah)}`;
+  }).join("\n") || "-";
+  return `# Laporan Usability — DRAFT\n\n> DRAFT: hasil otomatis wajib ditinjau manusia. Angka area-tak-berfungsi perlu ditinjau manual; sebagian dapat berasal dari elemen prototipe yang belum aktif.\n\n## Keberhasilan tugas\n\n| Tugas | Berhasil | Gagal | Success rate |\n|---|---:|---:|---:|\n${rows || "| - | 0 | 0 | - |"}\n\n## Distribusi kategori klik\n\n${distribution}\n\n## Mode sesi\n\n${modeText}\n\n### Jawaban lanjutan\n\n${followUp}\n`;
 }
 function renderCsv(records, summary) {
-  const rows = [["Kode", "Tugas", "Status", "Selesai_via", "Waktu_detik", "Langkah", "Jumlah_kesalahan", "Jarak_hotspot_px", "Kategori_klik", "Navigasi_buntu", "Klik_tanpa_data"]];
+  const rows = [["Kode", "Tugas", "Status", "Selesai_via", "Waktu_detik", "Langkah", "Jumlah_kesalahan", "Jarak_hotspot_px", "Kategori_klik", "Navigasi_buntu", "Klik_tanpa_data", "Mode_sesi", "Jalur_cocok", "Input_terisi", "Input_nilai", "Follow_up"]];
   for (const session of records) for (const task of session.tugas || []) {
     const errors = (task.kesalahan_hambatan || []).filter((error) => error.kategori_klik && error.kategori_klik !== "navigasi-buntu" && error.kategori_klik !== "tanpa-data");
     const first = errors[0] || {};
-    rows.push([session.kode, task.id, task.status, task.selesai_via, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, first.jarak_hotspot_px ?? "", first.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
+    const input = Array.isArray(task.input) ? task.input : [];
+    const terisi = input.map((item) => `${item.nama}=${item.terisi ? "terisi" : "kosong"}`).join(";");
+    const nilai = input.filter((item) => String(item.jenis || "").toLowerCase() !== "password").map((item) => `${item.nama}=${item.nilai ?? ""}`).join(";");
+    const followUp = Object.entries(task.follow_up || {}).filter(([, value]) => value != null && value !== "").map(([kode, value]) => `${kode}=${value}`).join(";");
+    const jalurCocok = task.jalur_cocok === true ? "ya" : task.jalur_cocok === false ? "tidak" : "";
+    rows.push([session.kode, task.id, task.status, task.selesai_via, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, first.jarak_hotspot_px ?? "", first.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data, session.mode_sesi || "", jalurCocok, terisi, nilai, followUp]);
   }
   rows.push([], ["DRAFT", "Peringatan: angka area-tak-berfungsi perlu ditinjau manual."]);
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
-function renderAdmin(records, summary) {
-  const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td></tr>`).join("");
-  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p><p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th></tr></thead><tbody>${rows || "<tr><td colspan=6>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
+export function renderAdmin(records, summary, port = 8080) {
+  const base = lanBaseUrl(port);
+  const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td><td>${escapeHtml(row.modeSesi || "-")}</td></tr>`).join("");
+  const links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a></p>`;
+  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
 }
 
-export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir } = {}) {
+export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080 } = {}) {
   const configFile = path.resolve(ROOT, configPath);
   const prototypeRoot = path.resolve(ROOT, prototypeDir);
   const config = jsonFile(configFile, "config.json");
@@ -166,7 +189,7 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
       if ((pathname === "/admin" || pathname === "/admin.csv") && req.method === "GET") {
         const records = await readRecords();
         const summary = summaryFor(records);
-        if (pathname === "/admin") return send(res, 200, renderAdmin(records, summary), "text/html; charset=utf-8");
+        if (pathname === "/admin") return send(res, 200, renderAdmin(records, summary, port), "text/html; charset=utf-8");
         return send(res, 200, renderCsv(records, summary), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="usability-hasil.csv"' });
       }
       if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Metode tidak didukung." });

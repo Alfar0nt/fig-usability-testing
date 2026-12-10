@@ -5,8 +5,8 @@ import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
-import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell } from "../public/logic.js";
-import { createServer, parseArgs } from "../server.mjs";
+import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
+import { createServer, parseArgs, renderAdmin } from "../server.mjs";
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
 assert.equal(kategoriKlik(6), "target-kekecilan");
@@ -39,6 +39,58 @@ assert.equal(blankSession("P1").kode, "P1");
 assert.equal(restoreSession("not json"), null);
 assert.equal(nextPercobaan([{ kode: "P1", percobaan: 2 }], "P1"), 3);
 
+// F2.1: input, jalur BFS, ringkas followUp, mode sesi.
+assert.equal(normalisasiNama("  Kata  Sandi "), "kata sandi");
+assert.deepEqual(inputCocok("Kata Sandi", [{ cocok: "kata sandi", jenis: "password", label: "Kata sandi" }]), { jenis: "password", label: "Kata sandi" });
+assert.deepEqual(inputCocok("Cari produk", [{ cocok: "cari", jenis: "cari" }]), { jenis: "cari", label: "Cari produk" });
+assert.equal(inputCocok("Tombol Masuk", [{ cocok: "cari", jenis: "cari" }]), null);
+assert.equal(inputCocok("Apa saja", [{ frame: "01", x: 1, y: 1, w: 2, h: 2, jenis: "teks" }]), null);
+assert.equal(inputDisimpan("password"), false);
+assert.equal(inputDisimpan("Password"), false);
+assert.equal(inputDisimpan("PASSWORD"), false);
+assert.equal(inputDisimpan("teks"), true);
+const MAP_JALUR = { frames: [
+  { id: "01", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "02" }] },
+  { id: "02", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "03" }, { x: 20, y: 0, w: 10, h: 10, target: "01" }] },
+  { id: "03", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "01" }] },
+] };
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "01", "03"), ["01", "02", "03"]);
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "03", "01"), ["03", "01"]);
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "01", "01"), ["01"]);
+assert.equal(jalurTerpendek(MAP_JALUR, "01", "99"), null);
+const MAP_INPUT = { frames: [
+  { id: "01", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "99", tipe: "input", input: { nama: "Cari", jenis: "cari" } }, { x: 20, y: 0, w: 10, h: 10, target: "02" }] },
+  { id: "02", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "99" }] },
+  { id: "99", hotspots: [] },
+] };
+assert.deepEqual(jalurTerpendek(MAP_INPUT, "01", "99"), ["01", "02", "99"]);
+assert.equal(jalurCocok(["01", "02", "03"], ["01", "02", "03"]), true);
+assert.equal(jalurCocok(["01", "02", "02", "03"], ["01", "02", "03"]), false);
+assert.equal(jalurCocok(["01", "99"], ["01", "02", "03"]), false);
+assert.equal(modeSesiSah("pemula"), "pemula");
+assert.equal(modeSesiSah("expert"), "expert");
+assert.equal(modeSesiSah("<script>"), null);
+assert.equal(modeSesiSah(undefined), null);
+const KONTEKS_FU = { tasks: [{ id: "T1" }], kuesioner: [], followUp: [
+  { kode: "FU1", jenis: "ya-tidak", pertanyaan: "Berhasil?" },
+  { kode: "FU2", jenis: "skala", min: 1, max: 7, pertanyaan: "Sulit?" },
+  { kode: "FU3", jenis: "teks", pertanyaan: "Kenapa?" },
+] };
+const fuRecord = (kode, follow) => ({ kode, percobaan: 1, mode_sesi: "pemula", kuesioner: {}, komentar: "", tugas: [{ id: "T1", status: "Berhasil", selesai_via: "goal", waktu_detik: 5, jumlah_langkah: 1, jalur: ["01", "02"], jalur_cocok: true, input: [{ nama: "Email", jenis: "email", terisi: true, panjang: 3, nilai: "a@b" }, { nama: "Kata sandi", jenis: "password", terisi: true, panjang: 9, nilai: null }], follow_up: follow, kesalahan_hambatan: [] }] });
+const sFu = computeSummary([fuRecord("P1", { FU1: "ya", FU2: 5, FU3: "x" }), fuRecord("P2", { FU1: "tidak", FU2: 6 })], KONTEKS_FU);
+assert.equal(sFu.ringkasFollowUp.FU2.rataRata, 5.5);
+assert.deepEqual(sFu.ringkasFollowUp.FU1.jumlah, { ya: 1, tidak: 1 });
+assert.equal(sFu.ringkasFollowUp.FU3.jenis, "teks");
+assert.deepEqual(sFu.ringkasFollowUp.FU3.contoh, ["x"]);
+assert.equal(sFu.observation[0].modeSesi, "pemula");
+assert.equal(sFu.observation[0].jalurCocok, true);
+assert.equal(sFu.observation[0].input[1].nilai, null);
+assert.equal(sFu.observation[1].input[0].nama, "Email");
+const sLama = computeSummary([{ kode: "P1", percobaan: 1, kuesioner: {}, komentar: "", tugas: [{ id: "T1", status: "Berhasil", waktu_detik: 1, jumlah_langkah: 1, kesalahan_hambatan: [] }] }], KONTEKS_FU);
+assert.equal(sLama.observation[0].modeSesi, "");
+assert.deepEqual(sLama.observation[0].input, []);
+assert.equal(sLama.ringkasFollowUp.FU2.rataRata, null);
+
 // A3: config-driven interface, visible scenario and canonical state route.
 const indexSource = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
@@ -48,6 +100,75 @@ assert.doesNotMatch(`${indexSource}\n${appSource}\n${cssSource}`, /\bT[1-5]\b|\b
 assert.doesNotMatch(cssSource, /\.skenario[^}]*display\s*:\s*none/i);
 assert.doesNotMatch(appSource, /fetch\(["']\/api\/submit["']/);
 assert.match(indexSource, /id=["']skenario["']/);
+
+// F2.3: panel instruksi mengapung + mode sesi + layar penuh.
+assert.match(indexSource, /id=["']instruksi["']/);
+assert.match(indexSource, /id=["']btnInstruksi["']/);
+assert.doesNotMatch(indexSource, /<header[^>]*class=["']topbar["'][\s\S]*?id=["']skenario["'][\s\S]*?<\/header>/);
+assert.match(appSource, /URLSearchParams/);
+assert.match(appSource, /requestFullscreen/);
+assert.match(appSource, /mode-pemula/);
+assert.match(appSource, /instruksiTerbuka = config\.tampilan\?\.ciutkanInstruksi !== true/);
+assert.match(appSource, /tersimpan\.nilai/);
+assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+// Temuan demo: halaman tak bisa digulir (html/body `overflow: hidden`) sehingga tombol "Kirim"
+// dan tombol lanjut kuesioner jatuh di bawah lipatan dan tak bisa ditekan.
+assert.doesNotMatch(cssSource, /overflow-y\s*:\s*hidden/i);
+assert.doesNotMatch(cssSource, /body\s*\{[^}]*overflow\s*:\s*hidden/i);
+assert.match(cssSource, /overflow-x\s*:\s*hidden/i);
+// Dokumen menjanjikan "perangkat terisi otomatis": panel identitas harus benar-benar mendeteksi
+// browser/OS/layar dan menyimpannya (sebelumnya tiga kolom itu kosong dan tak pernah direkam).
+assert.match(appSource, /navigator\.userAgent/);
+assert.match(appSource, /#perangkatBrowser/);
+assert.match(appSource, /session\.perangkat\s*=/);
+assert.match(cssSource, /body\.mode-pemula[^{}]*#timer[^{}]*\{[^}]*display\s*:\s*none/i);
+
+// F2.4: hotspot input menang atas navigasi, bukan langkah, bukan klik meleset.
+const FRAME_INPUT = { id: 9, hotspots: [
+  { x: 0, y: 0, w: 10, h: 10, kind: "navigate", target: 2 },
+  { x: 0, y: 0, w: 10, h: 10, kind: "input", tipe: "input", input: { nama: "Email", jenis: "email" } },
+] };
+assert.equal(classifyClick(FRAME_INPUT, 5, 5), -2);
+assert.equal(classifyClick({ id: 9, hotspots: [{ x: 0, y: 0, w: 10, h: 10, kind: "input", tipe: "input" }] }, 50, 50), -1);
+assert.equal(classifyClick({ id: 9, hotspots: [{ x: 0, y: 0, w: 10, h: 10, kind: "navigate", target: 2 }] }, 5, 5), 0);
+assert.match(appSource, /id=["']inputLayer["']|#inputLayer/);
+assert.match(appSource, /inputDisimpan\(/);
+assert.match(appSource, /jalurTerpendek\(/);
+assert.match(appSource, /jalurCocok\(/);
+assert.match(appSource, /jalur_diharapkan/);
+assert.match(indexSource, /id=["']inputLayer["']/);
+assert.match(cssSource, /#inputLayer/);
+
+// F2.5: modal pertanyaan lanjutan per tugas.
+assert.match(appSource, /function finishTask[\s\S]*?bukaFollowUp\(/);
+assert.match(appSource, /function bukaFollowUp\(/);
+assert.match(appSource, /function simpanFollowUp\(/);
+assert.match(indexSource, /id=["']followUpModal["']/);
+assert.match(indexSource, /role=["']dialog["']/);
+assert.match(appSource, /wajib/);
+assert.match(appSource, /jenis === ["']teks["']/);
+assert.match(cssSource, /#followUpModal/);
+// Regresi: sesi baru (kode berbeda) wajib menerapkan mode lagi agar `session.tampilan` ada.
+assert.match(appSource, /session\.pengalaman = experience;[\s\S]*?terapkanMode\(\)/);
+
+// F2.6: ekspor & dokumen fase 2.
+const rootConfig = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
+for (const key of ["modeSesi", "tampilan", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
+const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
+assert.match(adminHtml, /\?mode=pemula/);
+assert.match(adminHtml, /\?mode=expert/);
+const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
+assert.match(agentsDoc, /mode sesi default/i);
+assert.match(agentsDoc, /posisi panel/i);
+assert.match(agentsDoc, /kolom input/i);
+
+// F2.7: rekaman v1 (tanpa kolom fase 2) tetap terbaca; kolom baru kosong.
+const v1 = JSON.parse(readFileSync(new URL("./fixtures/results-lama.json", import.meta.url), "utf8"));
+const sV1 = computeSummary(v1, KONTEKS);
+assert.equal(sV1.observation[0].modeSesi, "");
+assert.deepEqual(sV1.observation[0].input, []);
+assert.equal(sV1.observation[0].jalurCocok, "");
+assert.equal(sV1.successRate[0].rate, 100);
 
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
@@ -97,7 +218,24 @@ try {
   assert.ok(csv.includes("Kategori_klik"));
   assert.ok(csv.includes("Navigasi_buntu"));
   assert.ok(csv.includes("Klik_tanpa_data"));
+  assert.ok(csv.includes("Mode_sesi"));
+  assert.ok(csv.includes("Jalur_cocok"));
+  assert.ok(csv.includes("Input_terisi"));
+  assert.ok(csv.includes("Input_nilai"));
+  assert.ok(csv.includes("Follow_up"));
   assert.ok(csv.includes("area-tak-berfungsi"));
+  assert.ok(laporan.includes("### Jawaban lanjutan"));
+  assert.ok(laporan.includes("Mode sesi"));
+  const passwordSession = { kode: "P9", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-10T12:00:00Z", mode_sesi: "pemula", tugas: [{ id: "T1", status: "Berhasil", selesai_via: "goal", waktu_detik: 3, jumlah_langkah: 1, jalur_cocok: true, follow_up: { FU1: "ya" }, input: [{ nama: "Email", jenis: "email", terisi: true, panjang: 5, nilai: "a@b.c" }, { nama: "Kata sandi", jenis: "Password", terisi: true, panjang: 9, nilai: "rahasia123" }], kesalahan_hambatan: [] }], kuesioner: { S1: 4 }, komentar: "" };
+  await fetch(`${base}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(passwordSession) });
+  const csv2 = await (await fetch(`${base}/admin.csv`)).text();
+  const rowP9 = csv2.split("\r\n").find((line) => line.startsWith("P9,T1"));
+  assert.ok(rowP9, "baris CSV password tidak ditemukan");
+  assert.ok(rowP9.includes("Email=terisi;Kata sandi=terisi"), rowP9);
+  assert.ok(rowP9.includes("Email=a@b.c"), rowP9);
+  assert.ok(!rowP9.includes("rahasia123"), "nilai password tidak boleh masuk CSV");
+  assert.ok(rowP9.includes("pemula"), rowP9);
+  assert.ok(rowP9.includes("FU1=ya"), rowP9);
 
 } finally {
   srv.close();

@@ -13,7 +13,8 @@ export function classifyClick(frame, x, y) {
   const hotspots = frame?.hotspots || [];
   for (let i = hotspots.length - 1; i >= 0; i--) {
     const h = hotspots[i];
-    if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return i;
+    if (!(x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h)) continue;
+    return h.tipe === "input" ? -2 : i;
   }
   return -1;
 }
@@ -81,6 +82,84 @@ export function csvCell(value) {
   let text = String(value ?? "");
   if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+export function normalisasiNama(teks) {
+  return String(teks ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function inputCocok(namaHotspot, aturanInput) {
+  const nama = normalisasiNama(namaHotspot);
+  for (const aturan of Array.isArray(aturanInput) ? aturanInput : []) {
+    if (!aturan || typeof aturan.cocok !== "string") continue;
+    const pola = normalisasiNama(aturan.cocok);
+    if (pola && nama.includes(pola)) return { jenis: aturan.jenis || "teks", label: aturan.label || String(namaHotspot ?? "") };
+  }
+  return null;
+}
+
+export function inputDisimpan(jenis) {
+  return String(jenis ?? "").toLowerCase() !== "password";
+}
+
+export function jalurTerpendek(map, dariId, keId) {
+  const frames = map?.frames || [];
+  const byId = new Map(frames.map((frame) => [String(frame.id), frame]));
+  const awal = String(dariId);
+  const tujuan = String(keId);
+  if (!byId.has(awal) || !byId.has(tujuan)) return null;
+  if (awal === tujuan) return [awal];
+  const antre = [awal];
+  const asal = new Map([[awal, null]]);
+  while (antre.length) {
+    const kini = antre.shift();
+    for (const hotspot of byId.get(kini)?.hotspots || []) {
+      if (hotspot.tipe === "input" || hotspot.target == null) continue;
+      const next = String(hotspot.target);
+      if (!byId.has(next) || asal.has(next)) continue;
+      asal.set(next, kini);
+      if (next === tujuan) {
+        const jalur = [next];
+        for (let node = kini; node != null; node = asal.get(node)) jalur.unshift(node);
+        return jalur;
+      }
+      antre.push(next);
+    }
+  }
+  return null;
+}
+
+export function jalurCocok(jalur, diharapkan) {
+  const a = Array.isArray(jalur) ? jalur.map(String) : [];
+  const b = Array.isArray(diharapkan) ? diharapkan.map(String) : [];
+  return a.length > 0 && a.length === b.length && a.every((nilai, index) => nilai === b[index]);
+}
+
+export function modeSesiSah(nilai) {
+  const teks = normalisasiNama(nilai);
+  return teks === "pemula" || teks === "expert" ? teks : null;
+}
+
+export function ringkasFollowUp(records, followUp) {
+  const ringkas = {};
+  const tugas = (Array.isArray(records) ? records : []).flatMap((session) => session.tugas || []);
+  for (const item of Array.isArray(followUp) ? followUp : []) {
+    if (!item?.kode) continue;
+    const jawaban = tugas.map((task) => task.follow_up?.[item.kode]).filter((value) => value != null && value !== "");
+    if (item.jenis === "teks") {
+      ringkas[item.kode] = { jenis: "teks", contoh: jawaban.map(String).slice(0, 5) };
+    } else if (item.jenis === "skala") {
+      const angka = jawaban.map(Number).filter(Number.isFinite);
+      const sebaran = {};
+      for (const nilai of angka) sebaran[nilai] = (sebaran[nilai] || 0) + 1;
+      ringkas[item.kode] = { jenis: "skala", rataRata: round(average(angka)), sebaran };
+    } else {
+      const jumlah = {};
+      for (const nilai of jawaban) jumlah[String(nilai)] = (jumlah[String(nilai)] || 0) + 1;
+      ringkas[item.kode] = { jenis: item.jenis || "pilihan", jumlah };
+    }
+  }
+  return ringkas;
 }
 
 function average(values) {
@@ -172,6 +251,10 @@ export function computeSummary(input, konteks) {
       waktu: task.waktu_detik != null && Number.isFinite(Number(task.waktu_detik)) ? Number(task.waktu_detik) : null,
       langkah: task.jumlah_langkah != null && Number.isFinite(Number(task.jumlah_langkah)) ? Number(task.jumlah_langkah) : null,
       kesalahan: errText, selesai_via: task.selesai_via || "-",
+      modeSesi: session.mode_sesi || "",
+      jalurCocok: task.jalur_cocok === undefined ? "" : task.jalur_cocok,
+      input: Array.isArray(task.input) ? task.input : [],
+      followUp: task.follow_up || {},
       jumlah_navigasi_buntu: Number(task.jumlah_navigasi_buntu) || events.filter((error) => categoryOf(error) === "navigasi-buntu").length,
       jumlah_klik_tanpa_data: Number(task.jumlah_klik_tanpa_data) || events.filter((error) => categoryOf(error) === "tanpa-data").length,
     });
@@ -242,5 +325,6 @@ export function computeSummary(input, konteks) {
     kategori: satisfactionCategory(rataKeseluruhan),
     narrative: { effectiveness: narrativeEffectiveness, efficiency: narrativeEfficiency, satisfaction: narrativeSatisfaction },
     masalahTeratas, distribusiKategori: kategori,
+    ringkasFollowUp: ringkasFollowUp(sessions, konteks?.followUp),
   };
 }

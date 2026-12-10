@@ -96,6 +96,48 @@ assert.throws(
   /viewBox/i,
 );
 
+// F2.2: aturanInput "cocok" -> hotspot jadi input, tanpa target.
+const mapInputCocok = buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", label: "Cari" }] }));
+assert.equal(mapInputCocok.frames[0].hotspots[0].kind, "navigate");
+assert.equal(mapInputCocok.frames[0].hotspots[1].kind, "input");
+assert.equal(mapInputCocok.frames[0].hotspots[1].target, null);
+assert.deepEqual(mapInputCocok.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks" });
+
+// F2.2: entri "cocok" tanpa hasil -> gagal keras.
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "tidak-ada-samasekali", jenis: "teks" }] })),
+  /tidak cocok/i,
+);
+
+// F2.2: entri manual (frame + koordinat) disuntikkan walau tak ada di raw.
+const beforeManual = map.frames.find((f) => f.name === "02 Form Booking").hotspots.length;
+const mapManual = buildMap(figcraftRaw, cfg({ aturanInput: [{ frame: "02 Form Booking", label: "Kode pos", jenis: "teks", x: 400, y: 620, w: 300, h: 40 }] }));
+const manualHotspots = mapManual.frames.find((f) => f.name === "02 Form Booking").hotspots;
+assert.equal(manualHotspots.length, beforeManual + 1);
+const injected = manualHotspots.at(-1);
+assert.equal(injected.kind, "input");
+assert.equal(injected.target, null);
+assert.deepEqual(injected.input, { nama: "Kode pos", jenis: "teks" });
+assert.deepEqual([injected.x, injected.y, injected.w, injected.h], [400, 620, 300, 40]);
+
+// F2.2: input menutup >50% hotspot navigasi -> gagal keras.
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ frame: "02 Form Booking", label: "Tumpang", jenis: "teks", x: 1200, y: 700, w: 80, h: 40 }] })),
+  /tumpang tindih|menutup/i,
+);
+
+// Fix review: rasio tumpang tindih dihitung terhadap luas HOTSPOT NAVIGASI, bukan luas input.
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ frame: "02 Form Booking", label: "Raksasa", jenis: "teks", x: 1180, y: 680, w: 220, h: 120 }] })),
+  /tumpang tindih|menutup/i,
+);
+
+// Fix review: jenis input tak dikenal -> build-map gagal keras (cegah password bocor murni).
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "passwrod" }] })),
+  /jenis/i,
+);
+
 // Adaptor Figma: id sintetis, nodeId tanpa ":", target dipetakan.
 const figmaMap = buildMap(figmaRaw, cfg({
   sumber: { jenis: "figma" },
@@ -120,6 +162,7 @@ assert.ok(
 );
 assert.ok(demoHotspots.some((h) => h.kind === "overlay"));
 assert.ok(demoHotspots.some((h) => h.target === null));
+assert.equal(demoHotspots.filter((h) => h.kind === "input").length, 1, "peta demo harus punya tepat satu hotspot input");
 
 // B3: firewall ASCII murni + parameter port.
 const ps1 = readFileSync(join(ROOT, "scripts/allow-port.ps1"));
@@ -191,7 +234,12 @@ function assertMapContract(peta, label) {
       for (const key of ["x", "y", "w", "h", "kind", "target"]) {
         assert.ok(Object.hasOwn(h, key), `${label}: hotspot tanpa ${key}`);
       }
-      assert.ok(["navigate", "overlay"].includes(h.kind), `${label}: kind ${h.kind} tidak valid`);
+      assert.ok(["navigate", "overlay", "input"].includes(h.kind), `${label}: kind ${h.kind} tidak valid`);
+      if (h.kind === "input") {
+        assert.equal(h.target, null, `${label}: hotspot input harus tanpa target`);
+        assert.equal(typeof h.input?.nama, "string", `${label}: hotspot input tanpa input.nama`);
+        assert.equal(typeof h.input?.jenis, "string", `${label}: hotspot input tanpa input.jenis`);
+      }
       assert.equal(typeof h.x, "number");
       assert.equal(typeof h.y, "number");
       assert.equal(typeof h.w, "number");
