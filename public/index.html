@@ -90,6 +90,15 @@
       <button id="btnBaru" type="button">Mulai sesi baru</button>
     </section>
   </main>
+  <div id="followUpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="followUpTitle" hidden>
+    <div class="modal-card">
+      <h2 id="followUpTitle">Pertanyaan lanjutan</h2>
+      <p class="modal-intro">Jawab singkat untuk menutup tugas ini.</p>
+      <div id="followUpBody"></div>
+      <p id="followUpError" class="error" hidden>Jawab semua pertanyaan wajib sebelum lanjut.</p>
+      <button id="btnFollowUpLanjut" type="button" class="primary">Lanjut</button>
+    </div>
+  </div>
   <script type="module" src="/public/app.js"></script>
 </body>
 </html>

@@ -282,11 +282,13 @@ function finishTask(status, via = "manual") {
   session.ui.frameId = task.goal;
   save();
   renderTask();
+  bukaFollowUp(active.id);
 }
 function startTask() {
   if (activeTask()) return;
   const task = remainingTasks()[0];
   if (!task) return;
+  session.tampilan = session.tampilan || {};
   if (config.tampilan?.ciutkanInstruksi !== true) session.tampilan.instruksiTerbuka = true;
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
@@ -329,6 +331,99 @@ function clickHotspot(event) {
   active.jalur.push(hotspot.target);
   renderTask();
   if (Number(hotspot.target) === Number(taskById(active.id).goal)) finishTask("Berhasil", "goal");
+}
+function bukaFollowUp(taskId) {
+  const items = config?.followUp || [];
+  const record = taskRecord(taskId);
+  if (!items.length || !record) return;
+  const body = $("#followUpBody");
+  body.replaceChildren();
+  for (const item of items) {
+    if (!item?.kode) continue;
+    const wajib = item.wajib ?? item.jenis !== "teks";
+    const wrap = document.createElement("div");
+    wrap.className = "fu-item";
+    wrap.dataset.kode = item.kode;
+    wrap.dataset.jenis = item.jenis || "pilihan";
+    wrap.dataset.wajib = String(Boolean(wajib));
+    const label = document.createElement("p");
+    label.textContent = item.pertanyaan || item.kode;
+    wrap.append(label);
+    const sebelumnya = record.follow_up?.[item.kode];
+    if (item.jenis === "teks") {
+      const area = document.createElement("textarea");
+      area.rows = 3;
+      area.setAttribute("aria-label", item.pertanyaan || item.kode);
+      area.value = sebelumnya ?? "";
+      wrap.append(area);
+    } else if (item.jenis === "skala") {
+      const grup = document.createElement("div");
+      grup.className = "fu-skala";
+      const min = Number(item.min) || 1;
+      const max = Number(item.max) || 5;
+      for (let nilai = min; nilai <= max; nilai++) {
+        const opsi = document.createElement("label");
+        const teks = item.label?.[String(nilai)] ? `${nilai} ${escapeHtml(item.label[String(nilai)])}` : String(nilai);
+        opsi.innerHTML = `<input type="radio" name="${escapeHtml(item.kode)}" value="${nilai}" ${Number(sebelumnya) === nilai ? "checked" : ""}> ${teks}`;
+        grup.append(opsi);
+      }
+      wrap.append(grup);
+    } else {
+      const pilihan = item.jenis === "pilihan" ? (item.opsi || []) : ["ya", "tidak"];
+      const terpilih = sebelumnya ?? (item.jenis === "pilihan" ? null : record.status === "Berhasil" ? "ya" : "tidak");
+      for (const opsi of pilihan) {
+        const o = document.createElement("label");
+        o.className = "fu-opsi";
+        o.innerHTML = `<input type="radio" name="${escapeHtml(item.kode)}" value="${escapeHtml(opsi)}" ${terpilih === opsi ? "checked" : ""}> ${escapeHtml(opsi)}`;
+        wrap.append(o);
+      }
+    }
+    body.append(wrap);
+  }
+  $("#followUpError").hidden = true;
+  $("#btnLanjutKuesioner").disabled = true;
+  $("#followUpModal").hidden = false;
+  updateTombolFollowUp();
+}
+function semuaFollowUpWajibTerjawab() {
+  for (const wrap of $("#followUpBody").querySelectorAll(".fu-item")) {
+    if (wrap.dataset.wajib !== "true") continue;
+    const area = wrap.querySelector("textarea");
+    const radio = wrap.querySelector(`input[name="${CSS.escape(wrap.dataset.kode)}"]:checked`);
+    if (area ? !area.value.trim() : !radio) return false;
+  }
+  return true;
+}
+function updateTombolFollowUp() {
+  $("#btnFollowUpLanjut").disabled = !semuaFollowUpWajibTerjawab();
+}
+function tutupFollowUp() {
+  $("#followUpModal").hidden = true;
+  $("#btnLanjutKuesioner").disabled = false;
+}
+function simpanFollowUp() {
+  if (!$("#followUpModal").hidden && !semuaFollowUpWajibTerjawab()) {
+    $("#followUpError").hidden = false;
+    return;
+  }
+  const record = taskRecord(session.ui.tugasSelesai);
+  if (record) {
+    const jawaban = {};
+    for (const wrap of $("#followUpBody").querySelectorAll(".fu-item")) {
+      const area = wrap.querySelector("textarea");
+      const radio = wrap.querySelector(`input[name="${CSS.escape(wrap.dataset.kode)}"]:checked`);
+      jawaban[wrap.dataset.kode] = area ? area.value.trim() : radio ? (wrap.dataset.jenis === "skala" ? Number(radio.value) : radio.value) : null;
+    }
+    record.follow_up = jawaban;
+  }
+  tutupFollowUp();
+  save();
+}
+function pulihkanFollowUp() {
+  const items = config?.followUp || [];
+  const terakhir = session?.tugas?.at(-1);
+  if (!items.length || !terakhir) return;
+  if (items.some((item) => item?.kode && terakhir.follow_up?.[item.kode] == null)) bukaFollowUp(terakhir.id);
 }
 function renderQuestionnaire() {
   const items = config.kuesioner?.items || [];
@@ -399,6 +494,7 @@ function attachEvents() {
     session.percobaan = attemptNumber(code);
     session.karakteristik = $("#karakteristik").value.trim();
     session.pengalaman = experience;
+    terapkanMode();
     session.ui.frameId = map.tasks[0]?.start ?? null;
     $("#identitasError").hidden = true;
     showStep(2);
@@ -446,6 +542,9 @@ function attachEvents() {
     save();
   });
   $("#komentar").addEventListener("input", () => { session.komentar = $("#komentar").value; save(); });
+  $("#followUpBody").addEventListener("change", updateTombolFollowUp);
+  $("#followUpBody").addEventListener("input", updateTombolFollowUp);
+  $("#btnFollowUpLanjut").addEventListener("click", simpanFollowUp);
   $("#btnKirim").addEventListener("click", submitSession);
   $("#btnBaru").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); location.reload(); });
   window.addEventListener("resize", updateScale);
@@ -469,6 +568,7 @@ async function init() {
     if (step === 2) {
       showStep(2);
       renderTask();
+      pulihkanFollowUp();
     } else if (step === 3) {
       renderQuestionnaire();
       $("#komentar").value = session.komentar || "";

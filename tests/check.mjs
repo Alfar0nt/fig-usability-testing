@@ -126,6 +126,18 @@ assert.match(appSource, /jalur_diharapkan/);
 assert.match(indexSource, /id=["']inputLayer["']/);
 assert.match(cssSource, /#inputLayer/);
 
+// F2.5: modal pertanyaan lanjutan per tugas.
+assert.match(appSource, /function finishTask[\s\S]*?bukaFollowUp\(/);
+assert.match(appSource, /function bukaFollowUp\(/);
+assert.match(appSource, /function simpanFollowUp\(/);
+assert.match(indexSource, /id=["']followUpModal["']/);
+assert.match(indexSource, /role=["']dialog["']/);
+assert.match(appSource, /wajib/);
+assert.match(appSource, /jenis === ["']teks["']/);
+assert.match(cssSource, /#followUpModal/);
+// Regresi: sesi baru (kode berbeda) wajib menerapkan mode lagi agar `session.tampilan` ada.
+assert.match(appSource, /session\.pengalaman = experience;[\s\S]*?terapkanMode\(\)/);
+
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
 const resultsPath = path.join(tempDir, "results.json");
