@@ -72,21 +72,27 @@ function updateTimer() {
 function updateScale() {
   if (!map?.viewBox) return;
   const topbar = document.querySelector(".topbar");
-  const actions = $(".task-actions");
   const viewport = $("#viewport");
-  if (!topbar || !actions || !viewport) return;
+  const notice = $("#scaleNotice");
+  if (!topbar || !viewport) return;
   if (!app.classList.contains("testing")) {
     $("#scaleNotice").hidden = true;
     return;
   }
-  const width = Math.max(1, document.documentElement.clientWidth - 24);
-  const availableHeight = Math.max(1, window.innerHeight - topbar.getBoundingClientRect().height - actions.getBoundingClientRect().height - 74);
-  scale = Math.min(1, width / map.viewBox.width, availableHeight / map.viewBox.height);
+  const running = app.classList.contains("testing") && document.body.classList.contains("is-running");
+  const containerW = Math.max(1, viewport.clientWidth);
+  const topbarH = Math.max(1, topbar.getBoundingClientRect().height);
+  const noticeH = () => Math.max(1, notice.getBoundingClientRect().height) + 8;
+  const slack = running ? 16 : 54;
+  let availableHeight = Math.max(1, window.innerHeight - topbarH - slack);
+  let s = Math.min(1, containerW / map.viewBox.width, availableHeight / map.viewBox.height);
+  if (!notice.hidden && s < 0.72) availableHeight -= noticeH();
+  scale = Math.min(1, containerW / map.viewBox.width, availableHeight / map.viewBox.height);
   const stage = $("#stage");
   stage.style.width = `${map.viewBox.width}px`;
   stage.style.height = `${map.viewBox.height}px`;
   stage.style.transform = `scale(${scale})`;
-  stage.style.marginLeft = `${Math.max(0, (width - map.viewBox.width * scale) / 2)}px`;
+  stage.style.marginLeft = `${Math.max(0, (containerW - map.viewBox.width * scale) / 2)}px`;
   viewport.style.height = `${map.viewBox.height * scale}px`;
   $("#frameImg").style.width = `${map.viewBox.width}px`;
   $("#frameImg").style.height = `${map.viewBox.height}px`;
@@ -350,7 +356,6 @@ function attachEvents() {
   $("#btnBaru").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); location.reload(); });
   window.addEventListener("resize", updateScale);
   new ResizeObserver(updateScale).observe($("#viewport"));
-  new ResizeObserver(updateScale).observe($(".task-actions"));
 }
 async function init() {
   attachEvents();
