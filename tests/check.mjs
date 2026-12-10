@@ -99,6 +99,17 @@ assert.doesNotMatch(cssSource, /\.skenario[^}]*display\s*:\s*none/i);
 assert.doesNotMatch(appSource, /fetch\(["']\/api\/submit["']/);
 assert.match(indexSource, /id=["']skenario["']/);
 
+// F2.3: panel instruksi mengapung + mode sesi + layar penuh.
+assert.match(indexSource, /id=["']instruksi["']/);
+assert.match(indexSource, /id=["']btnInstruksi["']/);
+assert.doesNotMatch(indexSource, /<header[^>]*class=["']topbar["'][\s\S]*?id=["']skenario["'][\s\S]*?<\/header>/);
+assert.match(appSource, /URLSearchParams/);
+assert.match(appSource, /requestFullscreen/);
+assert.match(appSource, /mode-pemula/);
+assert.match(appSource, /instruksiTerbuka = true/);
+assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /body\.mode-pemula[^{}]*#timer[^{}]*\{[^}]*display\s*:\s*none/i);
+
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
 const resultsPath = path.join(tempDir, "results.json");
