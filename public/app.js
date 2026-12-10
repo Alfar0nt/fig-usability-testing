@@ -79,15 +79,15 @@ function updateScale() {
     $("#scaleNotice").hidden = true;
     return;
   }
-  const running = app.classList.contains("testing") && document.body.classList.contains("is-running");
   const containerW = Math.max(1, viewport.clientWidth);
   const topbarH = Math.max(1, topbar.getBoundingClientRect().height);
-  const noticeH = () => Math.max(1, notice.getBoundingClientRect().height) + 8;
-  const slack = running ? 16 : 54;
+  const slack = 24;
   let availableHeight = Math.max(1, window.innerHeight - topbarH - slack);
-  let s = Math.min(1, containerW / map.viewBox.width, availableHeight / map.viewBox.height);
-  if (!notice.hidden && s < 0.72) availableHeight -= noticeH();
   scale = Math.min(1, containerW / map.viewBox.width, availableHeight / map.viewBox.height);
+  if (scale < 0.72) {
+    availableHeight = Math.max(1, availableHeight - 44);
+    scale = Math.min(1, containerW / map.viewBox.width, availableHeight / map.viewBox.height);
+  }
   const stage = $("#stage");
   stage.style.width = `${map.viewBox.width}px`;
   stage.style.height = `${map.viewBox.height}px`;

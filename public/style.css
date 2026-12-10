@@ -61,7 +61,7 @@ body.is-running .topbar { height: 72px; overflow: hidden; padding: .3rem .8rem; 
 body.is-running .topbar-line1 { min-height: 32px; }
 body.is-running .topbar-line2 { min-height: 26px; }
 body.is-running .taskstatus { display: none; }
-body.is-running #app { max-width: none; margin: .3rem auto; }
+#app.testing { max-width: none; margin: .3rem auto; }
 body.is-running .testing { padding: 0; }
 body.is-running .task-actions { margin: .25rem .5rem; gap: .35rem; }
 body.is-running .task-actions button { min-height: 30px; padding: .25rem .5rem; }
