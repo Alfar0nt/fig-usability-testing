@@ -1,0 +1,246 @@
+const ERROR_CATEGORIES = new Set(["target-kekecilan", "berdekatan", "area-tak-berfungsi"]);
+const IGNORED_CATEGORIES = new Set(["navigasi-buntu", "tanpa-data"]);
+const DRAFT = "DRAFT OTOMATIS — wajib direview. ";
+
+export function toFrameSpace(rect, clientX, clientY, viewBox) {
+  return {
+    x: Math.round(((clientX - rect.left) / rect.width) * viewBox.width * 10) / 10,
+    y: Math.round(((clientY - rect.top) / rect.height) * viewBox.height * 10) / 10,
+  };
+}
+
+export function classifyClick(frame, x, y) {
+  const hotspots = frame?.hotspots || [];
+  for (let i = hotspots.length - 1; i >= 0; i--) {
+    const h = hotspots[i];
+    if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return i;
+  }
+  return -1;
+}
+
+export function distanceToHotspot(frame, x, y) {
+  let nearest = Infinity;
+  for (const h of frame?.hotspots || []) {
+    const dx = Math.max(h.x - x, 0, x - (h.x + h.w));
+    const dy = Math.max(h.y - y, 0, y - (h.y + h.h));
+    nearest = Math.min(nearest, Math.hypot(dx, dy));
+  }
+  return Number.isFinite(nearest) ? Math.round(nearest * 10) / 10 : Infinity;
+}
+
+export function kategoriKlik(jarak) {
+  if (jarak === Infinity || !Number.isFinite(Number(jarak))) return "tanpa-data";
+  if (Number(jarak) <= 6) return "target-kekecilan";
+  if (Number(jarak) <= 50) return "berdekatan";
+  return "area-tak-berfungsi";
+}
+
+export function blankSession(kode, perangkat) {
+  return {
+    kode,
+    karakteristik: "",
+    pengalaman: "",
+    perangkat: perangkat || { browser: "", os: "", ua: "", layar: "" },
+    mulai: new Date().toISOString(),
+    selesai: null,
+    percobaan: 1,
+    ui: { step: 1, frameId: null, tugasAktif: null, overlayDari: null },
+    tugas: [],
+    kuesioner: null,
+    komentar: "",
+    bantuan: { sorotKlik: false, sorotKlikKali: 0 },
+  };
+}
+
+export function restoreSession(json) {
+  if (!json) return null;
+  let session;
+  try { session = JSON.parse(json); } catch { return null; }
+  if (!session || typeof session !== "object" || Array.isArray(session) || typeof session.kode !== "string") return null;
+  if (!Array.isArray(session.tugas)) session.tugas = [];
+  if (session.kuesioner === undefined) session.kuesioner = null;
+  if (typeof session.komentar !== "string") session.komentar = "";
+  if (!session.bantuan || typeof session.bantuan !== "object") session.bantuan = { sorotKlik: false, sorotKlikKali: 0 };
+  if (typeof session.bantuan.sorotKlik !== "boolean") session.bantuan.sorotKlik = false;
+  if (!Number.isInteger(session.bantuan.sorotKlikKali) || session.bantuan.sorotKlikKali < 0) session.bantuan.sorotKlikKali = 0;
+  if (!session.ui || typeof session.ui !== "object") session.ui = { step: 1, frameId: null, tugasAktif: null, overlayDari: null };
+  if (typeof session.ui.step !== "number") session.ui.step = 1;
+  for (const key of ["frameId", "tugasAktif", "overlayDari"]) if (session.ui[key] === undefined) session.ui[key] = null;
+  if (!session.perangkat || typeof session.perangkat !== "object") session.perangkat = { browser: "", os: "", ua: "", layar: "" };
+  if (!session.mulai) session.mulai = new Date().toISOString();
+  if (!session.percobaan) session.percobaan = 1;
+  return session;
+}
+
+export function nextPercobaan(sessions, kode) {
+  return (sessions || []).filter((s) => s.kode === kode)
+    .reduce((max, s) => Math.max(max, Number(s.percobaan) || 0), 0) + 1;
+}
+
+export function csvCell(value) {
+  let text = String(value ?? "");
+  if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function average(values) {
+  const numbers = values.filter((value) => value != null && value !== "").map(Number).filter(Number.isFinite);
+  return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : null;
+}
+function round(value) { return value == null || !Number.isFinite(value) ? null : Math.round(value * 100) / 100; }
+function lastSessions(sessions) {
+  const byCode = new Map();
+  for (const session of sessions || []) {
+    const previous = byCode.get(session.kode);
+    if (!previous || Number(session.percobaan) > Number(previous.percobaan)) byCode.set(session.kode, session);
+  }
+  return [...byCode.values()].sort((a, b) => String(a.kode).localeCompare(String(b.kode), "id"));
+}
+function categoryOf(error) {
+  if (error.kategori_klik) return error.kategori_klik;
+  return kategoriKlik(error.jarak_hotspot_px);
+}
+function isUserError(error) { return !IGNORED_CATEGORIES.has(categoryOf(error)); }
+function flattenErrors(sessions, taskId = null) {
+  const counts = new Map();
+  for (const session of sessions) for (const task of session.tugas || []) {
+    if (taskId && task.id !== taskId) continue;
+    for (const error of task.kesalahan_hambatan || []) {
+      if (!isUserError(error)) continue;
+      const screen = error.layar || "Tidak diketahui";
+      counts.set(screen, (counts.get(screen) || 0) + 1);
+    }
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "id"));
+}
+function satisfactionCategory(value) {
+  if (value == null || !Number.isFinite(Number(value))) return "-";
+  const score = Math.round(Number(value) * 100) / 100;
+  if (score <= 1.8) return "Sangat Tidak Puas";
+  if (score <= 2.6) return "Tidak Puas";
+  if (score <= 3.4) return "Cukup";
+  if (score <= 4.2) return "Puas";
+  return "Sangat Puas";
+}
+function withDraft(text) { return DRAFT + text; }
+function recommendationFor(screen) {
+  const name = screen.toLowerCase();
+  if (/form|booking|nama|telepon|hp/.test(name)) return "perjelas label & validasi inline";
+  if (/bayar|pembayaran|qris|va|dp/.test(name)) return "perjelas status transaksi & tombol utama";
+  if (/menu|beranda|jadwal|navigasi|dashboard/.test(name)) return "rapikan hierarki menu & penanda posisi";
+  return "tinjau ulang tata letak dan hierarki informasi";
+}
+
+export function computeSummary(input, konteks) {
+  const sessions = lastSessions(Array.isArray(input) ? input : []);
+  const tasks = konteks?.tasks || [...new Set(sessions.flatMap((session) => (session.tugas || []).map((task) => task.id)))].map((id) => ({ id }));
+  const questionnaire = konteks?.kuesioner || [...new Set(sessions.flatMap((session) => Object.keys(session.kuesioner || {})))].map((kode) => ({ kode }));
+  const taskIds = tasks.map((task) => task.id);
+  const observation = [];
+  const successRate = [];
+  const efficiency = [];
+  const satisfaction = [];
+  const taskData = new Map();
+
+  for (const id of taskIds) {
+    const records = sessions.flatMap((session) => (session.tugas || []).filter((task) => task.id === id).map((task) => ({ ...task, kode: session.kode })));
+    const succeeded = records.filter((task) => task.status === "Berhasil").length;
+    const failed = records.filter((task) => task.status === "Gagal").length;
+    const times = records.map((task) => task.waktu_detik);
+    const steps = records.map((task) => task.jumlah_langkah);
+    const rate = records.length ? round(succeeded / records.length * 100) : null;
+    successRate.push({ tugas: id, berhasil: succeeded, gagal: failed, total: records.length, rate });
+    const errors = flattenErrors(sessions, id);
+    efficiency.push({ tugas: id, rataWaktu: round(average(times)), rataLangkah: round(average(steps)), temuan: errors[0]?.[0] || "-" });
+    taskData.set(id, { records, succeeded, failed, times: times.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), steps: steps.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), rate });
+  }
+
+  for (const session of sessions) for (const id of taskIds) {
+    const task = (session.tugas || []).find((item) => item.id === id);
+    if (!task) continue;
+    const groups = new Map();
+    for (const error of task.kesalahan_hambatan || []) {
+      if (!isUserError(error)) continue;
+      const screen = error.layar || "Tidak diketahui";
+      if (!groups.has(screen)) groups.set(screen, []);
+      groups.get(screen).push(error);
+    }
+    const errText = [...groups].map(([screen, errors]) => `${errors.length}× — ${screen} (${errors.map((error) => `${error.x ?? "-"},${error.y ?? "-"}`).join("; ")})`).join("; ") || "-";
+    const events = task.kesalahan_hambatan || [];
+    observation.push({
+      partisipan: session.kode, tugas: id, status: task.status || "-",
+      waktu: task.waktu_detik != null && Number.isFinite(Number(task.waktu_detik)) ? Number(task.waktu_detik) : null,
+      langkah: task.jumlah_langkah != null && Number.isFinite(Number(task.jumlah_langkah)) ? Number(task.jumlah_langkah) : null,
+      kesalahan: errText, selesai_via: task.selesai_via || "-",
+      jumlah_navigasi_buntu: Number(task.jumlah_navigasi_buntu) || events.filter((error) => categoryOf(error) === "navigasi-buntu").length,
+      jumlah_klik_tanpa_data: Number(task.jumlah_klik_tanpa_data) || events.filter((error) => categoryOf(error) === "tanpa-data").length,
+    });
+  }
+
+  for (const item of questionnaire) {
+    const avg = average(sessions.map((session) => session.kuesioner?.[item.kode]).filter((value) => Number.isInteger(value) && value >= 1 && value <= 5));
+    satisfaction.push({ pernyataan: `${item.kode}. ${item.pernyataan || item.kode}`, rata: round(avg), interpretasi: satisfactionCategory(avg) });
+  }
+  const allAnswers = sessions.flatMap((session) => Object.values(session.kuesioner || {}).filter((value) => Number.isInteger(value) && value >= 1 && value <= 5));
+  const rataKeseluruhan = round(average(allAnswers));
+
+  const kategori = { "target-kekecilan": 0, berdekatan: 0, "area-tak-berfungsi": 0, "navigasi-buntu": 0, "tanpa-data": 0 };
+  for (const session of sessions) for (const task of session.tugas || []) for (const error of task.kesalahan_hambatan || []) {
+    const category = categoryOf(error);
+    if (Object.hasOwn(kategori, category)) kategori[category]++;
+  }
+  const globalErrors = flattenErrors(sessions);
+  const masalahTeratas = globalErrors.slice(0, 3).map(([layar, frekuensi]) => ({ layar, frekuensi, rekomendasi: recommendationFor(layar) }));
+  while (masalahTeratas.length < 3) masalahTeratas.push({ layar: "-", frekuensi: 0, rekomendasi: "-" });
+
+  const available = taskIds.map((id) => ({ id, ...taskData.get(id) }));
+  const easy = available.filter((task) => task.records.length && task.rate === 100 && task.times.length).sort((a, b) => average(a.times) - average(b.times))[0];
+  const mostFailed = [...available].filter((task) => task.records.length).sort((a, b) => b.failed - a.failed || String(a.id).localeCompare(String(b.id)))[0];
+  const taskErrors = mostFailed ? flattenErrors(sessions, mostFailed.id) : [];
+  const mostDifficultScreen = globalErrors[0]?.[0] || "belum tercatat";
+  const cause = taskErrors[0]?.[0] || "belum ada hambatan tercatat";
+  const narrativeEffectiveness = [
+    withDraft(easy ? `${easy.id} tercatat paling mudah berdasarkan tingkat keberhasilan 100% dan waktu rata-rata ${round(average(easy.times))} detik.` : "Belum ada tugas dengan data keberhasilan 100% dan waktu yang cukup untuk menentukan tugas paling mudah."),
+    withDraft(mostFailed ? `${mostFailed.id} memiliki kegagalan terbanyak (${mostFailed.failed} dari ${mostFailed.records.length} pengujian).` : "Belum ada data tugas untuk menentukan kegagalan terbanyak."),
+    withDraft(mostFailed ? `Dugaan penyebab kesulitan ${mostFailed.id}: hambatan paling sering pada layar ${cause}.` : "Belum ada data hambatan untuk menduga penyebab kegagalan."),
+    withDraft(globalErrors.length ? `Bagian antarmuka yang paling sering memicu klik meleset: ${mostDifficultScreen} (${globalErrors[0][1]} kejadian).` : "Belum ada klik meleset yang tercatat."),
+    withDraft(`Distribusi klik: ${kategori["target-kekecilan"]} target-kekecilan, ${kategori.berdekatan} berdekatan, ${kategori["area-tak-berfungsi"]} area-tak-berfungsi, ${kategori["navigasi-buntu"]} navigasi-buntu, ${kategori["tanpa-data"]} tanpa-data. Area-tak-berfungsi perlu ditinjau manual.`),
+  ];
+
+  const longest = [...available].filter((task) => task.times.length).sort((a, b) => average(b.times) - average(a.times))[0];
+  const mostSteps = [...available].filter((task) => task.steps.length).sort((a, b) => average(b.steps) - average(a.steps))[0];
+  let repeatedTask = null;
+  let overSteps = 0;
+  for (const id of taskIds) {
+    const records = taskData.get(id).records;
+    if (records.some((task) => (task.jalur || []).length !== new Set(task.jalur || []).size)) repeatedTask ||= id;
+    const counts = records.map((task) => Number(task.jumlah_langkah)).filter(Number.isFinite);
+    if (counts.length && counts.some((count) => count > Math.min(...counts))) overSteps++;
+  }
+  const narrativeEfficiency = [
+    withDraft(longest ? `${longest.id} memiliki rata-rata waktu terlama (${round(average(longest.times))} detik).` : "Belum ada data waktu tugas."),
+    withDraft(mostSteps ? `${mostSteps.id} memiliki rata-rata langkah terbanyak (${round(average(mostSteps.steps))}).` : "Belum ada data jumlah langkah."),
+    withDraft(repeatedTask == null ? "Belum ditemukan layar berulang pada jalur tugas." : `Pola langkah berulang terdeteksi pada ${repeatedTask}: layar dikunjungi berulang.`),
+    withDraft(`${overSteps} tugas memiliki peserta dengan jumlah langkah di atas minimum teramati untuk tugas yang sama.`),
+    withDraft(globalErrors.length ? `Kemungkinan penyebab inefisiensi: klik meleset paling sering terjadi pada ${mostDifficultScreen}.` : "Belum ada kesalahan klik untuk mengidentifikasi penyebab inefisiensi."),
+  ];
+  const validMeans = satisfaction.map((item) => item.rata).filter((value) => value != null);
+  const high = validMeans.length ? satisfaction.filter((item) => item.rata === Math.max(...validMeans)).map((item) => item.pernyataan.split(".")[0]).join(", ") : "belum tersedia";
+  const low = validMeans.length ? satisfaction.filter((item) => item.rata === Math.min(...validMeans)).map((item) => item.pernyataan.split(".")[0]).join(", ") : "belum tersedia";
+  const rates = successRate.filter((item) => item.rate != null).map((item) => item.rate);
+  const avgRate = average(rates);
+  const comments = sessions.map((session) => `${session.kode}: ${String(session.komentar || "").trim()}`).filter((comment) => !comment.endsWith(": "));
+  const narrativeSatisfaction = [
+    withDraft(validMeans.length ? `Aspek dengan skor tertinggi: ${high} (rata-rata ${Math.max(...validMeans)}).` : "Belum ada jawaban kuesioner."),
+    withDraft(validMeans.length ? `Aspek dengan skor terendah: ${low} (rata-rata ${Math.min(...validMeans)}).` : "Belum ada jawaban kuesioner."),
+    withDraft(rataKeseluruhan == null || avgRate == null ? "Kesesuaian skor dan keberhasilan belum dapat dibandingkan karena data belum lengkap." : `Rata-rata kepuasan ${rataKeseluruhan}/5 dibanding rata-rata keberhasilan ${round(avgRate)}%.`),
+    withDraft(comments.length ? `Komentar partisipan: ${comments.join(" | ")}` : "Belum ada komentar partisipan."),
+  ];
+
+  return {
+    observation, successRate, efficiency, satisfaction, rataKeseluruhan,
+    kategori: satisfactionCategory(rataKeseluruhan),
+    narrative: { effectiveness: narrativeEffectiveness, efficiency: narrativeEfficiency, satisfaction: narrativeSatisfaction },
+    masalahTeratas, distribusiKategori: kategori,
+  };
+}

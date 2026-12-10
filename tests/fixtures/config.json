@@ -1,0 +1,16 @@
+{
+  "aplikasi": "Fixture aplikasi",
+  "deskripsi": "Fixture mandiri untuk tes harness",
+  "viewBox": { "width": 1440, "height": 900 },
+  "peran": ["umum"],
+  "aturanPeran": { "01": "umum" },
+  "tugas": {
+    "jumlah": 2,
+    "sumber": "manual",
+    "items": [
+      { "id": "T1", "role": "umum", "start": "01 Awal", "goal": "02 Tujuan", "skenario": "Buka tujuan.", "indikator": "Tujuan tampil.", "batasan": "Tanpa batas." },
+      { "id": "T2", "role": "umum", "start": "02 Tujuan", "goal": "01 Awal", "skenario": "Kembali ke awal.", "indikator": "Awal tampil.", "batasan": "Tanpa batas." }
+    ]
+  },
+  "kuesioner": { "items": [{ "kode": "S1", "pernyataan": "Tampilan mudah dipahami." }] }
+}

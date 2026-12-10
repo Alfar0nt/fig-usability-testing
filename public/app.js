@@ -1,0 +1,385 @@
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik } from "./logic.js";
+
+const $ = (selector) => document.querySelector(selector);
+const STORAGE_KEY = "fig_usability_session_v1";
+const app = $("#app");
+const steps = [...document.querySelectorAll("[data-step]")];
+let config;
+let map;
+let session;
+let remoteSessions = [];
+let highlighted = false;
+let scale = 1;
+
+const activeTask = () => session?.ui?.tugasAktif;
+const taskRecord = (id) => session?.tugas?.find((task) => task.id === id);
+const frameById = (id) => map.frames.find((frame) => Number(frame.id) === Number(id));
+const taskById = (id) => map.tasks.find((task) => task.id === id);
+const remainingTasks = () => map.tasks.filter((task) => !taskRecord(task.id));
+
+function save() {
+  if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+}
+function showStep(step) {
+  session.ui.step = step;
+  for (const element of steps) element.hidden = Number(element.dataset.step) !== step;
+  app.classList.toggle("testing", step === 2);
+  save();
+}
+function attemptNumber(code) {
+  return remoteSessions.filter((item) => item.kode === code).reduce((max, item) => Math.max(max, Number(item.percobaan) || 0), 0) + 1;
+}
+function updateAttemptHint() {
+  const code = $("#kode").value.trim();
+  $("#kodeHint").textContent = code ? `Sesi ini akan disimpan sebagai percobaan ${attemptNumber(code)}.` : "Masukkan kode partisipan.";
+}
+function renderTaskStatus() {
+  const root = $("#taskstatus");
+  const chips = $("#chips");
+  root.replaceChildren();
+  chips.replaceChildren();
+  for (const task of map.tasks) {
+    const record = taskRecord(task.id);
+    const status = activeTask()?.id === task.id ? "Berjalan" : record?.status || "Belum";
+    const item = document.createElement("li");
+    item.textContent = `${task.id}: ${status}`;
+    root.append(item);
+    const chip = document.createElement("span");
+    chip.textContent = task.id;
+    chip.dataset.status = status;
+    chips.append(chip);
+  }
+}
+function setLocked(locked) {
+  const stage = $("#stage");
+  stage.classList.toggle("is-locked", locked);
+  $("#startPrompt").hidden = !locked;
+  document.body.classList.toggle("is-running", !locked);
+  $("#btnMulai").disabled = !locked || remainingTasks().length === 0;
+  $("#btnBerhasil").disabled = locked;
+  $("#btnGagal").disabled = locked;
+  updateScale();
+}
+function formatTimer(milliseconds) {
+  const tenths = Math.floor(Math.max(0, milliseconds) / 100);
+  return `${String(Math.floor(tenths / 600)).padStart(2, "0")}:${String(Math.floor((tenths % 600) / 10)).padStart(2, "0")}.${tenths % 10}`;
+}
+function updateTimer() {
+  const active = activeTask();
+  const completed = session?.ui?.tugasSelesai && taskRecord(session.ui.tugasSelesai);
+  $("#timer").textContent = active ? formatTimer(Date.now() - active.mulai_tugas) : formatTimer((completed?.waktu_detik || 0) * 1000);
+}
+function updateScale() {
+  if (!map?.viewBox) return;
+  const topbar = document.querySelector(".topbar");
+  const actions = $(".task-actions");
+  const viewport = $("#viewport");
+  if (!topbar || !actions || !viewport) return;
+  if (!app.classList.contains("testing")) {
+    $("#scaleNotice").hidden = true;
+    return;
+  }
+  const width = Math.max(1, document.documentElement.clientWidth - 24);
+  const availableHeight = Math.max(1, window.innerHeight - topbar.getBoundingClientRect().height - actions.getBoundingClientRect().height - 74);
+  scale = Math.min(1, width / map.viewBox.width, availableHeight / map.viewBox.height);
+  const stage = $("#stage");
+  stage.style.width = `${map.viewBox.width}px`;
+  stage.style.height = `${map.viewBox.height}px`;
+  stage.style.transform = `scale(${scale})`;
+  stage.style.marginLeft = `${Math.max(0, (width - map.viewBox.width * scale) / 2)}px`;
+  viewport.style.height = `${map.viewBox.height * scale}px`;
+  $("#frameImg").style.width = `${map.viewBox.width}px`;
+  $("#frameImg").style.height = `${map.viewBox.height}px`;
+  $("#scaleNotice").hidden = scale >= 0.72;
+}
+function renderFrame() {
+  const frame = frameById(session.ui.frameId);
+  if (!frame) return;
+  const stage = $("#stage");
+  const image = $("#frameImg");
+  stage.dataset.frameName = frame.name;
+  stage.classList.toggle("show-hotspots", highlighted);
+  image.alt = frame.name;
+  const prefix = frame.image.startsWith("/") ? "" : "/";
+  image.src = `${prefix}${frame.image}`;
+  const layer = $("#hotspots");
+  layer.replaceChildren();
+  (frame.hotspots || []).forEach((hotspot, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "hotspot";
+    button.dataset.index = String(index);
+    button.setAttribute("aria-label", hotspot.name || "Area interaksi");
+    button.style.left = `${hotspot.x}px`;
+    button.style.top = `${hotspot.y}px`;
+    button.style.width = `${Math.max(1, hotspot.w)}px`;
+    button.style.height = `${Math.max(1, hotspot.h)}px`;
+    layer.append(button);
+  });
+  $("#hintFrame").hidden = true;
+  $("#overlayWrap").hidden = !session.ui.overlayDari;
+  updateScale();
+}
+function renderTask() {
+  const current = activeTask();
+  const done = session.ui.tugasSelesai;
+  const next = remainingTasks()[0];
+  const task = current ? taskById(current.id) : next;
+  if (!task) {
+    $("#skenario").textContent = "Semua tugas selesai. Lanjut ke kuesioner.";
+    $("#roleBadge").textContent = "";
+    $("#progress").textContent = `${map.tasks.length} tugas selesai`;
+    $("#btnLanjutKuesioner").hidden = false;
+    $("#btnLanjutKuesioner").textContent = "Lanjut ke Kuesioner";
+    $("#btnMulai").disabled = true;
+    renderTaskStatus();
+    renderFrame();
+    setLocked(true);
+    return;
+  }
+  $("#btnLanjutKuesioner").hidden = !done;
+  if (done) $("#btnLanjutKuesioner").textContent = next ? "Lanjut ke tugas berikutnya" : "Lanjut ke Kuesioner";
+  $("#skenario").textContent = `${task.id} — ${task.skenario}`;
+  $("#roleBadge").textContent = task.role || "";
+  $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  if (!current) {
+    session.ui.frameId = task.start;
+    session.ui.overlayDari = null;
+  }
+  renderTaskStatus();
+  renderFrame();
+  setLocked(!current);
+  updateTimer();
+  save();
+}
+function recordMiss(frame, point, category, distance) {
+  const active = activeTask();
+  const event = {
+    layar: frame?.name || "Tidak diketahui",
+    frameId: frame?.id ?? session.ui.frameId,
+    x: point.x,
+    y: point.y,
+    jarak_hotspot_px: distance,
+    kategori_klik: category,
+  };
+  active.kesalahan_hambatan.push(event);
+  if (category === "navigasi-buntu") active.jumlah_navigasi_buntu++;
+  else if (category === "tanpa-data") active.jumlah_klik_tanpa_data++;
+  else active.jumlah_kesalahan++;
+}
+function finishTask(status, via = "manual") {
+  const active = activeTask();
+  if (!active) return;
+  const task = taskById(active.id);
+  const record = {
+    id: active.id, role: task.role, status, selesai_via: via,
+    waktu_detik: Math.round((Date.now() - active.mulai_tugas) / 100) / 10,
+    jumlah_langkah: active.jumlah_langkah,
+    jumlah_kesalahan: active.jumlah_kesalahan,
+    jumlah_navigasi_buntu: active.jumlah_navigasi_buntu,
+    jumlah_klik_tanpa_data: active.jumlah_klik_tanpa_data,
+    kesalahan_hambatan: active.kesalahan_hambatan,
+    jalur: active.jalur,
+  };
+  const index = session.tugas.findIndex((item) => item.id === active.id);
+  if (index === -1) session.tugas.push(record);
+  else session.tugas.splice(index, 1, record);
+  session.ui.tugasAktif = null;
+  session.ui.tugasSelesai = active.id;
+  session.ui.frameId = task.goal;
+  save();
+  renderTask();
+}
+function startTask() {
+  if (activeTask()) return;
+  const task = remainingTasks()[0];
+  if (!task) return;
+  session.ui.tugasSelesai = null;
+  session.ui.tugasAktif = {
+    id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
+    jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [task.start],
+  };
+  session.ui.frameId = task.start;
+  renderTask();
+}
+function clickHotspot(event) {
+  const active = activeTask();
+  if (!active) return;
+  const frame = frameById(session.ui.frameId);
+  let point;
+  if (event.detail === 0 && event.target.closest(".hotspot")) {
+    const index = Number(event.target.closest(".hotspot").dataset.index);
+    const hotspot = frame.hotspots[index];
+    point = { x: hotspot.x + hotspot.w / 2, y: hotspot.y + hotspot.h / 2 };
+  } else {
+    point = toFrameSpace($("#stage").getBoundingClientRect(), event.clientX, event.clientY, map.viewBox);
+  }
+  const index = classifyClick(frame, point.x, point.y);
+  if (index < 0) {
+    const distance = distanceToHotspot(frame, point.x, point.y);
+    recordMiss(frame, point, kategoriKlik(distance), distance);
+    save();
+    return;
+  }
+  const hotspot = frame.hotspots[index];
+  if (hotspot.target == null) {
+    recordMiss(frame, point, "navigasi-buntu", 0);
+    save();
+    return;
+  }
+  active.jumlah_langkah++;
+  if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
+  else session.ui.overlayDari = null;
+  session.ui.frameId = hotspot.target;
+  active.jalur.push(hotspot.target);
+  renderTask();
+  if (Number(hotspot.target) === Number(taskById(active.id).goal)) finishTask("Berhasil", "goal");
+}
+function renderQuestionnaire() {
+  const items = config.kuesioner?.items || [];
+  $("#likert").innerHTML = `<div class="likert-wrap"><table class="likert"><thead><tr><th>Pernyataan</th>${[1, 2, 3, 4, 5].map((score) => `<th>${score}</th>`).join("")}</tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.pernyataan)}</td>${[1, 2, 3, 4, 5].map((score) => `<td><input type="radio" name="${escapeHtml(item.kode)}" value="${score}" aria-label="${escapeHtml(item.kode)} ${score}" ${Number(session.kuesioner?.[item.kode]) === score ? "checked" : ""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  $("#instruksiSkala").textContent = config.kuesioner?.instruksi || "Beri nilai 1 sampai 5 untuk setiap pernyataan.";
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+}
+function renderIdentity() {
+  const prefix = config.partisipan?.prefixKode || "P";
+  const code = session?.kode || `${prefix}1`;
+  $("#appName").textContent = config.aplikasi || "Usability Test";
+  document.title = config.aplikasi || "Usability Test";
+  $("#formTitle").textContent = `Identitas partisipan — ${config.aplikasi || "Usability Test"}`;
+  $("#formIntro").textContent = config.deskripsi || "Isi identitas sebelum memulai sesi.";
+  $("#kode").value = code;
+  $("#karakteristik").value = session?.karakteristik || "";
+  $("#komentar").value = session?.komentar || "";
+  for (const input of document.querySelectorAll('input[name="pengalaman"]')) input.checked = input.value === session?.pengalaman;
+  updateAttemptHint();
+}
+async function submitSession() {
+  const questionnaire = {};
+  for (const item of config.kuesioner?.items || []) {
+    const answer = document.querySelector(`input[name="${CSS.escape(item.kode)}"]:checked`);
+    if (answer) questionnaire[item.kode] = Number(answer.value);
+  }
+  if (Object.keys(questionnaire).length !== (config.kuesioner?.items || []).length) {
+    $("#kuesionerError").textContent = "Jawab semua pernyataan sebelum mengirim.";
+    $("#kuesionerError").hidden = false;
+    return;
+  }
+  $("#kuesionerError").hidden = true;
+  session.kuesioner = questionnaire;
+  session.komentar = $("#komentar").value;
+  session.selesai = new Date().toISOString();
+  const button = $("#btnKirim");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(session) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    session.percobaan = result.percobaan;
+    $("#hasil").textContent = `Terima kasih. Jawaban tersimpan sebagai ${session.kode}, percobaan ${result.percobaan}.`;
+    localStorage.removeItem(STORAGE_KEY);
+    showStep(4);
+  } catch (error) {
+    $("#kuesionerError").textContent = `Gagal menyimpan: ${error.message}. Jawaban tetap ada di browser; coba lagi.`;
+    $("#kuesionerError").hidden = false;
+    button.disabled = false;
+  }
+}
+function attachEvents() {
+  $("#kode").addEventListener("input", updateAttemptHint);
+  $("#formIdentitas").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const prefix = config.partisipan?.prefixKode || "P";
+    const code = $("#kode").value.trim();
+    const experience = document.querySelector('input[name="pengalaman"]:checked')?.value;
+    if (!code.startsWith(prefix) || !/^\d+$/.test(code.slice(prefix.length)) || !$("#karakteristik").value.trim() || !experience) {
+      $("#identitasError").textContent = "Isi kode partisipan, karakteristik, dan pengalaman.";
+      $("#identitasError").hidden = false;
+      return;
+    }
+    session = session?.kode === code ? session : blankSession(code);
+    session.kode = code;
+    session.percobaan = attemptNumber(code);
+    session.karakteristik = $("#karakteristik").value.trim();
+    session.pengalaman = experience;
+    session.ui.frameId = map.tasks[0]?.start ?? null;
+    $("#identitasError").hidden = true;
+    showStep(2);
+    renderTask();
+  });
+  $("#btnMulai").addEventListener("click", startTask);
+  $("#btnBerhasil").addEventListener("click", () => finishTask("Berhasil"));
+  $("#btnGagal").addEventListener("click", () => finishTask("Gagal"));
+  $("#hotspots").addEventListener("click", clickHotspot);
+  $("#overlayClose").addEventListener("click", () => {
+    if (!activeTask() || session.ui.overlayDari == null) return;
+    session.ui.frameId = session.ui.overlayDari;
+    session.ui.overlayDari = null;
+    renderTask();
+  });
+  $("#btnSorot").addEventListener("click", () => {
+    highlighted = !highlighted;
+    $("#btnSorot").setAttribute("aria-pressed", String(highlighted));
+    $("#stage").classList.toggle("show-hotspots", highlighted);
+    if (highlighted) {
+      session.bantuan.sorotKlik = true;
+      session.bantuan.sorotKlikKali++;
+    }
+    save();
+  });
+  $("#btnLanjutKuesioner").addEventListener("click", () => {
+    session.ui.tugasSelesai = null;
+    if (remainingTasks().length) {
+      renderTask();
+      return;
+    }
+    renderQuestionnaire();
+    showStep(3);
+  });
+  $("#likert").addEventListener("change", () => {
+    session.kuesioner = Object.fromEntries((config.kuesioner?.items || []).flatMap((item) => {
+      const answer = document.querySelector(`input[name="${CSS.escape(item.kode)}"]:checked`);
+      return answer ? [[item.kode, Number(answer.value)]] : [];
+    }));
+    save();
+  });
+  $("#komentar").addEventListener("input", () => { session.komentar = $("#komentar").value; save(); });
+  $("#btnKirim").addEventListener("click", submitSession);
+  $("#btnBaru").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); location.reload(); });
+  window.addEventListener("resize", updateScale);
+  new ResizeObserver(updateScale).observe($("#viewport"));
+  new ResizeObserver(updateScale).observe($(".task-actions"));
+}
+async function init() {
+  attachEvents();
+  try {
+    const [configResponse, mapResponse, stateResponse] = await Promise.all([
+      fetch("/api/config", { cache: "no-store" }), fetch("/api/prototype", { cache: "no-store" }), fetch("/api/state", { cache: "no-store" }),
+    ]);
+    if (!configResponse.ok || !mapResponse.ok || !stateResponse.ok) throw new Error("Konfigurasi, peta, atau status sesi tidak tersedia.");
+    [config, map] = await Promise.all([configResponse.json(), mapResponse.json()]);
+    remoteSessions = (await stateResponse.json()).sessions || [];
+    if (!map.viewBox || !Array.isArray(map.frames) || !Array.isArray(map.tasks) || !map.tasks.length) throw new Error("Peta prototipe belum lengkap.");
+    session = restoreSession(localStorage.getItem(STORAGE_KEY));
+    if (!session) session = blankSession(`${config.partisipan?.prefixKode || "P"}1`);
+    renderIdentity();
+    const step = Math.min(3, Math.max(1, Number(session.ui.step) || 1));
+    if (step === 2) {
+      showStep(2);
+      renderTask();
+    } else if (step === 3) {
+      renderQuestionnaire();
+      $("#komentar").value = session.komentar || "";
+      showStep(3);
+    } else showStep(1);
+    updateScale();
+  } catch (error) {
+    console.error("Gagal memuat harness:", error);
+    app.innerHTML = `<section class="panel"><h1>Harness belum siap</h1><p>${escapeHtml(error.message)}</p></section>`;
+  }
+}
+
+setInterval(updateTimer, 100);
+init();

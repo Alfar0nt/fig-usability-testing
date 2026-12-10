@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usability Test</title>
+  <meta name="description" content="Harness usability testing prototipe Figma/FigCraft">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/public/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-line1">
+      <strong id="appName">Memuat aplikasi…</strong>
+      <span id="roleBadge" class="badge"></span>
+      <span id="progress" class="progress"></span>
+      <span class="spacer"></span>
+      <span id="chips" class="chips" aria-label="Progres tugas"></span>
+      <span id="timer" class="timer">00:00.0</span>
+      <button id="btnSorot" type="button" class="ghost" aria-pressed="false">Tampilkan area klik</button>
+    </div>
+    <div class="topbar-line2">
+      <p id="skenario" class="skenario">Menyiapkan tugas…</p>
+      <p id="staticHint" class="static-hint"></p>
+    </div>
+  </header>
+  <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>
+  <main id="app">
+    <section data-step="1" class="panel">
+      <h1 id="formTitle">Identitas partisipan</h1>
+      <p id="formIntro"></p>
+      <form id="formIdentitas" novalidate>
+        <label>Kode partisipan <input id="kode" required autocomplete="off"></label>
+        <p id="kodeHint" class="muted"></p>
+        <label>Karakteristik <textarea id="karakteristik" rows="2" required></textarea></label>
+        <fieldset>
+          <legend>Pengalaman dengan aplikasi serupa</legend>
+          <label><input type="radio" name="pengalaman" value="Pernah" required> Pernah</label>
+          <label><input type="radio" name="pengalaman" value="Belum Pernah"> Belum pernah</label>
+        </fieldset>
+        <details>
+          <summary>Perangkat terdeteksi</summary>
+          <label>Browser <input id="perangkatBrowser"></label>
+          <label>OS <input id="perangkatOs"></label>
+          <label>Layar <input id="perangkatLayar"></label>
+        </details>
+        <p id="identitasError" class="error" hidden></p>
+        <button type="submit" class="primary">Lanjut ke tugas</button>
+      </form>
+    </section>
+
+    <section data-step="2" class="testing" hidden>
+      <div id="viewport" class="viewport">
+        <div id="stage" class="stage is-locked">
+          <img id="frameImg" alt="" draggable="false">
+          <div id="hotspots" class="hotspots"></div>
+          <div id="startPrompt" class="start-prompt" hidden>Tekan “Mulai Tugas” untuk memulai</div>
+          <div id="overlayWrap" class="overlay-wrap" hidden>
+            <button id="overlayClose" type="button" class="overlay-close">Tutup overlay</button>
+          </div>
+        </div>
+      </div>
+      <p id="hintFrame" class="hint-frame" hidden></p>
+      <div class="task-actions">
+        <button id="btnMulai" type="button" class="primary">Mulai Tugas</button>
+        <button id="btnBerhasil" type="button">Tugas Berhasil</button>
+        <button id="btnGagal" type="button">Gagal</button>
+        <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
+        <ul id="taskstatus" class="taskstatus" aria-label="Status tugas"></ul>
+      </div>
+    </section>
+
+    <section data-step="3" class="panel" hidden>
+      <h1>Kuesioner</h1>
+      <p id="instruksiSkala"></p>
+      <div id="likert"></div>
+      <label>Komentar bebas <textarea id="komentar" rows="3"></textarea></label>
+      <p id="kuesionerError" class="error" hidden></p>
+      <button id="btnKirim" type="button" class="primary">Kirim jawaban</button>
+    </section>
+
+    <section data-step="4" class="panel" hidden>
+      <h1>Selesai</h1>
+      <p id="hasil"></p>
+      <button id="btnBaru" type="button">Mulai sesi baru</button>
+    </section>
+  </main>
+  <script type="module" src="/public/app.js"></script>
+</body>
+</html>

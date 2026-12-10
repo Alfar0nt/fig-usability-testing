@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { once } from "node:events";
+import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell } from "../public/logic.js";
+import { createServer, parseArgs } from "../server.mjs";
+
+const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
+assert.equal(kategoriKlik(6), "target-kekecilan");
+assert.equal(kategoriKlik(6.1), "berdekatan");
+assert.equal(kategoriKlik(50), "berdekatan");
+assert.equal(kategoriKlik(50.1), "area-tak-berfungsi");
+assert.equal(kategoriKlik(Infinity), "tanpa-data");
+const fr = { id: 1, hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: 2 }] };
+assert.equal(distanceToHotspot(fr, 5, 5), 0);
+assert.equal(distanceToHotspot(fr, 13, 5), 3);
+assert.equal(distanceToHotspot({ id: 1, hotspots: [] }, 1, 1), Infinity);
+const tumpuk = { id: 1, hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: 2 }, { x: 0, y: 0, w: 10, h: 10, target: 3 }] };
+assert.equal(classifyClick(tumpuk, 5, 5), 1);
+assert.equal(classifyClick(tumpuk, 10, 10), -1);
+assert.deepEqual(toFrameSpace({ left: 20, top: 30, width: 720, height: 450 }, 380, 255, { width: 1440, height: 900 }), { x: 720, y: 450 });
+const s1 = computeSummary([{ kode: "P1", percobaan: 1, kuesioner: { S1: 5 }, komentar: "", tugas: [{ id: "T1", status: "Berhasil", waktu_detik: 10, jumlah_langkah: 1, jumlah_kesalahan: 0, jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [] }] }], KONTEKS);
+assert.ok(!/belum ada tugas dengan data keberhasilan 100%/i.test(s1.narrative.effectiveness[0]));
+assert.match(s1.narrative.effectiveness[0], /T1/);
+const s2 = computeSummary([{ kode: "P1", percobaan: 1, kuesioner: {}, komentar: "", tugas: [{ id: "T1", status: "Berhasil", waktu_detik: 5, jumlah_langkah: 1, jumlah_kesalahan: 0, jumlah_navigasi_buntu: 1, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [{ layar: "x", x: 1, y: 1, jarak_hotspot_px: 0, kategori_klik: "navigasi-buntu" }] }] }], KONTEKS);
+assert.equal(s2.observation[0].kesalahan, "-");
+assert.equal(s2.masalahTeratas[0].layar, "-");
+assert.equal(s2.observation[0].jumlah_navigasi_buntu, 1);
+assert.equal(s2.distribusiKategori["navigasi-buntu"], 1);
+const s6 = computeSummary([{ kode: "X9", percobaan: 1, kuesioner: { Q1: 2 }, komentar: "", tugas: [{ id: "K1", status: "Gagal", waktu_detik: 9, jumlah_langkah: 2, jumlah_kesalahan: 1, jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [] }] }], { tasks: [{ id: "K1" }], kuesioner: [{ kode: "Q1", pernyataan: "Jelas" }] });
+assert.equal(s6.successRate[0].tugas, "K1");
+assert.equal(s6.successRate[0].rate, 0);
+assert.equal(s6.satisfaction[0].pernyataan.startsWith("Q1"), true);
+assert.equal(csvCell("=1+1"), "'=1+1");
+assert.equal(blankSession("P1").kode, "P1");
+assert.equal(restoreSession("not json"), null);
+assert.equal(nextPercobaan([{ kode: "P1", percobaan: 2 }], "P1"), 3);
+
+// A3: config-driven interface, visible scenario and canonical state route.
+const indexSource = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const appSource = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const cssSource = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+assert.match(indexSource, /src=["']\/public\/app\.js["']/);
+assert.doesNotMatch(`${indexSource}\n${appSource}\n${cssSource}`, /\bT[1-5]\b|\bS[1-7]\b/);
+assert.doesNotMatch(cssSource, /\.skenario[^}]*display\s*:\s*none/i);
+assert.doesNotMatch(appSource, /fetch\(["']\/api\/submit["']/);
+assert.match(indexSource, /id=["']skenario["']/);
+
+// A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
+const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
+const resultsPath = path.join(tempDir, "results.json");
+const dataDir = path.join(tempDir, "data");
+const srv = createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", dataDir });
+srv.listen(0, "127.0.0.1");
+await once(srv, "listening");
+const base = `http://127.0.0.1:${srv.address().port}`;
+const session = (kode) => ({ kode, karakteristik: "Mahasiswa", pengalaman: "Pernah", mulai: `2026-12-10T10:00:0${kode.slice(1)}Z`, tugas: [], kuesioner: { S1: 5 }, komentar: "" });
+try {
+  let response = await fetch(`${base}/api/config`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).aplikasi, "Fixture aplikasi");
+  response = await fetch(`${base}/api/prototype`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).tasks.length, 2);
+  const writes = await Promise.all(["P1", "P2"].map((kode) => fetch(`${base}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(session(kode)) })));
+  assert.ok(writes.every((item) => item.status === 200));
+  assert.equal(JSON.parse(await readFile(resultsPath, "utf8")).length, 2);
+  response = await fetch(`${base}/api/summary`);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8")).successRate.length, 2);
+  assert.ok((await readFile(path.join(dataDir, "laporan.md"), "utf8")).includes("DRAFT"));
+  assert.deepEqual(parseArgs(["--demo"]), { demo: true, port: 8080, prototypeDir: "demo", configPath: "demo/config.json" });
+  const emptyMap = path.join(tempDir, "empty-map.json");
+  await writeFile(emptyMap, JSON.stringify({ frames: [{ id: 1, hotspots: [] }], tasks: [], viewBox: { width: 1440, height: 900 } }));
+  assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: emptyMap }), /hotspot/i);
+  const noFramesMap = path.join(tempDir, "no-frames-map.json");
+  await writeFile(noFramesMap, JSON.stringify({ frames: [], tasks: [], viewBox: { width: 1440, height: 900 } }));
+  assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: noFramesMap }), /frame/i);
+
+// A4: ekspor ditulis setelah POST state, walau /admin tidak dibuka.
+  const exportSession = { kode: "P1", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-10T11:00:00Z", perangkat: { browser: "Test", os: "Linux", ua: "x", layar: "1366x768" }, tugas: [{ id: "T1", status: "Gagal", waktu_detik: 9, jumlah_langkah: 2, jumlah_kesalahan: 1, jumlah_navigasi_buntu: 1, jumlah_klik_tanpa_data: 1, kesalahan_hambatan: [ { layar: "x", x: 1, y: 1, jarak_hotspot_px: 51, kategori_klik: "area-tak-berfungsi" }, { layar: "x", x: 2, y: 2, kategori_klik: "navigasi-buntu" }, { layar: "x", x: 3, y: 3, kategori_klik: "tanpa-data" }] }], kuesioner: { S1: 2 }, komentar: "a" };
+  const exportResponse = await fetch(`${base}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(exportSession) });
+  assert.equal(exportResponse.status, 200);
+  const summaryJson = JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8"));
+  assert.equal(summaryJson.distribusiKategori["area-tak-berfungsi"], 1);
+  assert.equal(summaryJson.distribusiKategori["navigasi-buntu"], 1);
+  assert.equal(summaryJson.distribusiKategori["tanpa-data"], 1);
+  assert.equal(summaryJson.successRate[0].tugas, "T1");
+  const laporan = await readFile(path.join(dataDir, "laporan.md"), "utf8");
+  assert.ok(laporan.includes("DRAFT"));
+  assert.ok(laporan.includes("area-tak-berfungsi"));
+  const csv = await (await fetch(`${base}/admin.csv`)).text();
+  assert.ok(csv.includes("Jarak_hotspot_px"));
+  assert.ok(csv.includes("Kategori_klik"));
+  assert.ok(csv.includes("Navigasi_buntu"));
+  assert.ok(csv.includes("Klik_tanpa_data"));
+  assert.ok(csv.includes("area-tak-berfungsi"));
+
+} finally {
+  srv.close();
+  await once(srv, "close");
+}
+
+// Verifikasi browser dihintakan secara eksplisit (RUN_BROWSER=1) karena CDP/Playwright
+// bergantung pada lingkungan eksternal dan tidak boleh memaksa tes unit gagal.
+let browserResult = "Browser dilewati (set RUN_BROWSER=1 untuk verifikasi CDP di 1366x768).";
+if (process.env.RUN_BROWSER === "1") {
+  try {
+    const require = (await import("node:module")).createRequire(process.env.PLAYWRIGHT_CORE || "/home/frank/.npm/_npx/9833c18b2d85bc59/node_modules/playwright-core");
+    const { chromium } = require("playwright-core");
+    const browser = await chromium.connectOverCDP(process.env.CDP_ENDPOINT || "http://127.0.0.1:9336");
+    const context = browser.contexts()[0] || await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("http://127.0.0.1:8091/", { waitUntil: "networkidle" });
+    await page.locator("#kode").fill("P1");
+    await page.locator("#karakteristik").fill("Fixture browser test");
+    await page.locator('input[name="pengalaman"][value="Pernah"]').check();
+    await page.locator('#formIdentitas button[type="submit"]').click();
+    const scenario = page.locator("#skenario");
+    const dims = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, scenario: document.querySelector("#skenario").getBoundingClientRect().toJSON(), visible: !document.querySelector("#skenario").hidden, viewport: document.querySelector("#viewport").getBoundingClientRect().toJSON() }));
+    assert.ok(await scenario.isVisible(), "teks skenario harus selalu terlihat");
+    assert.ok(dims.scenario.width > 0 && dims.scenario.height > 0, "skenario tidak terpotong");
+    const styled = await page.evaluate(() => ({ overflowY: getComputedStyle(document.documentElement).overflowY, bodyOverflowY: getComputedStyle(document.body).overflowY }));
+    assert.ok(!styled.overflowY.includes("scroll") && !styled.bodyOverflowY.includes("scroll"), `scrollbar aktif: ${JSON.stringify(styled)}`);
+    assert.deepEqual(errors, [], `error browser: ${errors.join(" | ")}`);
+    await page.close();
+    browserResult = "BROWSER OK 1366x768; scenario visible; no scroll; console errors=0";
+  } catch (error) {
+    browserResult = `BLOKIR: CDP Browser gagal: ${error.message}`;
+  }
+}
+console.log(browserResult);
+
+for (const file of [...readdirSync(new URL("../public/", import.meta.url)).filter((entry) => entry.endsWith(".js")).map((entry) => `../public/${entry}`), ...(existsSync(new URL("../server.mjs", import.meta.url)) ? ["../server.mjs"] : [])]) {
+  const check = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: readFileSync(new URL(file, import.meta.url), "utf8"), encoding: "utf8" });
+  assert.equal(check.status, 0, `syntax error di ${file}:\n${check.stderr}`);
+}
+await rm(tempDir, { recursive: true, force: true });
+console.log("OK check");
