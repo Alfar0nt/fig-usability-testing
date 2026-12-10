@@ -30,20 +30,16 @@
 <details>
   <summary>Daftar isi</summary>
   <ol>
-    <li>
-      <a href="#tentang-proyek">Tentang proyek</a>
-      <ul>
-        <li><a href="#dibangun-dengan">Dibangun dengan</a></li>
-        <li><a href="#tangkapan-layar">Tangkapan layar</a></li>
-      </ul>
-    </li>
+    <li><a href="#tentang-proyek">Tentang proyek</a></li>
     <li>
       <a href="#mulai">Mulai</a>
       <ul>
         <li><a href="#persyaratan">Persyaratan</a></li>
-        <li><a href="#instalasi">Instalasi</a></li>
+        <li><a href="#instalasi">Instalasi (otomatis lewat agen)</a></li>
       </ul>
     </li>
+    <li><a href="#tangkapan-layar">Tangkapan layar</a></li>
+    <li><a href="#dibangun-dengan">Dibangun dengan</a></li>
     <li><a href="#cara-pakai">Cara pakai</a></li>
     <li><a href="#yang-diukur">Yang diukur</a></li>
     <li><a href="#batasan">Batasan</a></li>
@@ -58,10 +54,11 @@
 
 [![fig-usability-testing][product-screenshot]](assets/readme/02-tugas.png)
 
-Proyek ini adalah **template repo**, bukan aplikasi siap pakai. Kamu mengkloningnya, lalu
-seorang agen (OpenCode, Claude Code, Codex, Cursor, …) mewawancaraimu singkat — aplikasi apa,
-tautan Figma/FigCraft-nya, MCP sudah terpasang atau belum, berapa partisipan, sudah punya daftar
-tugas atau belum — dan menyiapkan harness yang siap dibuka partisipan.
+Proyek ini adalah **template repo**, bukan aplikasi siap pakai. Kamu memberi tahu agen
+(OpenCode, Claude Code, Codex, Cursor, …) satu prompt pendek; agen mengkloning repo ini,
+mewawancaraimu singkat — aplikasi apa, tautan Figma/FigCraft-nya, MCP sudah terpasang atau
+belum, berapa partisipan, sudah punya daftar tugas atau belum — lalu menyiapkan harness yang
+siap dibuka partisipan. Langkah lengkapnya ada di [Mulai](#mulai).
 
 Yang kamu dapat setelah setup:
 
@@ -77,11 +74,73 @@ terikat pada satu aplikasi tertentu.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
-### Dibangun dengan
+<!-- GETTING STARTED -->
+## Mulai
 
-* [![Node.js][node-shield]][node-url] — hanya stdlib (`node:http`, `node:fs`), nol dependency npm
-* [![HTML5][html-shield]][html-url] — klien vanilla, tanpa framework
-* [![Figma][figma-shield]][figma-url] — sumber prototipe (atau FigCraft lewat MCP)
+### Persyaratan
+
+* **Node.js ≥ 20** — tidak ada `npm install` sama sekali
+  ```sh
+  node -v
+  ```
+* Harness agen yang bisa menjalankan perintah shell (OpenCode, Claude Code, Codex, Cursor, …)
+* Browser modern (Chrome/Brave/Firefox/Edge) di laptop partisipan, zoom 100%
+* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama)
+
+Berjalan di **WSL maupun langsung di Windows**. Perintah shell-nya berbeda (`bash` vs
+PowerShell), tetapi tidak ada perintah khusus Linux di dalam repo ini. Lihat tabel
+[Windows vs WSL](docs/PANDUAN-SETUP.md#windows-vs-wsl).
+
+### Instalasi
+
+Kamu tidak perlu mengkloning atau menyunting JSON sendiri. Agen yang melakukannya.
+
+**Langkah 1.** Buka harness agenmu (OpenCode, Claude Code, Codex, Cursor, …) di folder kerja
+mana pun.
+
+**Langkah 2.** Tempel prompt di bawah. Agen mengkloning repo, membaca
+[`AGENTS.md`](AGENTS.md), lalu mewawancaraimu.
+
+```text
+Kloning https://github.com/Alfar0nt/fig-usability-testing.git ke folder baru,
+buka folder itu, lalu baca AGENTS.md. Ikuti alur setup di AGENTS.md untuk
+proyek saya: tanyakan satu per satu, jangan berasumsi. Setelah config.json,
+public/frames/*.png, dan public/prototype-map.json siap, jalankan satu sesi
+uji-coba P0 lalu tunjukkan hasilnya di /admin.
+```
+
+**Langkah 3.** Jawab pertanyaannya: aplikasi apa, tautan/nama halaman Figma atau FigCraft, MCP
+sudah terpasang atau belum, berapa partisipan, sudah punya daftar tugas atau belum. Semua
+jawaban menjadi `config.json`; agen mengekspor `public/frames/*.png` dan membangun
+`public/prototype-map.json`.
+
+**Langkah 4.** Setelah agen selesai dan sesi `P0` bersih, jalankan servernya:
+
+```sh
+node server.mjs
+```
+
+Bila agenmu tidak diizinkan mengkloning sendiri, kloning dulu lalu tempel prompt yang sama
+**tanpa baris pertama**:
+
+```sh
+git clone https://github.com/Alfar0nt/fig-usability-testing.git
+cd fig-usability-testing
+```
+
+Tidak memakai agen? Ikuti jalur B di [`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md).
+
+Ingin melihat antarmukanya tanpa prototipe nyata? Pakai mode demo:
+
+```sh
+node server.mjs --demo
+```
+
+Bila partisipan di laptop lain tidak bisa membuka (hanya `localhost` yang jalan), buka firewall:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
+```
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -99,51 +158,11 @@ Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, 3 fram
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
-<!-- GETTING STARTED -->
-## Mulai
+## Dibangun dengan
 
-### Persyaratan
-
-* **Node.js ≥ 20** — tidak ada `npm install` sama sekali
-  ```sh
-  node -v
-  ```
-* Browser modern (Chrome/Brave/Firefox/Edge) di laptop partisipan, zoom 100%
-* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama)
-
-Berjalan di **WSL maupun langsung di Windows**. Perintah shell-nya berbeda (`bash` vs
-PowerShell), tetapi tidak ada perintah khusus Linux di dalam repo ini. Lihat tabel
-[Windows vs WSL](docs/PANDUAN-SETUP.md#windows-vs-wsl).
-
-### Instalasi
-
-1. Kloning repo
-   ```sh
-   git clone https://github.com/Alfar0nt/fig-usability-testing.git
-   cd fig-usability-testing
-   ```
-2. Buka foldernya di harness agen kamu, lalu tempel prompt ini:
-   > Baca `AGENTS.md` di repo ini dan jalankan alur setup fig-usability-testing untuk proyek
-   > saya. Tanyakan satu per satu, jangan asumsi. Setelah selesai, jalankan satu sesi uji-coba
-   > dan tunjukkan hasilnya.
-3. Jawab pertanyaan agen. Hasilnya: `config.json`, `public/frames/*.png`, dan
-   `public/prototype-map.json`.
-4. Jalankan
-   ```sh
-   node server.mjs
-   ```
-
-Ingin mencoba tanpa prototipe nyata? Pakai mode demo:
-
-```sh
-node server.mjs --demo
-```
-
-Bila partisipan di laptop lain tidak bisa membuka (hanya `localhost` yang jalan), buka firewall:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
-```
+* [![Node.js][node-shield]][node-url] — hanya stdlib (`node:http`, `node:fs`), nol dependency npm
+* [![HTML5][html-shield]][html-url] — klien vanilla, tanpa framework
+* [![Figma][figma-shield]][figma-url] — sumber prototipe (atau FigCraft lewat MCP)
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 

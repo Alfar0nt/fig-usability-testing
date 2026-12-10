@@ -55,6 +55,10 @@ komentar tidak muat di 768 px. Layar tugas tidak scroll.
 
 ## Perbaikan milik Planner saat integrasi
 
+- `README.md`: bagian **Mulai** dipindah ke atas **Tangkapan layar** dan **Dibangun dengan**;
+  instalasi sekarang berupa blok prompt agen (kloning + baca `AGENTS.md` + sesi `P0`) sehingga
+  alurnya otomatis tanpa perintah manual.
+
 - `server.mjs`: `<link rel="icon" href="data:,">` pada `/admin` — menghapus satu-satunya error
   console (404 `/favicon.ico`) pada uji Windows-native.
 - `docs/PANDUAN-SESI.md`: klaim `Sorot_klik` di CSV dihapus; nilainya ada di
