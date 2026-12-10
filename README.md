@@ -13,7 +13,7 @@
 <h3 align="center">fig-usability-testing</h3>
 
   <p align="center">
-    Ubah prototipe Figma/FigCraft apa pun menjadi sesi usability testing 5 partisipan yang terukur — effectiveness, efficiency, satisfaction — lalu ekspor hasilnya ke bentuk siap lapor.
+    Ubah prototipe Figma/FigCraft apa pun menjadi sesi usability testing yang terukur — effectiveness, efficiency, satisfaction — berapa pun jumlah partisipanmu (default 5) — lalu ekspor hasilnya ke bentuk siap lapor.
     <br />
     <a href="docs/PANDUAN-SETUP.md"><strong>Baca panduan setup »</strong></a>
     <br />
@@ -63,7 +63,9 @@ siap dibuka partisipan. Langkah lengkapnya ada di [Mulai](#mulai).
 
 Yang kamu dapat setelah setup:
 
-- Server Node tanpa dependency: partisipan membuka `http://<ip-lan>:8080/` dari laptopnya sendiri.
+- Server Node tanpa dependency: partisipan membuka `http://<ip-lan>:8080/` dari laptopnya sendiri,
+  atau `https://<acak>.trycloudflare.com/?t=<token>` bila kamu menjalankan mode publik — jumlah
+  partisipan ikut `config.partisipan.jumlah` (default 5, jadi slot `P1`–`P5`).
 - Wizard 4 langkah: identitas → tugas → kuesioner Likert → selesai.
 - Pencatatan otomatis per tugas: waktu, jumlah langkah, jalur layar, status berhasil/gagal, dan
   setiap klik meleset beserta koordinatnya.
@@ -86,8 +88,8 @@ terikat pada satu aplikasi tertentu.
   ```
 * Harness agen yang bisa menjalankan perintah shell (OpenCode, Claude Code, Codex, Cursor, …)
 * Browser modern (Chrome/Brave/Firefox/Edge) di laptop partisipan, zoom 100%
-* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama) — atau, bila mereka
-  tidak bisa dikumpulkan, akses publik lewat [mode publik](#akses-publik-opsional)
+* Peserta terhubung ke laptop server: lewat Wi-Fi/LAN yang sama, atau lewat internet bila kamu
+  menjalankan [mode publik](#akses-publik-opsional)
 
 Berjalan di **WSL maupun langsung di Windows**. Perintah shell-nya berbeda (`bash` vs
 PowerShell), tetapi tidak ada perintah khusus Linux di dalam repo ini. Lihat tabel
@@ -187,11 +189,11 @@ Tiga jalur, pilih satu:
 Alur sesi:
 
 1. Penguji menjalankan server, membagikan `http://<ip-lan>:8080/`.
-2. Tiap partisipan memakai satu kode (`P1`–`P5`), zoom 100%. Harness meminta layar penuh
-   sendiri saat `Mulai Tugas`; kalau browser memblokirnya, tekan `F11` manual.
+2. Tiap partisipan memakai satu kode (`P1`, `P2`, … — default sampai `P5`), zoom 100%. Harness
+   meminta layar penuh sendiri saat `Mulai Tugas`; kalau browser memblokirnya, tekan `F11` manual.
 3. Partisipan menyelesaikan 5 tugas; penguji tidak menunjuk area yang bisa diklik.
 4. Penguji memantau `/admin`, lalu mengunduh `/admin.csv`.
-5. Setelah 5 sesi: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
+5. Setelah semua sesi selesai: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
    (semua berlabel **DRAFT**), baru masukkan ke laporan.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
@@ -217,7 +219,7 @@ Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
 
 | Tautan | Untuk siapa |
 |---|---|
-| `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (`P1`–`P5`) |
+| `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (default `P1`–`P5`) |
 | `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
 
 Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
@@ -247,7 +249,7 @@ mengubah cara menjalankan sesi: lihat varian "peserta terlepas" di
 
 | Metrik | Cara dihitung |
 |---|---|
-| **Effectiveness** | Persentase tugas berstatus `Berhasil` per tugas, dari 5 partisipan |
+| **Effectiveness** | Persentase tugas berstatus `Berhasil` per tugas, dari seluruh partisipan (default 5) |
 | **Efficiency** | Waktu penyelesaian (detik) dan jumlah langkah per tugas |
 | **Satisfaction** | Rata-rata Likert 1–5 atas 7 pernyataan baku (bisa diubah lewat `config.json`) |
 

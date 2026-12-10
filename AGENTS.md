@@ -38,7 +38,8 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
 3. **MCP sudah terpasang?** (`figma`, `figcraft`, keduanya, atau belum). Kalau belum:
    - tawarkan bantuan memasang, atau
    - turunkan ke **mode manual** (lihat §4).
-4. **Berapa partisipan?** Minimal 5 untuk memenuhi ketentuan tugas. Default 5.
+4. **Berapa partisipan?** Minimal 5 untuk memenuhi ketentuan tugas; default 5 — angka ini bisa
+   dinaikkan, dan itulah yang menentukan jumlah kode/slot (`P1`, `P2`, …).
 5. **Sudah punya daftar soal tugas?**
    - (a) sudah → minta ditempel, lalu rapikan ke `config.tugas.items`.
    - (b) belum → **generate 5 tugas** dari alur frame (lihat §3).
