@@ -41,6 +41,10 @@ details { margin: .75rem 0; }
 .hotspot { position: absolute; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .show-hotspots .hotspot { outline: 2px solid #00a86b; background: #00d08432; }
 .stage.is-locked .hotspots { pointer-events: none; }
+#inputLayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+#inputLayer input, #inputLayer textarea { position: absolute; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; resize: none; pointer-events: auto; }
+#inputLayer input:focus-visible, #inputLayer textarea:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
+.stage.is-locked #inputLayer { display: none; }
 .start-prompt { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: .8rem 1.1rem; border-radius: .6rem; background: white; box-shadow: 0 4px 20px #0004; font-weight: 700; text-align: center; }
 .stage.is-locked .start-prompt:not([hidden]) { display: block; }
 .overlay-wrap { position: absolute; z-index: 4; inset: 0; pointer-events: none; }

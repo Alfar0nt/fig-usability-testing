@@ -110,6 +110,22 @@ assert.match(appSource, /instruksiTerbuka = true/);
 assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /body\.mode-pemula[^{}]*#timer[^{}]*\{[^}]*display\s*:\s*none/i);
 
+// F2.4: hotspot input menang atas navigasi, bukan langkah, bukan klik meleset.
+const FRAME_INPUT = { id: 9, hotspots: [
+  { x: 0, y: 0, w: 10, h: 10, kind: "navigate", target: 2 },
+  { x: 0, y: 0, w: 10, h: 10, kind: "input", tipe: "input", input: { nama: "Email", jenis: "email" } },
+] };
+assert.equal(classifyClick(FRAME_INPUT, 5, 5), -2);
+assert.equal(classifyClick({ id: 9, hotspots: [{ x: 0, y: 0, w: 10, h: 10, kind: "input", tipe: "input" }] }, 50, 50), -1);
+assert.equal(classifyClick({ id: 9, hotspots: [{ x: 0, y: 0, w: 10, h: 10, kind: "navigate", target: 2 }] }, 5, 5), 0);
+assert.match(appSource, /id=["']inputLayer["']|#inputLayer/);
+assert.match(appSource, /inputDisimpan\(/);
+assert.match(appSource, /jalurTerpendek\(/);
+assert.match(appSource, /jalurCocok\(/);
+assert.match(appSource, /jalur_diharapkan/);
+assert.match(indexSource, /id=["']inputLayer["']/);
+assert.match(cssSource, /#inputLayer/);
+
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
 const resultsPath = path.join(tempDir, "results.json");

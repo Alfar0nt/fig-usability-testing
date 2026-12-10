@@ -1,4 +1,4 @@
-import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah } from "./logic.js";
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, jalurTerpendek, jalurCocok } from "./logic.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
@@ -10,6 +10,7 @@ let session;
 let remoteSessions = [];
 let highlighted = false;
 let scale = 1;
+let inputTimer = null;
 
 const activeTask = () => session?.ui?.tugasAktif;
 const taskRecord = (id) => session?.tugas?.find((task) => task.id === id);
@@ -154,10 +155,53 @@ function renderFrame() {
     button.style.height = `${Math.max(1, hotspot.h)}px`;
     layer.append(button);
   });
+  renderInputs(frame);
   $("#hintFrame").hidden = true;
   $("#overlayWrap").hidden = !session.ui.overlayDari;
   renderInstruksi();
   updateScale();
+}
+function renderInputs(frame) {
+  const layer = $("#inputLayer");
+  layer.replaceChildren();
+  (frame.hotspots || []).forEach((hotspot, index) => {
+    if (hotspot.tipe !== "input") return;
+    const spec = hotspot.input || {};
+    const jenis = spec.jenis || "teks";
+    const field = jenis === "teks" && Number(hotspot.h) > 48 ? document.createElement("textarea") : document.createElement("input");
+    if (field.tagName === "INPUT") field.type = { password: "password", email: "email", cari: "search" }[jenis] || "text";
+    field.dataset.index = String(index);
+    field.setAttribute("aria-label", spec.nama || hotspot.name || "Kolom input");
+    field.style.left = `${hotspot.x}px`;
+    field.style.top = `${hotspot.y}px`;
+    field.style.width = `${Math.max(1, hotspot.w)}px`;
+    field.style.height = `${Math.max(1, hotspot.h)}px`;
+    field.addEventListener("input", jadwalkanCatatInput);
+    layer.append(field);
+  });
+}
+function catatInput() {
+  const active = activeTask();
+  if (!active) return;
+  const frame = frameById(session.ui.frameId);
+  const baru = [];
+  const nama = new Set();
+  for (const field of $("#inputLayer").querySelectorAll("[data-index]")) {
+    const hotspot = frame.hotspots[Number(field.dataset.index)];
+    const spec = hotspot.input || {};
+    const jenis = spec.jenis || "teks";
+    const identitas = spec.nama || hotspot.name || "";
+    const teks = field.value;
+    nama.add(identitas);
+    baru.push({ nama: identitas, jenis, terisi: teks.length > 0, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null });
+  }
+  active.input = [...(active.input || []).filter((item) => !nama.has(item.nama)), ...baru];
+  save();
+}
+function jadwalkanCatatInput() {
+  clearTimeout(inputTimer);
+  const frameId = session.ui.frameId;
+  inputTimer = setTimeout(() => { if (session.ui.frameId === frameId) catatInput(); }, 300);
 }
 function renderTask() {
   const current = activeTask();
@@ -212,7 +256,10 @@ function recordMiss(frame, point, category, distance) {
 function finishTask(status, via = "manual") {
   const active = activeTask();
   if (!active) return;
+  clearTimeout(inputTimer);
+  catatInput();
   const task = taskById(active.id);
+  const jalurDiharapkan = jalurTerpendek(map, task.start, task.goal);
   const record = {
     id: active.id, role: task.role, status, selesai_via: via,
     waktu_detik: Math.round((Date.now() - active.mulai_tugas) / 100) / 10,
@@ -222,6 +269,10 @@ function finishTask(status, via = "manual") {
     jumlah_klik_tanpa_data: active.jumlah_klik_tanpa_data,
     kesalahan_hambatan: active.kesalahan_hambatan,
     jalur: active.jalur,
+    kriteria_sukses: "goal",
+    jalur_diharapkan: jalurDiharapkan,
+    jalur_cocok: jalurDiharapkan ? jalurCocok(active.jalur, jalurDiharapkan) : null,
+    input: active.input || [],
   };
   const index = session.tugas.findIndex((item) => item.id === active.id);
   if (index === -1) session.tugas.push(record);
@@ -258,6 +309,7 @@ function clickHotspot(event) {
     point = toFrameSpace($("#stage").getBoundingClientRect(), event.clientX, event.clientY, map.viewBox);
   }
   const index = classifyClick(frame, point.x, point.y);
+  if (index === -2) return;
   if (index < 0) {
     const distance = distanceToHotspot(frame, point.x, point.y);
     recordMiss(frame, point, kategoriKlik(distance), distance);

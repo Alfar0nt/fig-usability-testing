@@ -13,7 +13,8 @@ export function classifyClick(frame, x, y) {
   const hotspots = frame?.hotspots || [];
   for (let i = hotspots.length - 1; i >= 0; i--) {
     const h = hotspots[i];
-    if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return i;
+    if (!(x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h)) continue;
+    return h.tipe === "input" ? -2 : i;
   }
   return -1;
 }
