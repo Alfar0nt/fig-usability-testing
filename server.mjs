@@ -1,0 +1,202 @@
+import http from "node:http";
+import { promises as fs, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { computeSummary, csvCell } from "./public/logic.js";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const MAX_BODY = 1024 * 1024;
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml" };
+
+export function parseArgs(argv = []) {
+  const options = { demo: false, port: Number(process.env.PORT) || 8080, prototypeDir: process.env.PROTOTYPE_DIR || "public", configPath: "config.json" };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--demo") Object.assign(options, { demo: true, prototypeDir: "demo", configPath: "demo/config.json" });
+    else if (argv[i] === "--port" && argv[i + 1]) options.port = Number(argv[++i]);
+    else if (argv[i] === "--prototype-dir" && argv[i + 1]) options.prototypeDir = argv[++i];
+    else if (argv[i] === "--config" && argv[i + 1]) options.configPath = argv[++i];
+    else throw new Error(`Argumen tidak dikenal: ${argv[i]}`);
+  }
+  if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error("Port harus 1–65535.");
+  return options;
+}
+
+function jsonFile(file, label) {
+  try { return JSON.parse(readFileSync(file, "utf8")); }
+  catch (error) { throw new Error(`${label} tidak dapat dibaca: ${error.message}`); }
+}
+function send(res, status, body, type = "text/plain; charset=utf-8", headers = {}) {
+  const bytes = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+  res.writeHead(status, { "content-type": type, "content-length": bytes.length, ...headers });
+  res.end(bytes);
+}
+function sendJson(res, status, value) { send(res, status, JSON.stringify(value), "application/json; charset=utf-8"); }
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY) {
+        const error = new Error("Body melebihi 1 MiB.");
+        error.status = 413;
+        reject(error);
+        req.destroy();
+      } else chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+function contextFrom(config) {
+  return {
+    tasks: (config.tugas?.items || []).map(({ id }) => ({ id })),
+    kuesioner: (config.kuesioner?.items || []).map(({ kode, pernyataan }) => ({ kode, pernyataan })),
+  };
+}
+function renderReport(summary) {
+  const rows = summary.successRate.map((row) => `| ${row.tugas} | ${row.berhasil} | ${row.gagal} | ${row.rate == null ? "-" : `${row.rate}%`} |`).join("\n");
+  const distribution = Object.entries(summary.distribusiKategori).map(([category, count]) => `- ${category}: ${count}`).join("\n");
+  return `# Laporan Usability — DRAFT\n\n> DRAFT: hasil otomatis wajib ditinjau manusia. Angka area-tak-berfungsi perlu ditinjau manual; sebagian dapat berasal dari elemen prototipe yang belum aktif.\n\n## Keberhasilan tugas\n\n| Tugas | Berhasil | Gagal | Success rate |\n|---|---:|---:|---:|\n${rows || "| - | 0 | 0 | - |"}\n\n## Distribusi kategori klik\n\n${distribution}\n`;
+}
+function renderCsv(records, summary) {
+  const rows = [["Kode", "Tugas", "Status", "Waktu_detik", "Langkah", "Kesalahan", "Jarak_hotspot_px", "Kategori_klik", "Navigasi_buntu", "Klik_tanpa_data"]];
+  for (const session of records) for (const task of session.tugas || []) {
+    const errors = task.kesalahan_hambatan || [];
+    if (!errors.length) rows.push([session.kode, task.id, task.status, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, "", "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
+    else for (const error of errors) rows.push([session.kode, task.id, task.status, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, error.jarak_hotspot_px ?? "", error.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data]);
+  }
+  rows.push([], ["DRAFT", "Peringatan: kategori area-tak-berfungsi perlu ditinjau manual."]);
+  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+function renderAdmin(records, summary) {
+  const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td></tr>`).join("");
+  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hasil — DRAFT</title><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p><p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th></tr></thead><tbody>${rows || "<tr><td colspan=6>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
+}
+
+export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir } = {}) {
+  const configFile = path.resolve(ROOT, configPath);
+  const prototypeRoot = path.resolve(ROOT, prototypeDir);
+  const config = jsonFile(configFile, "config.json");
+  const candidateMapPath = mapPath ? path.resolve(ROOT, mapPath) : [path.join(prototypeRoot, "prototype-map.json"), path.join(prototypeRoot, "map.json")].find((candidate) => {
+    try { readFileSync(candidate); return true; } catch { return false; }
+  });
+  if (!candidateMapPath) throw new Error(`Peta prototipe tidak ditemukan di ${prototypeRoot}.`);
+  const prototypeMap = jsonFile(candidateMapPath, "prototype-map.json");
+  const frames = prototypeMap.frames || [];
+  if (!frames.length) throw new Error("Peta prototipe kosong: tidak ada frame.");
+  if (!frames.some((frame) => (frame.hotspots || []).length)) throw new Error("Peta prototipe tidak memiliki hotspot.");
+
+  const resultsFile = path.resolve(resultsPath);
+  const outputDir = path.resolve(dataDir || path.dirname(resultsFile));
+  let writeChain = Promise.resolve();
+  const readRecords = async () => {
+    try {
+      const records = JSON.parse(await fs.readFile(resultsFile, "utf8"));
+      return Array.isArray(records) ? records : [];
+    } catch (error) {
+      if (error.code !== "ENOENT") throw new Error(`Data sesi rusak: ${error.message}`);
+      return [];
+    }
+  };
+  const summaryFor = (records) => computeSummary(records, contextFrom(config));
+  async function writeExports(records) {
+    const summary = summaryFor(records);
+    await fs.mkdir(outputDir, { recursive: true });
+    await Promise.all([
+      fs.writeFile(path.join(outputDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8"),
+      fs.writeFile(path.join(outputDir, "laporan.md"), renderReport(summary), "utf8"),
+    ]);
+    return summary;
+  }
+  async function persist(records) {
+    await fs.mkdir(path.dirname(resultsFile), { recursive: true });
+    const tempFile = `${resultsFile}.${process.pid}.tmp`;
+    await fs.writeFile(tempFile, `${JSON.stringify(records, null, 2)}\n`, "utf8");
+    await fs.rename(tempFile, resultsFile);
+  }
+
+  return http.createServer((req, res) => {
+    (async () => {
+      const url = new URL(req.url, "http://localhost");
+      const pathname = url.pathname;
+      if (pathname === "/api/config" && req.method === "GET") return sendJson(res, 200, config);
+      if (pathname === "/api/prototype" && req.method === "GET") return sendJson(res, 200, prototypeMap);
+      if (pathname === "/api/state" && req.method === "GET") {
+        const records = await readRecords();
+        return sendJson(res, 200, { sessions: records.map(({ kode, percobaan }) => ({ kode, percobaan: percobaan || 1 })) });
+      }
+      if (pathname === "/api/state" && req.method === "POST") {
+        const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return sendJson(res, 415, { error: "Content-Type harus application/json." });
+        let payload;
+        try { payload = JSON.parse(await readBody(req)); }
+        catch (error) { return sendJson(res, error.status || 400, { error: error.status ? error.message : "JSON tidak valid." }); }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload) || typeof payload.kode !== "string" || !payload.kode.trim() || typeof payload.mulai !== "string" || !payload.mulai.trim()) {
+          return sendJson(res, 400, { error: "Body sesi wajib berupa objek dengan kode dan waktu mulai." });
+        }
+        let result;
+        const operation = writeChain.then(async () => {
+          const records = await readRecords();
+          const existing = records.find((record) => record.kode === payload.kode && record.mulai === payload.mulai);
+          if (existing) { result = { duplicate: true, percobaan: existing.percobaan || 1 }; return; }
+          const percobaan = records.filter((record) => record.kode === payload.kode).reduce((max, record) => Math.max(max, Number(record.percobaan) || 0), 0) + 1;
+          records.push({ ...payload, percobaan });
+          await persist(records);
+          const summary = summaryFor(records);
+          await fs.mkdir(outputDir, { recursive: true });
+          await Promise.all([
+            fs.writeFile(path.join(outputDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8"),
+            fs.writeFile(path.join(outputDir, "laporan.md"), renderReport(summary), "utf8"),
+          ]);
+          result = { duplicate: false, percobaan };
+        });
+        writeChain = operation.catch((error) => { console.error("Gagal menyimpan sesi:", error); });
+        await operation;
+        return result ? sendJson(res, 200, { ok: true, ...result }) : sendJson(res, 500, { error: "Gagal menyimpan sesi." });
+      }
+      if (pathname === "/api/summary" && req.method === "GET") {
+        await writeChain;
+        const records = await readRecords();
+        return sendJson(res, 200, await writeExports(records));
+      }
+      if ((pathname === "/admin" || pathname === "/admin.csv") && req.method === "GET") {
+        const records = await readRecords();
+        const summary = summaryFor(records);
+        if (pathname === "/admin") return send(res, 200, renderAdmin(records, summary), "text/html; charset=utf-8");
+        return send(res, 200, renderCsv(records, summary), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="usability-hasil.csv"' });
+      }
+      if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Metode tidak didukung." });
+      const prefix = pathname.startsWith("/public/") ? pathname.slice("/public".length) : pathname.startsWith("/frames/") ? pathname : pathname === "/" ? "/index.html" : null;
+      if (!prefix) return sendJson(res, 404, { error: "Tidak ditemukan." });
+      let decoded;
+      try { decoded = decodeURIComponent(prefix); } catch { return sendJson(res, 400, { error: "Path tidak valid." }); }
+      const root = decoded.startsWith("/frames/") ? prototypeRoot : path.join(ROOT, "public");
+      const filePath = path.resolve(root, `.${decoded}`);
+      const relative = path.relative(root, filePath);
+      if (relative.startsWith("..") || path.isAbsolute(relative)) return sendJson(res, 404, { error: "Tidak ditemukan." });
+      try {
+        const bytes = await fs.readFile(filePath);
+        return send(res, 200, req.method === "HEAD" ? "" : bytes, MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream");
+      } catch { return sendJson(res, 404, { error: "Tidak ditemukan." }); }
+    })().catch((error) => {
+      console.error("Handler error:", error);
+      if (!res.headersSent) sendJson(res, 500, { error: "Kesalahan server." });
+      else res.end();
+    });
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const options = parseArgs(process.argv.slice(2));
+    const server = createServer(options);
+    server.listen(options.port, "0.0.0.0", () => console.log(`Harness siap di http://0.0.0.0:${options.port}`));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

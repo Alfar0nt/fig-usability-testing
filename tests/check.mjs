@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { once } from "node:events";
+import { createServer, parseArgs } from "../server.mjs";
 import {
   blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick,
   distanceToHotspot, kategoriKlik, computeSummary, csvCell,
@@ -53,6 +58,44 @@ assert.equal(csvCell("=1+1"), "'=1+1");
 assert.equal(blankSession("P1").kode, "P1");
 assert.equal(restoreSession("not json"), null);
 assert.equal(nextPercobaan([{ kode: "P1", percobaan: 2 }], "P1"), 3);
+
+// A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
+const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
+const resultsPath = path.join(tempDir, "results.json");
+const dataDir = path.join(tempDir, "data");
+const srv = createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", dataDir });
+srv.listen(0, "127.0.0.1");
+await once(srv, "listening");
+const base = `http://127.0.0.1:${srv.address().port}`;
+const session = (kode) => ({ kode, karakteristik: "Mahasiswa", pengalaman: "Pernah", mulai: `2026-12-10T10:00:0${kode.slice(1)}Z`, tugas: [], kuesioner: { S1: 5 }, komentar: "" });
+try {
+  let response = await fetch(`${base}/api/config`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).aplikasi, "Fixture aplikasi");
+  response = await fetch(`${base}/api/prototype`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).tasks.length, 2);
+  const writes = await Promise.all(["P1", "P2"].map((kode) => fetch(`${base}/api/state`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(session(kode)),
+  })));
+  assert.ok(writes.every((item) => item.status === 200));
+  assert.equal(JSON.parse(await readFile(resultsPath, "utf8")).length, 2);
+  response = await fetch(`${base}/api/summary`);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8")).successRate.length, 2);
+  assert.ok((await readFile(path.join(dataDir, "laporan.md"), "utf8")).includes("DRAFT"));
+  assert.deepEqual(parseArgs(["--demo"]), { demo: true, port: 8080, prototypeDir: "demo", configPath: "demo/config.json" });
+  const emptyMap = path.join(tempDir, "empty-map.json");
+  await (await import("node:fs/promises")).writeFile(emptyMap, JSON.stringify({ frames: [{ id: 1, hotspots: [] }], tasks: [], viewBox: { width: 1440, height: 900 } }));
+  assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: emptyMap }), /hotspot/i);
+  const noFramesMap = path.join(tempDir, "no-frames-map.json");
+  await (await import("node:fs/promises")).writeFile(noFramesMap, JSON.stringify({ frames: [], tasks: [], viewBox: { width: 1440, height: 900 } }));
+  assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: noFramesMap }), /frame/i);
+} finally {
+  srv.close();
+  await once(srv, "close");
+  await rm(tempDir, { recursive: true, force: true });
+}
 
 // Parse browser ESM with the module grammar; CJS `node --check` misses module errors.
 const syntaxFiles = [
