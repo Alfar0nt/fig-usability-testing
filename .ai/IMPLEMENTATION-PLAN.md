@@ -334,3 +334,346 @@ assert.throws(() => buildMap(figcraftRaw, cfg({ viewBox: { width: 800, height: 6
 | docx butuh zip reader | dibuat sekali, di-commit; tes pakai `inflateRawSync` |
 | CLI menimpa fixture | `--config --raw --out`; `tools/raw/` vs `tools/fixture/` |
 | viewBox | dari `config.viewBox`, wajib; hotspot di luar → gagal |
+
+---
+
+# FASE 2 — Fitur Bergaya Maze
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Menambah lima pengalaman bergaya Maze ke harness yang sudah ada — input teks asli,
+panel instruksi mengapung, layar penuh, pertanyaan lanjutan per tugas, dan mode sesi
+pemula/expert — tanpa dependency npm baru.
+
+**Architecture:** Semua logika baru yang murni masuk `public/logic.js` (dites tanpa DOM).
+`tools/build-map.mjs` tetap satu-satunya penulis `public/prototype-map.json` dan menjadi tempat
+resolusi `aturanInput`. Klien (`public/*`) hanya menambah tiga lapisan tampilan: `<aside
+id="instruksi">`, `#inputLayer`, `#followUpModal`, digerbangi kelas `body.mode-pemula`.
+Server hanya menambah dua tautan berbagi di `/admin` — tidak ada state baru.
+
+**Tech Stack:** Node ≥ 20 stdlib, HTML/CSS/ESM vanilla, `node:test`-gaya assert sendiri di
+`tests/check.mjs` + `tests/check-map.mjs`.
+
+**Spec:** `docs/specs/2026-12-11-fitur-maze-design.md` (aditif ke
+`docs/specs/2026-12-10-fig-usability-testing-design.md`)
+
+## Global Constraints
+
+- Node ≥ 20, **stdlib saja**. Nol dependency npm, tidak ada `package.json`.
+- Harus jalan di WSL **dan** Windows langsung (`node.exe`). Tidak ada path `/mnt/` di kode,
+  `config.json`, atau perintah yang dikirim ke pengguna.
+- `config.json` tetap **satu-satunya sumber teks**. `public/prototype-map.json` tetap ditulis
+  **hanya** oleh `tools/build-map.mjs`.
+- Ambang klasifikasi klik tetap dalam **unit frame** (viewBox 1440×900), bukan px CSS.
+- Tidak menyentuh `usability/`, tidak mengubah berkas prototipe pengguna, tidak `git push`
+  tanpa izin pengguna.
+- Semua teks antarmuka berbahasa Indonesia. Tidak menyisipkan `T1..T5`/`S1..S7` ke `public/*`.
+- Satu worker, satu worktree, satu branch. **Tanpa** pemecahan paralel (LESSONS.md §1).
+
+## Review Focus
+
+Yang paling mungkin menggigit pemakai, urut peluang:
+
+1. **`data/results.json` lama (tanpa field Fase 2).** Harus tetap terbaca: kolom CSV baru
+   kosong, `/admin` tidak galat, `computeSummary` tidak `throw`.
+2. **`?mode=` bernilai ngawur** (`?mode=pemulaa`, `?mode=`, `?mode=<script>`). Harus diam-diam
+   jatuh ke `config.modeSesi`; tidak ada yang dirender dari nilai itu.
+3. **Hotspot input yang tumpang tindih** dengan hotspot navigasi. `build-map` menolak >50%;
+   bila peta lama tetap memuatnya, klik di area itu **tidak boleh** tercatat sebagai klik meleset.
+4. **Muat ulang di tengah modal lanjutan.** Rekaman tugas harus sudah ada tanpa `follow_up`,
+   dan modal harus muncul lagi setelah reload.
+5. **Kolom kata sandi.** Peserta mengetik; `input[].nilai` harus tetap `null` dan tidak pernah
+   masuk CSV, `results.json` mentah, maupun `laporan.md`.
+
+## File Structure
+
+| Berkas | Tanggung jawab | Aksi |
+|---|---|---|
+| `public/logic.js` | Logika murni: input, jalur, followUp, mode, CSV | modify |
+| `tools/build-map.mjs` | Resolusi `aturanInput`, hard-fail baru | modify |
+| `public/index.html` | `<aside id="instruksi">`, `#inputLayer`, `#followUpModal` | modify |
+| `public/app.js` | Orkestrasi UI ketiga lapisan + mode + layar penuh | modify |
+| `public/style.css` | Gaya panel mengapung, input, modal, `body.mode-pemula` | modify |
+| `server.mjs` | Dua tautan mode di `/admin` | modify |
+| `config.json`, `demo/config.json` | Contoh `modeSesi`/`tampilan`/`aturanInput`/`followUp` | modify |
+| `tools/fixture/raw-demo.json` | Tambah satu hotspot bernama “Cari” di frame 02 | modify |
+| `tests/check.mjs`, `tests/check-map.mjs` | Tes Fase 2 | modify |
+| `AGENTS.md`, `README.md`, `docs/PANDUAN-SESI.md` | Wawancara + dokumen | modify |
+
+## Resolusi Pertanyaan Reviewer (builder check, 2026-12-11)
+
+| # | Pertanyaan | Keputusan |
+|---|---|---|
+| 1 | Panel vs “skenario selalu terlihat” | Jaminan dilunakkan: **panel terbuka saat tugas dimulai**; partisipan boleh menutupnya sendiri. Asersi statis `display:none` diganti asersi “mulai terbuka”. |
+| 2 | Bisakah tugas `Gagal` di mode pemula? | **Ya.** `#btnGagal` tetap ada di pemula, labelnya “Lewati tugas”, tetap mencatat `status: "Gagal"`. Tanpa ini `successRate` = 100% dan angka dosen kolaps. |
+| 3 | Di mana hotspot input & bagaimana dilewati | Satu array `frame.hotspots[]`, `tipe: "input"`, tanpa `target`. `classifyClick` memeriksa input **lebih dulu** dan mengembalikan `-2`; `clickHotspot` mengabaikan `-2`. BFS hanya menelusuri `target != null && tipe !== "input"`. |
+| 4 | Modal pada jalur manual + urutan simpan | Modal dipicu untuk **semua** jalur `finishTask`. Rekaman disimpan lebih dulu (status + metrik), `follow_up` menyusul. Reload → modal dibuka ulang bila `follow_up` masih kosong. |
+| 5 | `tampilan.sorotOtomatis` | **Dihapus** dari kontrak. Tak diminta, tak ada perilaku. Tombol `#btnSorot` sudah cukup. |
+| 6 | Semantik `aturanInput.cocok` | Substring **case-insensitive** pada nama hotspot setelah normalisasi (trim, rapatkan spasi). Entri dievaluasi berurutan, yang pertama cocok menang; **satu entri boleh cocok ke banyak hotspot** (nama sama di beberapa frame itu wajar). Cocok ke **0** hotspot → `build-map` gagal keras. |
+| 7 | Skema `pilihan` + wajib | `{ kode, jenis: "pilihan", pertanyaan, opsi: ["A","B"] }`. Wajib: `ya-tidak`, `skala`, `pilihan` → ya; `teks` → tidak. |
+| 8 | Semantik BFS / `jalur_cocok` | BFS atas hotspot `target != null` && `tipe !== "input"` (overlay **termasuk**). `jalur_cocok` = `jalur` sama persis dengan hasil BFS sampai kemunculan pertama `goal`. Menutup overlay **tidak** mendorong frame ke `jalur`. |
+| 9 | Segmentasi mode di laporan | Angka utama tetap digabung; **`mode_sesi` masuk setiap baris CSV** dan tabel `laporan.md`, jadi pemisahan bisa dilakukan di spreadsheet. Tidak ada restrukturisasi `computeSummary`. Nama field diseragamkan: rekaman memakai `input[].nama` (dari `aturanInput.label`, default nama hotspot). |
+
+---
+
+### Task F2-1: `public/logic.js` — input, jalur, followUp, mode (murni)
+
+**Files:**
+- Modify: `public/logic.js`
+- Test: `tests/check.mjs`
+
+**Interfaces:**
+- Consumes: `computeSummary(input, konteks)` yang sudah ada (`KONTEKS` eksplisit di tes).
+- Produces:
+  - `normalisasiNama(teks: string) -> string`
+  - `inputCocok(namaHotspot: string, aturanInput: Array) -> { jenis: string, label: string } | null`
+  - `inputDisimpan(jenis: string) -> boolean`
+  - `jalurTerpendek(map, dariId, keId) -> string[] | null`
+  - `jalurCocok(jalur: string[], diharapkan: string[]) -> boolean`
+  - `ringkasFollowUp(records, followUp) -> Record<string, { jenis, jumlah?: Record<string, number>, rataRata?: number, contoh?: string[] }>`
+  - `modeSesiSah(nilai: unknown) -> "pemula" | "expert" | null`
+  - `computeSummary` menambah `baris[].modeSesi`, `baris[].jalurCocok`, `baris[].input`, `baris[].followUp`, dan `summary.ringkasFollowUp`.
+
+- [ ] **Step 1: Tulis tes yang gagal** — tambahkan ke `tests/check.mjs`:
+
+```js
+// normalisasiNama: "  Kata  Sandi " -> "kata sandi"
+// inputCocok("Kata Sandi", [{cocok:"kata sandi",jenis:"password",label:"Kata sandi"}]) -> {jenis:"password",label:"Kata sandi"}
+// inputCocok("Cari produk", [{cocok:"cari",jenis:"cari"}]) -> {jenis:"cari",label:"Cari produk"}
+// inputCocok("Tombol Masuk", [{cocok:"cari",...}]) -> null
+// inputDisimpan("password") === false ; inputDisimpan("teks") === true
+// jalurTerpendek(MAP, "01", "03") -> ["01","02","03"]
+// jalurTerpendek(MAP, "03", "01") -> ["03","01"]
+// jalurTerpendek(MAP, "01", "99") -> null   // id tak ada
+// hotspot tipe "input" tidak dipakai BFS: map dengan 01->input(99) WAJIB -> ["01","02","99"]
+// jalurCocok(["01","02","03"], ["01","02","03"]) === true
+// jalurCocok(["01","02","02","03"], ["01","02","03"]) === false
+// modeSesiSah("pemula") === "pemula" ; modeSesiSah("<script>") === null ; modeSesiSah(undefined) === null
+// computeSummary(recordsLama, KONTEKS) tidak throw dan baris[].modeSesi kosong
+// computeSummary(recordsDenganFu, KONTEKS).ringkasFollowUp.FU2.rataRata === 5.5
+```
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `normalisasiNama is not a function`.
+
+- [ ] **Step 3: Implementasikan** `public/logic.js`. BFS memakai antrean sederhana; sisi graf
+  = `frame.hotspots` dengan `target != null && tipe !== "input"`, hasil berupa id frame sebagai
+  string. `ringkasFollowUp` mengabaikan `jenis: "teks"` (kumpulkan maksimum 5 `contoh`), untuk
+  `skala` hitung `rataRata` + `sebaran`, untuk `ya-tidak`/`pilihan` hitung `jumlah` per nilai.
+  Semua fungsi defensif: `records` tanpa field Fase 2 → nilai kosong, bukan galat.
+
+- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+  Lalu pipa `public/logic.js` ke `node --input-type=module --check` lewat stdin (penjaga ESM).
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(logic): input, jalur BFS, ringkas followUp, mode sesi"`
+
+---
+
+### Task F2-2: `tools/build-map.mjs` — resolusi `aturanInput` + dua hard-fail baru
+
+**Files:**
+- Modify: `tools/build-map.mjs`, `demo/config.json`, `tools/fixture/raw-demo.json`
+- Test: `tests/check-map.mjs`
+
+**Interfaces:**
+- Consumes: `aturanInput` dari `config.json` (bentuk di spec §7.1).
+- Produces: setiap hotspot di `public/prototype-map.json` mendapat `tipe` (`"navigasi"` default)
+  dan — bila input — `input: { nama, jenis }`. Hotspot input **tidak** punya `target`.
+
+- [ ] **Step 1: Tulis tes yang gagal** di `tests/check-map.mjs` (tanpa mengimpor `public/*`):
+  hotspot bernama “Kata Sandi” pada raw fixture menjadi `{tipe:"input", input:{jenis:"password"}, target:null}`;
+  nama “Masuk” tetap `tipe:"navigasi"`; `build-map` exit 1 bila sebuah entri `cocok` tidak
+  menemukan hotspot; exit 1 bila hotspot input menutup >50% area hotspot navigasi; entri
+  manual (`frame` + `x/y/w/h`) disuntikkan walau tak ada di raw; peta demo hasil build
+  memuat tepat satu hotspot input.
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-map.mjs` → tes baru merah.
+
+- [ ] **Step 3: Implementasikan.** Urutan: bangun hotspot navigasi dari raw → tempel entri
+  `aturanInput` `cocok` (pertama cocok menang, boleh banyak) → tempel entri manual
+  (`frame` dikembalikan lewat `resolveFrameId` yang sudah ada) → validasi tumpang tindih →
+  tandai `tipe`/`input` → tulis keluaran. Tambah “Cari” ke frame 02 di
+  `tools/fixture/raw-demo.json` dan `aturuanInput` + `followUp` ke `demo/config.json`.
+
+- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-map.mjs` → `OK check-map`;
+  lalu `node tools/build-map.mjs --config demo/config.json --raw tools/fixture/raw-demo.json
+  --out demo/prototype-map.json` dan periksa keenam masukan buruk lama **masih** exit 1.
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(build-map): resolusi aturanInput + hard-fail tumpang tindih"`
+
+---
+
+### Task F2-3: Klien — panel instruksi, mode sesi, layar penuh
+
+**Files:**
+- Modify: `public/index.html`, `public/app.js`, `public/style.css`
+- Test: `tests/check.mjs` (asersi statis, tanpa browser)
+
+**Interfaces:**
+- Consumes: `modeSesiSah` (F2-1), `config.modeSesi`, `config.tampilan`.
+- Produces: `<aside id="instruksi">` berisi `#skenario`/`#roleBadge`/`#progress`,
+  `#btnInstruksi`; `body.mode-pemula`; `session.mode_sesi`; `session.tampilan.instruksiTerbuka`.
+
+- [ ] **Step 1: Tulis tes yang gagal** — asersi statis: `index.html` memuat `id="instruksi"` dan
+  `id="btnInstruksi"`; `.skenario` **tidak** lagi di dalam `.topbar`; `style.css` memuat
+  `body.mode-pemula .timer{display:none}`; `app.js` memuat `requestFullscreen` dan
+  `URLSearchParams`; asersi lama “`#skenario` selalu terlihat” **diganti** menjadi “panel
+  instruksi terbuka saat tugas dimulai”.
+
+- [ ] **Step 2: Jalankan, pastikan gagal.**
+
+- [ ] **Step 3: Implementasikan.** Pindahkan `.skenario`, `#roleBadge`, `#progress` ke `<aside>`
+  `position: fixed` pada sudut dari `config.tampilan.posisiInstruksi` (kiri-bawah default),
+  dengan `#btnInstruksi` untuk tutup/buka; status disimpan di `session.tampilan.instruksiTerbuka`
+  dan dipulihkan saat `init()`. Mode dibaca berurutan `?mode=` → `config.modeSesi` → `"expert"`
+  lewat `modeSesiSah`, ditulis ke `session.mode_sesi`, dan menyalakan `body.mode-pemula`.
+  Di pemula: sembunyikan `#timer`, `#chips`, `#btnSorot`; teks `#btnBerhasil` jadi
+  “Sudah selesai”; `#btnGagal` tetap ada dengan teks “Lewati tugas”; `#scaleNotice` tetap tampil
+  (bukan bagian rasa “ujian”). Layar penuh: `document.documentElement.requestFullscreen()`
+  di dalam handler `#btnMulai`, `.catch(() => {})`.
+
+- [ ] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; buka `--demo` di Brave
+  headless 1366×768 dengan `?mode=pemula`: timer/chip/sorot tak terlihat, panel mengapung,
+  klik “Mulai Tugas” masuk layar penuh atau gagal dengan aman, 0 error console.
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(ui): panel instruksi mengapung, mode sesi, layar penuh"`
+
+---
+
+### Task F2-4: Klien — hotspot input + perekaman tugas diperluas
+
+**Files:**
+- Modify: `public/app.js`, `public/style.css`, `public/logic.js` (hanya `classifyClick`)
+- Test: `tests/check.mjs`
+
+**Interfaces:**
+- Consumes: hotspot `{tipe:"input", input:{nama,jenis}}` dari F2-2; `inputDisimpan`,
+  `jalurTerpendek`, `jalurCocok` dari F2-1.
+- Produces: `#inputLayer`; `active.input[]` = `{ nama, jenis, terisi, panjang, nilai }`;
+  `active.kriteria_sukses`, `active.jalur_diharapkan`, `active.jalur_cocok`;
+  `classifyClick` mengembalikan `-2` untuk titik di dalam hotspot input.
+
+- [ ] **Step 1: Tulis tes yang gagal** — `classifyClick(frameDenganInput, x, y)` di dalam hotspot
+  input → `-2`; `computeSummary` menulis `input_nilai` kosong untuk `jenis: "password"` walau
+  `nilai` terisi; `csvCell` tetap mengawali `'` untuk teks yang diawali `=`;
+  `computeSummary` menulis `Jalur_cocok` dari `record.jalur_cocok` (`"ya"`/`"tidak"`).
+
+- [ ] **Step 2: Jalankan, pastikan gagal.**
+
+- [ ] **Step 3: Implementasikan.** `#inputLayer` dirender bersaudara dengan `#hotspots`, **di
+  atas**nya (`z-index` lebih tinggi), satu `<input>`/`<textarea>` per hotspot input dengan
+  posisi/ukuran persis kotak hotspot, `background: transparent`, `font` disetel agar sejajar
+  gambar. `classifyClick` memeriksa hotspot input lebih dulu → `-2`; `clickHotspot` mengabaikan
+  `-2` (tanpa langkah, tanpa meleset, tanpa navigasi). Isi kolom dicatat ke `active.input[]`
+  dengan debounce 300 ms; `nilai` hanya bila `inputDisimpan(jenis)`. Di `finishTask`, isi
+  `kriteria_sukses: "goal"`, `jalur_diharapkan: jalurTerpendek(map, task.start, task.goal)`,
+  dan `jalur_cocok: jalurCocok(active.jalur, jalur_diharapkan)`; bila `jalurTerpendek`
+  mengembalikan `null`, tulis `jalur_cocok: null` dan jangan gagal.
+
+- [ ] **Step 4: Verifikasi** — `node tests/check.mjs` → `OK check`; di `--demo`, mengetik “Cari”
+  membuat `results.json` memuat satu entri `input` dengan `terisi: true`, dan `jumlah_langkah`
+  tidak bertambah.
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(ui): input asli di atas hotspot + perekaman nilai"`
+
+---
+
+### Task F2-5: Klien — modal pertanyaan lanjutan
+
+**Files:**
+- Modify: `public/index.html`, `public/app.js`, `public/style.css`
+- Test: `tests/check.mjs`
+
+**Interfaces:**
+- Consumes: `config.followUp`; `ringkasFollowUp` (F2-1).
+- Produces: `#followUpModal`; `active.follow_up` = `Record<kode, jawaban>`; dipicu di
+  `finishTask()` untuk **semua** jalur.
+
+- [ ] **Step 1: Tulis tes yang gagal** — asersi statis: `app.js` memanggil
+  `bukaFollowUp` di dalam `finishTask`; `index.html` memuat `id="followUpModal"` dengan
+  `role="dialog"`; `app.js` memuat `wajib` dengan default `false` hanya untuk `jenis: "teks"`.
+
+- [ ] **Step 2: Jalankan, pastikan gagal.**
+
+- [ ] **Step 3: Implementasikan.** `finishTask` tetap menyimpan rekaman lebih dulu seperti
+  sekarang, lalu memanggil `bukaFollowUp(session.ui.tugasSelesai)`. Modal merender tiap
+  `followUp`: `ya-tidak` → dua tombol, praterisi dari `status` (`Berhasil` → “ya”);
+  `skala` → radio `min..max` dengan label; `pilihan` → satu radio per `opsi`; `teks` → textarea.
+  Tombol “Lanjut” mati sampai semua pertanyaan bukan-`teks` terjawab; `#btnLanjutKuesioner`
+  dinonaktifkan selama modal terbuka. Kirim → tulis `active.follow_up`, tutup, `save()`.
+  `init()`: bila tugas selesai terakhir punya `follow_up` kosong, buka lagi modalnya.
+  `config.followUp` kosong/absen → tak ada modal (perilaku v1).
+
+- [ ] **Step 4: Verifikasi** — di `--demo`, T1 dan T3 (tuntas **otomatis** saat frame `goal`
+  tercapai) **wajib** memunculkan modal; muat ulang di tengah modal memunculkannya lagi;
+  `results.json` memuat `follow_up` setelah dijawab.
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(ui): modal pertanyaan lanjutan per tugas"`
+
+---
+
+### Task F2-6: Server, ekspor, konfigurasi, dokumen
+
+**Files:**
+- Modify: `server.mjs`, `config.json`, `AGENTS.md`, `README.md`, `docs/PANDUAN-SESI.md`
+- Test: `tests/check.mjs`
+
+**Interfaces:**
+- Consumes: `computeSummary` versi F2-1.
+- Produces: `/admin` memuat dua tautan `?mode=`; header CSV +5 kolom; `laporan.md` memuat
+  sebaran `followUp` dan `Mode sesi`.
+
+- [ ] **Step 1: Tulis tes yang gagal** — `renderAdmin` memuat `?mode=pemula` **dan**
+  `?mode=expert`; header CSV memuat `Mode_sesi`, `Jalur_cocok`, `Input_terisi`, `Input_nilai`,
+  `Follow_up`; `laporan.md` memuat `### Jawaban lanjutan` dan `Mode sesi`;
+  `config.json` memuat `modeSesi`, `tampilan`, `aturanInput`, `followUp`;
+  `AGENTS.md` memuat tiga pertanyaan wawancara baru (mode default, posisi panel, kolom input).
+
+- [ ] **Step 2: Jalankan, pastikan gagal.**
+
+- [ ] **Step 3: Implementasikan.** `/admin`: hitung alamat LAN (sudah ada logika cetak alamat di
+  `server.mjs`) lalu cetak `<a href="http://<ip>:<port>/?mode=pemula">` dan `expert`.
+  CSV: ambil `input_terisi` = `Nama=terisi;...`, `input_nilai` = entri non-password saja,
+  `follow_up` = `FU1=ya;FU2=6`. `laporan.md`: tambah bagian sebaran `followUp` + kolom mode.
+  `AGENTS.md`: tiga pertanyaan baru di §1 dan catatan mode di §5. `README.md` +
+  `docs/PANDUAN-SESI.md`: satu paragraf mode sesi dan tautan berbagi dari `/admin`.
+
+- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [ ] **Step 5: Commit** — `git commit -m "feat(export,docs): kolom input/followUp/mode, tautan mode di /admin"`
+
+---
+
+### Task F2-7: Verifikasi E2E Fase 2
+
+**Files:** tidak ada berkas sumber baru; bukti ditulis di `.ai/STATUS.md` (bagian Fase 2).
+
+- [ ] **Step 1: DoD Fase 2** — jalankan `node server.mjs --demo` di WSL pada port bebas, skrip
+  E2E (`/tmp/opencode/e2e/demo-e2e.mjs` disesuaikan) menyelesaikan T1–T5 dengan:
+  modal lanjutan muncul di kelima tugas **termasuk T1/T3 yang otomatis**; satu tugas dikerjakan
+  dalam `?mode=pemula` sambil sengaja salah klik → `jumlah_kesalahan > 0` **dan** timer/chip
+  tidak terlihat; satu mengetik di hotspot “Cari” → `input[]` terisi; 0 error console;
+  0 respons ≥ 400.
+- [ ] **Step 2: CSV & laporan** — unduh `/admin.csv`: ada 5 kolom baru, `Input_nilai` kosong
+  untuk baris password, `Follow_up` terisi. `data/laporan.md` memuat `### Jawaban lanjutan`.
+- [ ] **Step 3: Data lama** — jalankan `node tests/check.mjs` dengan
+  `tests/fixtures/results-lama.json` (rekaman v1) → lulus, kolom baru kosong, tanpa galat.
+- [ ] **Step 4: Windows-native** — ulangi Step 1 dengan `node.exe` pada port lain; catat
+  versi `node.exe` dan hasilnya.
+- [ ] **Step 5: Screenshot README** — perbarui `assets/readme/02-tugas.png` (panel mengapung +
+  input) dan `03-kuesioner.png` bila berubah; `04-admin.png` karena `/admin` bertambah tautan.
+- [ ] **Step 6: Commit** — `git commit -m "test(e2e): bukti DoD Fase 2 + screenshot README"`
+
+## Definition of Done (Fase 2)
+
+1. `node tests/check.mjs` dan `node tests/check-map.mjs` lulus; `build-map` tetap exit 1 pada
+   keenam masukan buruk lama **plus** dua yang baru (entri `cocok` tanpa hasil, tumpang tindih >50%).
+2. Demo T1–T5 selesai; modal lanjutan muncul di kelima tugas; `follow_up` tersimpan.
+3. Mode pemula: timer/chip/sorot tak terlihat, tombol “Lewati tugas” mencatat `Gagal`, dan
+   `jumlah_kesalahan`/`jalur` tetap terisi penuh.
+4. Hotspot input: mengetik tidak menambah `jumlah_langkah`, tidak menambah klik meleset, tidak
+   memindahkan frame; `nilai` `null` untuk `jenis: "password"`.
+5. CSV +5 kolom terisi benar; `laporan.md` memuat `### Jawaban lanjutan`; rekaman v1 tetap terbaca.
+6. `?mode=` bernilai ngawur jatuh ke `config.modeSesi` tanpa galat console.
+7. Layar penuh masuk saat “Mulai Tugas” di Brave/Chrome; gagal aman di headless.
+8. Jalan di WSL dan Windows langsung; tanpa dependency npm; tanpa path `/mnt/`; tanpa
+   `T1..T5`/`S1..S7` di `public/*`.
