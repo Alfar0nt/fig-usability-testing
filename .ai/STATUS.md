@@ -115,3 +115,20 @@ Temuan demo (pengguna, 2026-12-11):
 - **Worker B** (`worker/B-pipeline`, `../wt-fut-B`): B1 build-map+adaptor · B2 demo · B3 tools ·
   B4 docx · B5 validasi kontrak. Commit `c06bde4`, `fb99547`, `c98a482`, `d041e22`, `201f191`,
   `6466a2c`.
+## Worker 1 — akses publik (`feat/akses-publik`)
+
+Rencana: `.ai/IMPLEMENTATION-PLAN.md` §"Fase 3". Lingkup kode saja: `server.mjs`,
+`tools/tunnel.mjs`, `scripts/tunnel.sh`, `scripts/tunnel.ps1`, `public/app.js`, `tests/check.mjs`,
+`config.json`, `demo/config.json`, `tests/fixtures/config.json`. **Tidak** menyentuh `.ai/*`,
+`docs/*`, `README.md`, `AGENTS.md`.
+
+| Task | Status | Bukti |
+|---|---|---|
+| T1 gerbang token admin | belum | — |
+| T2 token peserta per slot + `/api/whoami` | belum | — |
+| T3 klien token + kode terkunci | belum | — |
+| T4 `tools/tunnel.mjs` + `--public` + notice + `config.publik` | belum | — |
+| T5 `/admin` mode publik | belum | — |
+| T6 lapor | belum | — |
+
+Blocker: tidak ada. Menunggu dispatch.

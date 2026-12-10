@@ -677,3 +677,250 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 7. Layar penuh masuk saat “Mulai Tugas” di Brave/Chrome; gagal aman di headless.
 8. Jalan di WSL dan Windows langsung; tanpa dependency npm; tanpa path `/mnt/`; tanpa
    `T1..T5`/`S1..S7` di `public/*`.
+
+---
+
+# Fase 3 — Akses publik opsional (`--public`)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (Worker 1) atau `superpowers:executing-plans`. Langkah memakai kotak centang (`- [ ]`).
+
+**Goal:** Menambah mode `--public` yang memaparkan harness ke internet lewat tunnel Cloudflare, dengan otentikasi dua token (admin & peserta per-slot P1..P5) supaya data partisipan tidak pernah bisa dibaca dari tautan yang beredar.
+
+**Architecture:** Semua di dalam proses yang sudah ada. `server.mjs` menambah satu blok gerbang token di depan rute yang sudah ada, plus `createServer({ publicMode })`, `server.publik`, dan `server.setPublicBase()`. `tools/tunnel.mjs` menjalankan `cloudflared` sebagai child process dan membaca URL dari stderr. Tanpa `--public`, tidak ada satu pun perilaku yang berubah.
+
+**Tech Stack:** Node ≥ 20 stdlib saja (`node:crypto`, `node:child_process`, `node:http`). Nol dependency npm. Klien: ESM vanilla.
+
+**Spec:** [`docs/specs/2026-12-10-fig-usability-testing-design.md`](../../docs/specs/2026-12-10-fig-usability-testing-design.md) §22 (ditulis di P1 rencana ini)
+
+## Global Constraints (Fase 3)
+
+- Nol dependency npm. Hanya `node:*` stdlib.
+- Node ≥ 20; wajib jalan **di WSL maupun langsung di Windows**. Tidak ada perintah `bash`-only; tidak ada path `/mnt/*` di berkas yang dikirim pengguna.
+- Semua teks antarmuka berbahasa Indonesia.
+- Token **tidak pernah** ditulis ke disk: hanya di memori proses. `config.json` tidak boleh memuat token.
+- Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14.
+- `AGENTS.md` §4: tidak ada `git push`. Worker **tidak** menyentuh `.ai/*`, `docs/*`, `README.md`, `AGENTS.md`.
+- Keputusan pemilik (2026-12-11): model auth **dua token**; tunnel **quick** sebagai default dengan domain sendiri didokumentasikan; peserta remote **sepenuhnya lepas** (tanpa penguji) sehingga token per-slot; `cloudflared` dipasang lewat **winget**; jawaban publik disimpan **di `config.json`**; fallback `ssh -R` **cukup dicetak**, tidak dikodekan.
+
+### Kontrak Nama Final Fase 3 (mengikat)
+
+| Nama | Tipe / nilai | Arti |
+|---|---|---|
+| `--public` | flag | `options.publicMode = true`. Tidak mengubah `prototypeDir`/`configPath`. |
+| `--public` + `--demo` | error | cetak alasan, `exit 1`. |
+| `PUBLIC_BASE` | env opsional | lewati spawn tunnel dan pakai nilai ini sebagai base URL (dipakai uji). |
+| `CLOUDFLARED` | env opsional | path biner cloudflared; menimpa daftar kandidat. |
+| kandidat biner | urutan | `CLOUDFLARED` → `cloudflared` → `cloudflared.exe` → `/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe` → `/mnt/c/Program Files/cloudflared/cloudflared.exe` → `$LOCALAPPDATA/Microsoft/WinGet/Links/cloudflared.exe`. Percobaan pertama yang menghasilkan proses hidup dipakai. Wajib ada karena WSL tidak selalu mewarisi `PATH` Windows dan winget menaruh biner di `Program Files (x86)` (terbukti 2026-12-11). |
+| `createServer({ ..., publicMode = false })` | opsi | `publicMode` (bukan `public`: kata kunci reserved dalam ESM). |
+| `server.publik` | `{ base: string\|null, tokenAdmin: string, tokenSesi: Map<string,string> }` | dibuat selalu; `tokenSesi` kosong bila `publicMode` false. |
+| `server.setPublicBase(url)` | `(string) => void` | dipanggil setelah URL tunnel terparsing. |
+| `tools/tunnel.mjs` → `startTunnel({ port, timeoutMs = 30000 })` | `Promise<{ url: string\|null, perintah: string, stop(): void }>` | `url === null` berarti biner tak ada/gagal; `perintah` = teks manual siap cetak. |
+| `tools/tunnel.mjs` → `perintahManual(port)` | `(number) => string` | dua perintah: `cloudflared tunnel --url ...` dan `ssh -R 80:localhost:...` (localhost.run). Fungsi murni. |
+| `parseToken(req, url)` | `(req, URL) => string\|null` | urutan: query `t` → header `x-token` → cookie `fut_t`. |
+| cookie | `fut_t=<token>; Path=/; HttpOnly; SameSite=Lax` | diset saat token ditemukan di query. |
+| rute dikunci admin | `GET /admin`, `GET /admin.csv`, `GET /api/summary` | tanpa token admin → `401 {"error":"Perlu token penguji."}` |
+| rute dikunci peserta | `POST /api/state`, `GET /api/state` | tanpa token peserta → `401`. Peserta **tidak** boleh membuka rute admin, dan sebaliknya. |
+| kode tidak cocok slot | `POST /api/state` | `403 {"error":"Token ini milik sesi P1, bukan P2."}` |
+| `GET /api/whoami` | selalu ada | non-public → `{ "publik": false }`; public+token → `{ "publik": true, "kode": "P1" }`; public tanpa token → `401`. |
+| `renderAdmin(records, summary, port = 8080, publik = null)` | `publik = { base, tokenAdmin, tokenSesi }` | `null` → tautan LAN seperti sekarang (regresi wajib aman). |
+| `config.publik` | `{ "ingin": boolean, "sumber": "cloudflared" }` | niat, bukan saklar. Saklar tetap `--public`. `sumber` selain `"cloudflared"` → `createServer` melempar. |
+| slot peserta | `prefixKode` + `1..jumlah` dari `config.partisipan` | mis. `P1`..`P5`. |
+| `sessionStorage` kunci token | `"fut_token"` | klien mengirim header `x-token` pada `GET`/`POST /api/state`. |
+
+## File Structure
+
+| Berkas | Aksi | Tanggung jawab |
+|---|---|---|
+| `server.mjs` | ubah | gerbang token, `/api/whoami`, `publicMode`, `setPublicBase`, `renderAdmin` publik, notice |
+| `tools/tunnel.mjs` | buat | spawn cloudflared, parse URL, `perintahManual`, `stop()` |
+| `scripts/tunnel.sh` | buat | pembungkus opsional: jalankan server `--public` di WSL |
+| `scripts/tunnel.ps1` | buat | pembungkus opsional Windows; ASCII murni |
+| `public/app.js` | ubah | ambil `?t=`, header `x-token`, kunci `#kode` dari `/api/whoami` |
+| `tests/check.mjs` | ubah | tambah uji auth & tunnel-planning |
+| `config.json`, `demo/config.json`, `tests/fixtures/config.json` | ubah | tambah kunci `publik` |
+
+Pemilik khusus Planner (bukan Worker): `.ai/*`, `docs/*`, `README.md`, `AGENTS.md`.
+
+## Review Focus
+
+Lima kelas masukan/kegagalan yang tidak diuji tugas mana pun tapi paling mungkin menggigit pemakai:
+
+1. **Server di-restart di tengah sesi** — URL quick tunnel berubah, semua tautan yang sudah dikirim mati. Harus ada peringatan eksplisit saat `--public` dan di panduan.
+2. **Peserta pindah perangkat/browser** — `sessionStorage` hilang. Cookie `fut_t` yang HttpOnly harus menyelamatkan sesi; klien tidak boleh bergantung pada `sessionStorage` saja.
+3. **Klik tautan relatif di `/admin`** (`/admin.csv`) — token admin harus ikut lewat cookie, bukan hanya query URL, atau unduhan CSV akan 401.
+4. **Dua orang memakai token slot yang sama** — jangan crash; `percobaan++` dan catat di panduan sebagai risiko tak-termoderasi.
+5. **cloudflared tidak ada / koneksi mati di tengah jalan** — server tetap jalan lokal, pesan jelas, `Ctrl+C` mematikan child process tanpa menyisakan proses yatim.
+
+---
+
+## Worker 1 — kode (`feat/akses-publik`)
+
+**Interfaces:** mengonsumsi `server.mjs` yang ada (rute di baris 145–213), `createServer(options)`, `renderAdmin`. Menghasilkan nama-nama persis di tabel Kontrak Nama Final di atas.
+
+### Task 1: Gerbang token admin
+
+**Files:** Modify `server.mjs`, Test `tests/check.mjs`
+
+- [ ] **Step 1: Tulis tes yang gagal** — di `tests/check.mjs`, sebelum baris 177, tambah blok `server publik`:
+
+```js
+// AUTH-1: rute penguji dikunci di mode publik
+// Berkas hasil sendiri supaya tidak bertabrakan dengan server non-publik di atas.
+const dirPub = await mkdtemp(path.join(tmpdir(), "fut-pub-"));
+const pub = createServer({ resultsPath: path.join(dirPub, "results.json"), prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", dataDir: dirPub, publicMode: true });
+pub.listen(0, "127.0.0.1");
+await once(pub, "listening");
+const pbase = `http://127.0.0.1:${pub.address().port}`;
+assert.equal((await fetch(`${pbase}/admin`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin?t=salah`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin.csv`)).status, 401);
+assert.equal((await fetch(`${pbase}/api/summary`)).status, 401);
+assert.equal((await fetch(`${pbase}/admin?t=${pub.publik.tokenAdmin}`)).status, 200);
+assert.equal((await fetch(`${pbase}/admin.csv?t=${pub.publik.tokenAdmin}`)).status, 200);
+// token peserta TIDAK boleh membuka rute penguji
+const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")[0];
+assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
+// non-publik: perilaku lama utuh
+assert.equal((await fetch(`${base}/admin`)).status, 200);
+pub.close();
+```
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → gagal di `assert.equal(401, 200)` (membuktikan kunci belum ada), atau galat opsi `publicMode` tak dikenal.
+- [ ] **Step 3: Implementasi di `server.mjs`** — tambah `import { randomBytes } from "node:crypto";`, konstanta `const COOKIE = "fut_t";`, `function parseToken(req, url)`, `function slotPeserta(config)`, `function buatToken(n)`. Tambah `publicMode = false` pada parameter `createServer`. Di dalam `createServer`, buat `const publik = { base: null, tokenAdmin: publicMode ? randomBytes(16).toString("hex") : "", tokenSesi: new Map() }` dan isi `tokenSesi` dari slot. Sisipkan gerbang setelah `const pathname = url.pathname;` (baris 148): bila `publicMode`, hitung `const token = parseToken(req, url)`, lalu untuk rute admin `if (!token || token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });`, dan bila token datang lewat query, kirim `Set-Cookie`. Kembalikan objek server dengan `server.publik = publik` dan `server.setPublicBase = (url) => { publik.base = url; };` sebelum `return`.
+- [ ] **Step 4: Jalankan tes** — `node tests/check.mjs` → `OK check`.
+- [ ] **Step 5: Commit** — `git commit -m "feat(auth): gerbang token penguji untuk mode publik"`
+
+### Task 2: Token peserta per slot, `/api/whoami`, `/api/state` terfilter
+
+**Files:** Modify `server.mjs`, Test `tests/check.mjs`
+
+- [ ] **Step 1: Tulis tes yang gagal** — lanjutkan blok `pub`:
+
+```js
+// AUTH-2: token peserta hanya untuk slotnya
+assert.equal((await fetch(`${pbase}/api/whoami`)).status, 401);
+assert.equal((await (await fetch(`${pbase}/api/whoami?t=${t1}`)).json()).kode, "P1");
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST" })).status, 401);
+const p1 = { ...session("P1"), mulai: "2026-12-11T00:00:00.000Z" };
+const p2 = { ...session("P2"), mulai: "2026-12-11T00:00:00.000Z" };
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST", headers: { "content-type": "application/json", "x-token": t1 }, body: JSON.stringify(p2) })).status, 403);
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST", headers: { "content-type": "application/json", "x-token": t1 }, body: JSON.stringify(p1) })).status, 200);
+const stateP = await (await fetch(`${pbase}/api/state?t=${t1}`)).json();
+assert.deepEqual(stateP.sessions, [{ kode: "P1", percobaan: 1 }]);
+// non-publik: /api/whoami memberi tahu bahwa ini bukan mode publik
+assert.deepEqual(await (await fetch(`${base}/api/whoami`)).json(), { publik: false });
+```
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `AssertionError` pada 401/403, `/api/whoami` 404.
+- [ ] **Step 3: Implementasi** — tambah cabang `if (pathname === "/api/whoami")` yang mengembalikan `{ publik: publicMode }` atau `{ publik: true, kode }` hasil pencarian `publik.tokenSesi.get(token)`. Amankan `POST /api/state`: bila `publicMode`, wajib token peserta; tolak bila `publik.tokenSesi.get(token) !== payload.kode` dengan pesan `Token ini milik sesi ${slot}, bukan ${payload.kode}.`. Amankan `GET /api/state`: bila `publicMode`, wajib token peserta dan hasilnya difilter ke slot itu.
+- [ ] **Step 4: Jalankan tes** — `node tests/check.mjs` → `OK check`.
+- [ ] **Step 5: Commit** — `git commit -m "feat(auth): token peserta per slot + /api/whoami"`
+
+### Task 3: Klien mengirim token dan mengunci kode partisipan
+
+**Files:** Modify `public/app.js`, `public/index.html` (teks kunci bila perlu)
+
+- [ ] **Step 1: Tambah helper + tangkap `?t=`** — di `public/app.js` tambah `const TOKEN_KEY = "fut_token";`, `function tokenSesi()`, dan di awal `init()` (sekitar baris 560, sebelum `Promise.all`): baca `new URLSearchParams(location.search).get("t")`, simpan ke `sessionStorage` bila ada, lalu `const sisa = new URLSearchParams(location.search); sisa.delete("t"); history.replaceState(null, "", `${location.pathname}${sisa.size ? `?${sisa}` : ""}`);`.
+- [ ] **Step 2: Kirim header pada kedua panggilan `/api/state`** — tambah `...headerToken()` pada `fetch("/api/state", ...)` di baris 485 dan 576, dengan `headerToken()` mengembalikan `{}` bila tidak ada token.
+- [ ] **Step 3: Tambah `/api/whoami` ke `Promise.all`** (baris 576) dan kunci `#kode` — bila `whoami.publik && whoami.kode`, set `$("#kode").value = whoami.kode`, `$("#kode").readOnly = true`, dan tampilkan petunjuk "Kode partisipan dikunci untuk tautan ini." Lewatkan `kode` ke `renderIdentity()`.
+- [ ] **Step 4: Verifikasi manual** — `PUBLIC_BASE=http://localhost:8080 node server.mjs --public` di satu terminal; buka `http://localhost:8080/?t=<tokenSesi P1>&mode=pemula` di Brave headless; pastikan kolom kode terisi `P1`, tidak bisa disunting, dan menyelesaikan langkah 1 tanpa galat console.
+- [ ] **Step 5: Commit** — `git commit -m "feat(klien): token dari URL, header x-token, kode terkunci"`
+
+### Task 4: `tools/tunnel.mjs` + wiring `--public` + notice + `config.publik`
+
+**Files:** Create `tools/tunnel.mjs`, `scripts/tunnel.sh`, `scripts/tunnel.ps1`; Modify `server.mjs`, `config.json`, `demo/config.json`, `tests/fixtures/config.json`; Test `tests/check.mjs`
+
+- [ ] **Step 1: Tulis tes yang gagal** — di `tests/check.mjs` tambah impor `{ perintahManual }` dari `../tools/tunnel.mjs` dan:
+
+```js
+// TUNNEL-1: perintah manual mencakup dua jalur dan port yang benar
+const pm = perintahManual(8099);
+assert.match(pm, /cloudflared tunnel --url http:\/\/localhost:8099/);
+assert.match(pm, /ssh -R 80:localhost:8099 nokey@localhost\.run/);
+// CLI: --public dengan --demo ditolak
+assert.throws(() => parseArgs(["--public", "--demo"]), /demo/i);
+assert.equal(parseArgs(["--public"]).publicMode, true);
+assert.equal(parseArgs([]).publicMode, false);
+// config.publik.sumber tak dikenal ditolak
+const badSumberConfig = path.join(dirPub, "config-ngrok.json");
+await writeFile(badSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "ngrok" } }), "utf8");
+assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r2.json"), prototypeDir: "tests/fixtures", configPath: badSumberConfig, dataDir: dirPub }), /sumber/i);
+```
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `ERR_MODULE_NOT_FOUND` untuk `tools/tunnel.mjs`.
+- [ ] **Step 3: Implementasi** — `tools/tunnel.mjs`: `export function perintahManual(port)` mengembalikan dua baris perintah siap tempel; `export async function startTunnel({ port, timeoutMs = 30000 })` mencoba kandidat biner berurutan sesuai tabel kontrak (lewati yang gagal `ENOENT`) sampai satu proses hidup lebih dari 1 detik, `spawn` dengan `["tunnel", "--url", \`http://localhost:${port}\`, "--no-autoupdate"]`, `stdio: ["ignore", "pipe", "pipe"]`, membaca gabungan stdout+stderr sampai cocok `https:\/\/[a-z0-9-]+\.trycloudflare\.com`, lalu `resolve({ url, perintah: perintahManual(port), stop })`; pada `ENOENT` atau lewat `timeoutMs` → `resolve({ url: null, perintah: perintahManual(port), stop })` setelah membunuh child. `server.mjs`: tambah `publicMode: false` di `parseArgs` untuk `--public`, tolak `--public --demo` dengan pesan `Mode demo tidak boleh dipublikasikan.`, validasi `config.publik.sumber === "cloudflared"` di `createServer`, dan di blok CLI: bila `options.publicMode`, pakai `process.env.PUBLIC_BASE` bila ada (jangan spawn tunnel, langsung `setPublicBase(process.env.PUBLIC_BASE)`), selain itu `await startTunnel({ port })`, panggil `server.setPublicBase(url)`, cetak tabel tautan `?t=<token>&mode=pemula` per slot + tautan admin, dan cetak tiga notice (laptop jangan sleep: `powercfg /change standby-timeout-ac 0`; koneksi harus tetap hidup; jangan restart server — URL berubah). Daftarkan `process.on("SIGINT", ...)` untuk `stop()` lalu `process.exit(0)`. `scripts/tunnel.sh` dan `scripts/tunnel.ps1` hanya pembungkus satu baris yang menjalankan `node server.mjs --public`.
+- [ ] **Step 4: Jalankan tes** — `node tests/check.mjs` → `OK check`.
+- [ ] **Step 5: Commit** — `git commit -m "feat(tunnel): tools/tunnel.mjs, flag --public, config.publik"`
+
+### Task 5: `/admin` mode publik menampilkan tabel tautan
+
+**Files:** Modify `server.mjs`, Test `tests/check.mjs`
+
+- [ ] **Step 1: Tulis tes yang gagal** — tambah:
+
+```js
+// ADMIN-1: mode publik menampilkan tautan per slot; non-publik tetap tautan LAN
+const htmlPub = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} }, 8080, { base: "https://uji.trycloudflare.com", tokenAdmin: "ADM", tokenSesi: new Map([["T1", "P1"]]) });
+assert.match(htmlPub, /https:\/\/uji\.trycloudflare\.com\/\?t=T1&amp;mode=pemula/);
+assert.match(htmlPub, /t=ADM/);
+assert.match(htmlPub, /P1/);
+assert.match(adminHtml, /Tautan sesi/); // regresi: perilaku lama
+assert.doesNotMatch(adminHtml, /trycloudflare/);
+```
+
+- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `AssertionError` karena `renderAdmin` mengabaikan argumen keempat.
+- [ ] **Step 3: Implementasi** — tambah parameter keempat `publik = null` pada `renderAdmin`; bila `publik?.base`, ganti blok `links` menjadi daftar `<li>` per slot (`<a href="${base}/?t=${token}&mode=pemula">P1</a>` + `&mode=expert`) plus baris tautan penguji `${base}/admin?t=${tokenAdmin}` dan catatan "tautan ini memuat token, jangan disebar"; bila `base` masih `null`, cetak "Menunggu URL tunnel...". `escapeHtml` wajib dipakai pada token.
+- [ ] **Step 4: Jalankan tes** — `node tests/check.mjs` → `OK check`; `node tests/check-map.mjs` → `OK check-map`.
+- [ ] **Step 5: Commit** — `git commit -m "feat(admin): tabel tautan per slot di mode publik"`
+
+## Planner — verifikasi, dokumen, integrasi
+
+### P0: Pasang cloudflared (prasyarat smoke test)
+
+- [ ] `winget install --id Cloudflare.cloudflared --accept-package-agreements --accept-source-agreements`; verifikasi dari WSL: `cloudflared --version` (bila gagal, coba `cloudflared.exe --version` — WSL mewarisi `PATH` Windows dan mencoba sufiks `.exe`).
+
+### P1: Dokumen (Planner saja)
+
+- [ ] `docs/specs/...-design.md` §22: model auth dua token, tabel rute & kode balasan, `config.publik`, CLI `--public`, batas quick tunnel, dan jalur domain sendiri (named tunnel).
+- [ ] `.ai/TRD.md` — **hapus** kalimat "Tidak ada otentikasi: ... jangan dibuka ke internet" dan ganti dengan model dua token + catatan bahwa token hanya di memori.
+- [ ] `.ai/PRD.md` — samakan Non-Goals ("bukan platform cloud multi-user") agar tidak terbaca melarang akses internet milik satu penguji.
+- [ ] `.ai/APP-FLOW.md` — perbarui Q1–Q13 (tambah "publik atau lokal?") dan alur `--public`.
+- [ ] `AGENTS.md` — Q13 wawancara, kunci `publik` di `config.json`, §5 perintah `--public`, §8 (baru) pemasangan cloudflared + fallback ssh + uji koneksi.
+- [ ] `docs/PANDUAN-SETUP.md` — pemasangan cloudflared (winget / biner WSL), named tunnel domain sendiri.
+- [ ] `docs/PANDUAN-SESI.md` — varian "peserta terlepas": tautan per slot, tiga notice, larangan restart server, risiko token dipakai bersama.
+- [ ] `README.md` — bagian "Akses publik (opsional)"; blok prompt setup ditambah klausa "tanyakan apakah perlu akses publik atau cukup jaringan lokal".
+- [ ] `config.json` (contoh) — sesuai kontrak.
+
+### P2: Verifikasi DoD di branch `feat/akses-publik`
+
+- [ ] `node tests/check.mjs` + `node tests/check-map.mjs` lulus.
+- [ ] Regresi non-publik: `node server.mjs` → `http://<ip-lan>:<port>/admin` 200 tanpa token; jalankan satu sesi demo T1–T5 di localhost.
+- [ ] Windows-native: ulangi tes dengan `node.exe <versi>` pada port lain.
+- [ ] `grep` bersih: nol `/mnt/` di berkas kiriman; `data/` tidak memuat token; kedua skrip tunnel ada; PowerShell ASCII murni.
+
+### P3: Smoke test nyata (DoD #5)
+
+- [ ] `node server.mjs --public` di WSL → URL `https://*.trycloudflare.com` tercetak.
+- [ ] Playwright MCP (Brave headless `--isolated`) buka tautan `?t=<token P1>&mode=pemula` dari internet: kolom kode terkunci `P1`, T1–T5 selesai, 0 error console, 0 respons ≥ 400.
+- [ ] `/admin?t=<tokenAdmin>` lewat URL tunnel: baris P1 muncul; `/admin.csv` terunduh lewat klik tautan relatif (uji jalur cookie).
+- [ ] Token negatif: `/admin` tanpa token → 401; `/api/state` token P1 dengan kode P2 → 403.
+- [ ] `--public --demo` → pesan + exit 1; tanpa cloudflared (jalankan dengan `CLOUDFLARED=/tmp/tidak-ada`) → dua perintah manual tercetak dan server tetap jalan lokal.
+
+### P4: Bersih, catat, commit
+
+- [ ] `.ai/STATUS.md` tabel bukti Fase 3; `LESSONS.md` §16 (interop WSL↔`cloudflared.exe`, jebakan restart = tautan mati, cookie HttpOnly vs `sessionStorage`).
+- [ ] `assets/readme/*`: perbarui **hanya** bila `/admin` non-publik berubah (seharusnya tidak).
+- [ ] Commit lokal `feat/akses-publik`. **Berhenti. Tanpa push** sampai pemilik memeriksa.
+
+## Definition of Done (Fase 3)
+
+1. Non-publik: perilaku lama identik — `/admin`, `/admin.csv`, `/api/summary`, `/api/state` tanpa token → 200; kedua suite lulus tanpa mengubah ekspektasi lama.
+2. Publik: `GET /admin`, `GET /admin.csv`, `GET /api/summary` tanpa token → `401`; token admin → `200`; token peserta → `401`.
+3. Publik: `POST /api/state` tanpa token → `401`; token P1 + kode P2 → `403`; token P1 + kode P1 → `200`.
+4. `/api/whoami`: non-publik → `{publik:false}`; publik + token → kode slot; publik tanpa token → `401`.
+5. Smoke test internet nyata: tautan tunnel membuka layar terkunci `P1`, T1–T5 selesai, `/admin` mencerminkan hasilnya, CSV terunduh lewat tautan relatif, 0 error console, 0 respons ≥ 400.
+6. Tanpa cloudflared: `--public` mencetak dua perintah manual dan server tetap jalan lokal.
+7. `--public --demo` → pesan jelas + exit 1.
+8. Tiga notice tampil saat `--public`: laptop jangan sleep, koneksi harus hidup, jangan restart server.
+9. Nol dependency npm; nol path `/mnt/` di berkas kiriman; `scripts/tunnel.sh` + `scripts/tunnel.ps1` (ASCII) ada; nol token di disk.
+10. Jalan di WSL dan Windows langsung (`node server.mjs` lokal di kedua lingkungan).
