@@ -2,6 +2,7 @@ import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHo
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
+const TOKEN_KEY = "fut_token";
 const app = $("#app");
 const steps = [...document.querySelectorAll("[data-step]")];
 let config;
@@ -20,6 +21,13 @@ const remainingTasks = () => map.tasks.filter((task) => !taskRecord(task.id));
 
 function save() {
   if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+}
+function tokenSesi() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+}
+function headerToken() {
+  const token = tokenSesi();
+  return token ? { "x-token": token } : {};
 }
 function showStep(step) {
   session.ui.step = step;
@@ -482,7 +490,7 @@ async function submitSession() {
   const button = $("#btnKirim");
   button.disabled = true;
   try {
-    const response = await fetch("/api/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(session) });
+    const response = await fetch("/api/state", { method: "POST", headers: { "content-type": "application/json", ...headerToken() }, body: JSON.stringify(session) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
     session.percobaan = result.percobaan;
@@ -570,19 +578,32 @@ function attachEvents() {
   new ResizeObserver(updateScale).observe($("#viewport"));
 }
 async function init() {
+  const params = new URLSearchParams(location.search);
+  const dariTautan = params.get("t");
+  if (dariTautan) {
+    try { sessionStorage.setItem(TOKEN_KEY, dariTautan); } catch { /* penyimpanan sesi bisa diblokir peramban */ }
+    params.delete("t");
+    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
+  }
   attachEvents();
   try {
-    const [configResponse, mapResponse, stateResponse] = await Promise.all([
-      fetch("/api/config", { cache: "no-store" }), fetch("/api/prototype", { cache: "no-store" }), fetch("/api/state", { cache: "no-store" }),
+    const [configResponse, mapResponse, stateResponse, whoamiResponse] = await Promise.all([
+      fetch("/api/config", { cache: "no-store" }), fetch("/api/prototype", { cache: "no-store" }), fetch("/api/state", { cache: "no-store", headers: headerToken() }), fetch("/api/whoami", { cache: "no-store", headers: headerToken() }),
     ]);
     if (!configResponse.ok || !mapResponse.ok || !stateResponse.ok) throw new Error("Konfigurasi, peta, atau status sesi tidak tersedia.");
     [config, map] = await Promise.all([configResponse.json(), mapResponse.json()]);
     remoteSessions = (await stateResponse.json()).sessions || [];
+    const whoami = await whoamiResponse.json().catch(() => ({}));
     if (!map.viewBox || !Array.isArray(map.frames) || !Array.isArray(map.tasks) || !map.tasks.length) throw new Error("Peta prototipe belum lengkap.");
     session = restoreSession(localStorage.getItem(STORAGE_KEY));
     if (!session) session = blankSession(`${config.partisipan?.prefixKode || "P"}1`);
     terapkanMode();
     renderIdentity();
+    if (whoami?.publik && whoami.kode) {
+      $("#kode").value = whoami.kode;
+      $("#kode").readOnly = true;
+      $("#kodeHint").textContent = "Kode partisipan dikunci untuk tautan ini.";
+    }
     const step = Math.min(3, Math.max(1, Number(session.ui.step) || 1));
     if (step === 2) {
       showStep(2);
