@@ -48,8 +48,8 @@ manual, `/admin` hanya memberi angka tanpa sebab — dan bagian naratif laporan 
 
 **Tombol `Tampilkan area klik`** — default mati. Kalau partisipan menyalakannya, langkah dan
 kesalahan sesudahnya menjadi lebih mudah (area klik tersorot), sehingga angkanya tidak sebanding
-dengan peserta lain. Pemakaiannya tercatat (`Sorot_klik` di CSV dan catatan di `/admin`), jadi
-saat analisis pisahkan mereka.
+dengan peserta lain. Pemakaiannya tercatat di `data/results.json` (`bantuan.sorotKlik` dan
+`bantuan.sorotKlikKali`), jadi saat analisis pisahkan mereka.
 
 **Kategori `area-tak-berfungsi`** — klik yang meleset lebih dari 50 unit frame dari hotspot
 terdekat. Sebagian besar biasanya berasal dari **elemen prototipe yang belum diberi interaksi**,

@@ -48,12 +48,15 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
    Frame yang tidak cocok akan diberi peran `umum` — tidak perlu didaftarkan.
 8. **Kuesioner:** pakai 7 pernyataan baku di `templates/kuisioner.json`? Atau mau
    **ubah / tambah / hapus**? Terapkan ke `config.kuesioner.items`.
-9. **Port server** (default 8080) dan nama berkas hasil (default `data/results.json`).
+9. **Port server** (default 8080; ubah lewat env `PORT`, bukan `config.json`) dan berkas hasil
+   (default `data/results.json`).
 
 ## 2. Ekspor frame + bangun peta
 
-1. Ekspor **setiap frame** halaman yang diuji ke `public/frames/<id>.png`, lebar 1440,
-   pakai MCP (`get_screenshot` / `export` sesuai server MCP-nya). Jangan mengubah prototipe.
+1. Ekspor **setiap frame** halaman yang diuji ke `public/frames/<nodeId>.png`, lebar 1440,
+   pakai MCP (`get_screenshot` / `export` sesuai server MCP-nya). **Nama berkas wajib sama
+   dengan `nodeId` frame di keluaran mentah MCP**, karena `build-map` menulis field `image`
+   sebagai `frames/<nodeId>.png`. Jangan mengubah prototipe.
 2. Simpan keluaran mentah MCP ke `tools/raw/<nama>.json`.
 3. Jalankan:
 
