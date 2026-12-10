@@ -1,0 +1,46 @@
+{
+  "name": "Figma Desktop",
+  "type": "PAGE",
+  "children": [
+    {
+      "id": "0:1",
+      "name": "A",
+      "type": "FRAME",
+      "absoluteBoundingBox": { "x": 0, "y": 0, "width": 1440, "height": 900 },
+      "children": [
+        {
+          "id": "1:2",
+          "name": "Ke B",
+          "type": "RECTANGLE",
+          "absoluteBoundingBox": { "x": 100, "y": 100, "width": 50, "height": 50 },
+          "reactions": [
+            { "trigger": { "type": "ON_CLICK" }, "actions": [ { "type": "NODE", "destinationId": "0:2", "navigation": "NAVIGATE" } ] }
+          ]
+        },
+        {
+          "id": "1:3",
+          "name": "Overlay C",
+          "type": "RECTANGLE",
+          "absoluteBoundingBox": { "x": 200, "y": 150, "width": 80, "height": 40 },
+          "reactions": [
+            { "trigger": { "type": "ON_CLICK" }, "action": { "type": "NODE", "destinationId": "0:3", "navigation": "OVERLAY" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0:2",
+      "name": "B",
+      "type": "FRAME",
+      "absoluteBoundingBox": { "x": 1600, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    },
+    {
+      "id": "0:3",
+      "name": "C",
+      "type": "FRAME",
+      "absoluteBoundingBox": { "x": 3200, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    }
+  ]
+}

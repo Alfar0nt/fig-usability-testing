@@ -1,0 +1,81 @@
+# Panduan Menjalankan Sesi (5 partisipan, laptop masing-masing)
+
+Ditulis untuk penguji. Fokus: sesi berjalan tanpa gangguan teknis, dan data yang masuk bisa dipakai.
+
+## 1. Sebelum sesi pertama
+
+```sh
+node server.mjs
+```
+
+Terminal akan mencetak alamat, mis. `Harness siap di http://0.0.0.0:8080`. Cek dari laptop
+partisipan: `http://<ip-lan>:8080/`. Kalau tidak bisa dibuka, server belum jalan, port tertutup,
+atau laptop tidak di Wi-Fi yang sama.
+
+Buka juga `http://<ip-lan>:8080/admin` di laptopmu untuk memantau data masuk.
+
+> Jalankan **satu sesi uji-coba** (`P0`) lebih dulu, lalu hapus/arsipkan hasilnya
+> (`data/results.json`) sebelum 5 sesi nyata. Lebih baik menemukan masalah teknis di `P0`
+> daripada di `P3`.
+
+## 2. Per partisipan (checklist)
+
+1. **Bagikan kode** — satu kode per orang (`P1`–`P5`). Kalau satu kode dipakai dua orang, sesi
+   kedua tercatat sebagai `percobaan 2` dan bisa mengacaukan rekap.
+2. **Minta partisipan menekan `F11`** (layar penuh) sebelum mulai. Ini bukan formalitas: pada
+   laptop 1366×768, layar penuh menaikkan skala prototipe dari ~0,65 ke ~0,72–0,74, dan makin
+   besar skala makin akurat klik yang terukur. Harness menampilkan peringatan bila skala < 0,72.
+3. **Pastikan zoom browser 100%** (`Ctrl+0`).
+4. Biarkan partisipan mengisi Langkah 1 sendiri (kode, karakteristik, pengalaman). Perangkat
+   terisi otomatis.
+5. Saat Langkah 2, **jangan tunjuk** area yang bisa diklik. Itu yang sedang diukur. Kalau
+   partisipan macet, catat waktunya dulu, baru bantu setelah ±60 detik.
+6. Catat di buku: kode, ID tugas, apa yang membingungkan, kapan terjadi. Format bebas, yang
+   penting ada `P?` + `T?` + jam.
+7. Setelah Langkah 4, tekan `Mulai sesi baru` untuk partisipan berikutnya.
+
+## 3. Yang direkam otomatis vs manual
+
+Otomatis (masuk `data/results.json`): waktu per tugas, jumlah langkah, jumlah kesalahan +
+koordinat klik yang meleset, `jarak_hotspot_px`, `kategori_klik`, jumlah `navigasi-buntu`, jumlah
+`klik_tanpa_data`, jalur layar, status (`Berhasil`/`Gagal`), `selesai_via`, jawaban Likert,
+komentar.
+
+Tidak otomatis: alasan kebingungan, kalimat partisipan, ekspresi. Itu dari bukumu. Tanpa catatan
+manual, `/admin` hanya memberi angka tanpa sebab — dan bagian naratif laporan akan tipis.
+
+## 4. Tiga hal yang mudah disalahpahami
+
+**Tombol `Tampilkan area klik`** — default mati. Kalau partisipan menyalakannya, langkah dan
+kesalahan sesudahnya menjadi lebih mudah (area klik tersorot), sehingga angkanya tidak sebanding
+dengan peserta lain. Pemakaiannya tercatat di `data/results.json` (`bantuan.sorotKlik` dan
+`bantuan.sorotKlikKali`), jadi saat analisis pisahkan mereka.
+
+**Kategori `area-tak-berfungsi`** — klik yang meleset lebih dari 50 unit frame dari hotspot
+terdekat. Sebagian besar biasanya berasal dari **elemen prototipe yang belum diberi interaksi**,
+bukan dari kebingungan partisipan. Sebutkan ini sekali saat menulis analisis supaya angka
+kesalahan tidak ditafsirkan berlebihan.
+
+**`navigasi-buntu` dan `klik_tanpa_data`** — sengaja **tidak** dihitung sebagai kesalahan
+pengguna. Keduanya punya penghitung sendiri, karena penyebabnya di sisi prototipe (hotspot
+menuju jalan buntu, atau layar tanpa hotspot sama sekali).
+
+## 5. Setelah semua sesi
+
+1. `http://<ip-lan>:8080/admin` → cek 5 kode muncul, tiap tabel terisi.
+2. Tekan `Download CSV` → simpan sebagai arsip mentah.
+3. Salin `data/results.json` ke tempat aman sebelum server dijalankan ulang untuk keperluan lain.
+4. Baru olah narasi. Semua bagian naratif di `/admin` dan `data/laporan.md` berlabel **DRAFT** —
+   wajib kamu edit sebelum masuk laporan.
+
+## 6. Kalau ada yang aneh
+
+| Gejala | Cek |
+|---|---|
+| Halaman tidak terbuka | server jalan? laptop di Wi-Fi sama? `curl http://127.0.0.1:8080/` dari mesin server |
+| Peserta di laptop lain tidak bisa membuka, localhost bisa | firewall: `scripts/allow-port.ps1 -Port 8080` dari PowerShell |
+| Layar prototipe kekecilan | `F11`; pastikan zoom 100% |
+| Klik tidak bereaksi | pastikan `Mulai Tugas` sudah ditekan (frame gelap = terkunci) |
+| Angka waktu 0,0/0,1 s | hanya terjadi kalau tugas diselesaikan skrip uji, bukan manusia |
+| Data tidak muncul di `/admin` | submit gagal? lihat pesan merah di Langkah 3, cek terminal server |
+| Gambar frame kosong | `node tools/export-frames.mjs --map public/prototype-map.json` |

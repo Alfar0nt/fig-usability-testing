@@ -109,7 +109,7 @@ Worktree: `../wt-fut-A`, branch `worker/A-harness`. **Tidak boleh** membaca `dem
   - `csvCell(v)`, `blankSession(kode)`, `restoreSession(json)`, `nextPercobaan(sessions, kode)`
   - **Tidak ada** ekspor `TASK_IDS`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `tests/check.mjs`, memakai `KONTEKS` eksplisit:
+- [x] **Step 1: Tulis tes yang gagal** — `tests/check.mjs`, memakai `KONTEKS` eksplisit:
 
 ```js
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1" }] };
@@ -158,12 +158,12 @@ assert.equal(s6.successRate[0].rate, 0);
 assert.equal(s6.satisfaction[0].pernyataan.startsWith("Q1"), true);
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `kategoriKlik is not a function`.
-- [ ] **Step 3: Implementasikan.** F1 memakai `records.length` (bukan `t.total`). Iterasi tugas dari `konteks.tasks`, kuesioner dari `konteks.kuesioner`; bila `konteks` absen, turunkan dari `sessions`. Kecualikan `navigasi-buntu` + `tanpa-data` dari `errText`/`flattenErrors`/`masalahTeratas`, hitung di `distribusiKategori`.
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
-- [ ] **Step 5: Penjaga sintaks ESM** — pipa tiap `public/*.js` + `server.mjs` (bila ada) ke `node --input-type=module --check` lewat stdin; galat → exit ≠ 0 (`LESSONS.md` §11).
-- [ ] **Step 6: Siapkan `tests/fixtures/`** — `config.json` mini (1 peran, 2 tugas, 1 pernyataan), `map.json` (2 frame, 2 hotspot), `frame.png` 10×10. Dipakai A2/A3; **jangan** bergantung pada `demo/`.
-- [ ] **Step 7: Commit** — `git commit -m "feat(logic): peta generik + perbaikan alat ukur F1-F3"`
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `kategoriKlik is not a function`.
+- [x] **Step 3: Implementasikan.** F1 memakai `records.length` (bukan `t.total`). Iterasi tugas dari `konteks.tasks`, kuesioner dari `konteks.kuesioner`; bila `konteks` absen, turunkan dari `sessions`. Kecualikan `navigasi-buntu` + `tanpa-data` dari `errText`/`flattenErrors`/`masalahTeratas`, hitung di `distribusiKategori`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Penjaga sintaks ESM** — pipa tiap `public/*.js` + `server.mjs` (bila ada) ke `node --input-type=module --check` lewat stdin; galat → exit ≠ 0 (`LESSONS.md` §11).
+- [x] **Step 6: Siapkan `tests/fixtures/`** — `config.json` mini (1 peran, 2 tugas, 1 pernyataan), `map.json` (2 frame, 2 hotspot), `frame.png` 10×10. Dipakai A2/A3; **jangan** bergantung pada `demo/`.
+- [x] **Step 7: Commit** — `git commit -m "feat(logic): peta generik + perbaikan alat ukur F1-F3"`
 
 ### Task A2: `server.mjs` generik
 
@@ -175,7 +175,7 @@ assert.equal(s6.satisfaction[0].pernyataan.startsWith("Q1"), true);
   `parseArgs(argv) -> { demo: boolean, port: number, prototypeDir: string, configPath: string }`.
   Rute spec §10.3. `--demo` → `prototypeDir: "demo"`, `configPath: "demo/config.json"`.
 
-- [ ] **Step 1: Tulis tes yang gagal** (integrasi HTTP, semua memakai `tests/fixtures/`):
+- [x] **Step 1: Tulis tes yang gagal** (integrasi HTTP, semua memakai `tests/fixtures/`):
 ```js
 const srv = createServer({ resultsPath: tmpResults, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json" });
 // /api/config 200 dan memuat "aplikasi" dari fixture
@@ -185,10 +185,10 @@ const srv = createServer({ resultsPath: tmpResults, prototypeDir: "tests/fixture
 // peta 0 hotspot -> createServer melempar / menolak (Review Focus #5)
 // parseArgs(["--demo"]).prototypeDir === "demo"  (tanpa menyentuh demo/ nyata)
 ```
-- [ ] **Step 2: Jalankan, pastikan gagal.**
-- [ ] **Step 3: Implementasikan.** Tolak mulai bila peta 0 frame/0 hotspot: cetak sebab, `exit 1`. Tulis `laporan.md` + `summary.json` **setelah tiap `POST /api/state`** dan pada `GET /api/summary` (bukan hanya saat `/admin` dibuka).
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(server): rute generik, /api/config, /api/summary, mode demo"`
+- [x] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 3: Implementasikan.** Tolak mulai bila peta 0 frame/0 hotspot: cetak sebab, `exit 1`. Tulis `laporan.md` + `summary.json` **setelah tiap `POST /api/state`** dan pada `GET /api/summary` (bukan hanya saat `/admin` dibuka).
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(server): rute generik, /api/config, /api/summary, mode demo"`
 
 ### Task A3: Klien generik
 
@@ -196,21 +196,21 @@ const srv = createServer({ resultsPath: tmpResults, prototypeDir: "tests/fixture
 
 **Interfaces:** Consumes `classifyClick`, `distanceToHotspot`, `kategoriKlik` (A1); rute A2.
 
-- [ ] **Step 1: Tulis tes yang gagal** (statis, tanpa browser): `index.html` memuat `/public/app.js`; tidak ada id tugas `T1..T5` maupun kode `S1..S7` yang di-hardcode di `public/*`; `style.css` tidak punya `display:none` untuk `.skenario`; `app.js` **tidak** mendefinisikan `fetch("/api/submit")`.
-- [ ] **Step 2: Jalankan, pastikan gagal.**
-- [ ] **Step 3: Implementasikan.** Angkat dari `../usability/public/*` lalu ambil semua teks dari `/api/config` dan tugas dari `/api/prototype`. Wajib: wizard 4 langkah; frame terkunci + diredupkan sampai "Mulai Tugas"; auto-fit `k = min(1, w/1440, h/900)`; topbar 2 baris dengan teks soal **selalu terlihat**; chrome ringkas 72 px; `#scaleNotice` bila skala < 0,72; toggle sorot area klik tercatat di `bantuan`. Tiap klik meleset menulis `jarak_hotspot_px` + `kategori_klik`; `navigasi-buntu` dan `tanpa-data` menaikkan penghitungnya sendiri, **tidak** menambah `jumlah_kesalahan`.
-- [ ] **Step 4: Verifikasi browser** — Brave headless CDP (`LESSONS.md` §10), 1366×768 memakai `tests/fixtures/`: skenario terlihat & tidak terpotong, 0 error console, tanpa scroll.
-- [ ] **Step 5: Commit** — `git commit -m "feat(ui): harness klien generik dari config"`
+- [x] **Step 1: Tulis tes yang gagal** (statis, tanpa browser): `index.html` memuat `/public/app.js`; tidak ada id tugas `T1..T5` maupun kode `S1..S7` yang di-hardcode di `public/*`; `style.css` tidak punya `display:none` untuk `.skenario`; `app.js` **tidak** mendefinisikan `fetch("/api/submit")`.
+- [x] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 3: Implementasikan.** Angkat dari `../usability/public/*` lalu ambil semua teks dari `/api/config` dan tugas dari `/api/prototype`. Wajib: wizard 4 langkah; frame terkunci + diredupkan sampai "Mulai Tugas"; auto-fit `k = min(1, w/1440, h/900)`; topbar 2 baris dengan teks soal **selalu terlihat**; chrome ringkas 72 px; `#scaleNotice` bila skala < 0,72; toggle sorot area klik tercatat di `bantuan`. Tiap klik meleset menulis `jarak_hotspot_px` + `kategori_klik`; `navigasi-buntu` dan `tanpa-data` menaikkan penghitungnya sendiri, **tidak** menambah `jumlah_kesalahan`.
+- [x] **Step 4: Verifikasi browser** — Brave headless CDP (`LESSONS.md` §10), 1366×768 memakai `tests/fixtures/`: skenario terlihat & tidak terpotong, 0 error console, tanpa scroll.
+- [x] **Step 5: Commit** — `git commit -m "feat(ui): harness klien generik dari config"`
 
 ### Task A4: Ekspor CSV + markdown
 
 **Files:** Modify `server.mjs`, `public/logic.js`, `tests/check.mjs`
 
-- [ ] **Step 1: Tulis tes yang gagal** — CSV memuat kolom `Jarak_hotspot_px`, `Kategori_klik`, `Navigasi_buntu`, `Klik_tanpa_data`; `csvCell("=1+1")` diawali `'`; `data/laporan.md` memuat `DRAFT` dan frasa `area-tak-berfungsi`; berkas ditulis setelah POST state walau `/admin` tidak dibuka.
-- [ ] **Step 2: Jalankan, pastikan gagal.**
-- [ ] **Step 3: Implementasikan.**
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(export): CSV + laporan.md dengan peringatan DRAFT"`
+- [x] **Step 1: Tulis tes yang gagal** — CSV memuat kolom `Jarak_hotspot_px`, `Kategori_klik`, `Navigasi_buntu`, `Klik_tanpa_data`; `csvCell("=1+1")` diawali `'`; `data/laporan.md` memuat `DRAFT` dan frasa `area-tak-berfungsi`; berkas ditulis setelah POST state walau `/admin` tidak dibuka.
+- [x] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 3: Implementasikan.**
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(export): CSV + laporan.md dengan peringatan DRAFT"`
 
 ---
 
@@ -228,7 +228,7 @@ Worktree: `../wt-fut-B`, branch `worker/B-pipeline`. **Tidak boleh** membaca `pu
   Raw ternormalisasi: `{ frames: [{ id: number, nodeId: string, name, bounds: {x,y,width,height}, interactions: [{ node, target: string|null, kind: "navigate"|"overlay" }] }] }`.
   `adaptFigma` memberi **id numerik sintetis** (indeks + 1) dan menyimpan `nodeId` asli; `nodeId` harus string tanpa `:` karena dipakai sebagai nama berkas gambar.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `tests/check-map.mjs`, **tanpa mengimpor** `public/logic.js`:
+- [x] **Step 1: Tulis tes yang gagal** — `tests/check-map.mjs`, **tanpa mengimpor** `public/logic.js`:
 ```js
 // kontrak peta
 assert.equal(map.viewBox.width, 1440);
@@ -249,68 +249,68 @@ assert.ok(map.meta.targetLuarPeta.length > 0);
 // viewBox dari config, hotspot di luar viewBox -> gagal
 assert.throws(() => buildMap(figcraftRaw, cfg({ viewBox: { width: 800, height: 600 } })), /viewBox/i);
 ```
-- [ ] **Step 2: Jalankan, pastikan gagal.**
-- [ ] **Step 3: Implementasikan.** `roleOf` diganti `config.aturanPeran` (awalan 2 digit); tak cocok → `"umum"`; peran `error` dibuang. `resolveFrameId`: trim; string numerik yang cocok dengan id → id; cocok nama 1× → id; 0× → `throw` nama; >1× → `throw` daftar id. CLI `--config --raw --out`; **exit 1** bila frame 0 atau hotspot 0.
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(build-map): pipeline generik + adaptor figma/figcraft"`
+- [x] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 3: Implementasikan.** `roleOf` diganti `config.aturanPeran` (awalan 2 digit); tak cocok → `"umum"`; peran `error` dibuang. `resolveFrameId`: trim; string numerik yang cocok dengan id → id; cocok nama 1× → id; 0× → `throw` nama; >1× → `throw` daftar id. CLI `--config --raw --out`; **exit 1** bila frame 0 atau hotspot 0.
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(build-map): pipeline generik + adaptor figma/figcraft"`
 
 ### Task B2: `demo/` 3 frame + peta demo
 
 **Files:** Create `demo/frames/{01,02,03}.png`, `demo/config.json`, `demo/prototype-map.json`; Modify `tests/check-map.mjs`
 
-- [ ] **Step 1: Tulis tes yang gagal** — peta demo: 3 frame, hotspot > 0, **5 tugas**; `start !== goal` untuk semua; minimal satu tugas punya hotspot menuju `goal`; minimal satu hotspot `kind: "overlay"`; minimal satu `target: null`.
-- [ ] **Step 2: Buat 3 PNG 1440×900** (label DEMO 01/02/03) + `demo/config.json` dengan pasangan berarah: A→B, A→C, B→A, B→C, C→A.
-- [ ] **Step 3: Build** — `node tools/build-map.mjs --config demo/config.json --raw tools/fixture/raw-demo.json --out demo/prototype-map.json`.
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(demo): 3 frame placeholder + 5 tugas berarah"`
+- [x] **Step 1: Tulis tes yang gagal** — peta demo: 3 frame, hotspot > 0, **5 tugas**; `start !== goal` untuk semua; minimal satu tugas punya hotspot menuju `goal`; minimal satu hotspot `kind: "overlay"`; minimal satu `target: null`.
+- [x] **Step 2: Buat 3 PNG 1440×900** (label DEMO 01/02/03) + `demo/config.json` dengan pasangan berarah: A→B, A→C, B→A, B→C, C→A.
+- [x] **Step 3: Build** — `node tools/build-map.mjs --config demo/config.json --raw tools/fixture/raw-demo.json --out demo/prototype-map.json`.
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(demo): 3 frame placeholder + 5 tugas berarah"`
 
 ### Task B3: `export-frames`, firewall ASCII, template JSON
 
 **Files:** Create `tools/export-frames.mjs`, `scripts/allow-port.ps1`, `templates/kuisioner.json`, `templates/tugas-contoh.json`; Modify `tests/check-map.mjs`
 
-- [ ] **Step 1: Tulis tes yang gagal** — `allow-port.ps1` semua byte < 128; `kuisioner.json` tepat 7 pernyataan `S1..S7`; `export-frames` exit 1 bila jumlah PNG ≠ jumlah frame di peta.
-- [ ] **Step 2: Jalankan, pastikan gagal.**
-- [ ] **Step 3: Implementasikan.** `allow-port.ps1` ASCII murni, parameter `-Port` default 8080 (`LESSONS.md` §14).
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(tools,templates): export-frames, firewall ASCII, kuisioner baku"`
+- [x] **Step 1: Tulis tes yang gagal** — `allow-port.ps1` semua byte < 128; `kuisioner.json` tepat 7 pernyataan `S1..S7`; `export-frames` exit 1 bila jumlah PNG ≠ jumlah frame di peta.
+- [x] **Step 2: Jalankan, pastikan gagal.**
+- [x] **Step 3: Implementasikan.** `allow-port.ps1` ASCII murni, parameter `-Port` default 8080 (`LESSONS.md` §14).
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(tools,templates): export-frames, firewall ASCII, kuisioner baku"`
 
 ### Task B4: `templates/Pedoman-Evaluasi-Usability.docx`
 
 **Files:** Create `templates/Pedoman-Evaluasi-Usability.docx`; Modify `tests/check-map.mjs`
 
-- [ ] **Step 1: Tulis tes yang gagal** — docx dibaca sebagai zip: `word/document.xml` di-`inflateRawSync`, memuat 6 nama bagian dan **tidak** memuat nama/NPM mahasiswa.
-- [ ] **Step 2: Jalankan, pastikan gagal** (`ENOENT`).
-- [ ] **Step 3: Hasilkan docx sekali** (lewat MCP WordCraft bila tersedia, atau sunting salinan `../usability/docs/Pedoman-Evaluasi-Usability-IMK-terisi.docx` dengan pembaca zip ~30 baris). Commit binernya. **Jangan** membuat docx saat runtime.
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "feat(templates): pedoman evaluasi kosong untuk template"`
+- [x] **Step 1: Tulis tes yang gagal** — docx dibaca sebagai zip: `word/document.xml` di-`inflateRawSync`, memuat 6 nama bagian dan **tidak** memuat nama/NPM mahasiswa.
+- [x] **Step 2: Jalankan, pastikan gagal** (`ENOENT`).
+- [x] **Step 3: Hasilkan docx sekali** (lewat MCP WordCraft bila tersedia, atau sunting salinan `../usability/docs/Pedoman-Evaluasi-Usability-IMK-terisi.docx` dengan pembaca zip ~30 baris). Commit binernya. **Jangan** membuat docx saat runtime.
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "feat(templates): pedoman evaluasi kosong untuk template"`
 
 ### Task B5: Validasi kontrak peta final
 
 **Files:** Modify `tests/check-map.mjs`
 
-- [ ] **Step 1: Tambahkan asersi** — tiap hotspot punya `x,y,w,h,kind,target`; `kind ∈ {navigate,overlay}`; tidak ada duplikat identik; `meta.sumber ∈ {figma,figcraft}`; setiap `tasks[].start|goal` ada di `frames`.
-- [ ] **Step 2: Jalankan, pastikan gagal** bila ada field hilang.
-- [ ] **Step 3: Perbaiki `build-map`** (bukan tesnya).
-- [ ] **Step 4: Jalankan, pastikan lulus.**
-- [ ] **Step 5: Commit** — `git commit -m "test(map): validasi kontrak peta lengkap"`
+- [x] **Step 1: Tambahkan asersi** — tiap hotspot punya `x,y,w,h,kind,target`; `kind ∈ {navigate,overlay}`; tidak ada duplikat identik; `meta.sumber ∈ {figma,figcraft}`; setiap `tasks[].start|goal` ada di `frames`.
+- [x] **Step 2: Jalankan, pastikan gagal** bila ada field hilang.
+- [x] **Step 3: Perbaiki `build-map`** (bukan tesnya).
+- [x] **Step 4: Jalankan, pastikan lulus.**
+- [x] **Step 5: Commit** — `git commit -m "test(map): validasi kontrak peta lengkap"`
 
 ---
 
 ## ## Integrasi (Planner)
 
-- [ ] **P1** `AGENTS.md` template: skrip wawancara 9 pertanyaan (spec §8) + cabang WSL vs Windows (spec §8.1) + larangan push.
-- [ ] **P2** `config.json` contoh + `LICENSE` MIT + `.gitignore` mencakup `tools/raw/`.
-- [ ] **P3** `docs/PANDUAN-SETUP.md` (termasuk prosedur **mode manual** bila MCP tidak mengekspos interaksi) + `docs/PANDUAN-SESI.md`.
-- [ ] **P4** `README.md` format `BLANK_README` + blok prompt + `Alfar0nt/fig-usability-testing`.
-- [ ] **P5** QC integrasi di branch `integrasi`: `node tests/check.mjs` + `node tests/check-map.mjs`; **baru di sini** `node server.mjs --demo` diuji menyelesaikan T1–T5 lewat CDP tanpa error console (demo/ milik B, jadi tidak bisa diuji di worktree A).
-- [ ] **P6** 4 screenshot `assets/readme/*.png` dari mode demo.
-- [ ] **P7** Uji kering alur-dipandu pada proyek tiruan (prompt → config → build-map → server), termasuk cabang Windows-native; catat di `LESSONS.md`.
-- [ ] **P8** Bersihkan worktree + branch; `data/` bersih; laporkan; **tidak** push tanpa izin.
+- [x] **P1** `AGENTS.md` template: skrip wawancara 9 pertanyaan (spec §8) + cabang WSL vs Windows (spec §8.1) + larangan push. — selesai
+- [x] **P2** `config.json` contoh + `LICENSE` MIT + `.gitignore` mencakup `tools/raw/`. — selesai (juga `public/frames/`)
+- [x] **P3** `docs/PANDUAN-SETUP.md` (termasuk prosedur **mode manual** bila MCP tidak mengekspos interaksi) + `docs/PANDUAN-SESI.md`. — selesai
+- [x] **P4** `README.md` format `BLANK_README` + blok prompt + `Alfar0nt/fig-usability-testing`. — selesai (4 gambar, menunggu pengambilan ulang setelah perbaikan A3)
+- [x] **P5** QC integrasi di branch `integrasi`: `node tests/check.mjs` + `node tests/check-map.mjs`; **baru di sini** `node server.mjs --demo` diuji menyelesaikan T1–T5 lewat CDP tanpa error console. — selesai (4 putaran perbaikan A3)
+- [x] **P6** 4 screenshot `assets/readme/*.png` dari mode demo. — selesai
+- [x] **P7** Uji kering alur-dipandu pada proyek tiruan (prompt → config → build-map → server), termasuk cabang Windows-native; catat di `LESSONS.md`. — selesai (`node.exe v26.13.0`, port 8095)
+- [x] **P8** Bersihkan worktree + branch; `data/` bersih; laporkan; **tidak** push tanpa izin. — selesai (push atas izin user)
 
 ## Definition of Done (keseluruhan)
 
 1. `node tests/check.mjs` dan `node tests/check-map.mjs` lulus di branch integrasi, dan **masing-masing juga lulus di worktree worker-nya sendiri** (bukti tidak ada ketergantungan lintas-worktree).
-2. `node server.mjs --demo` menyelesaikan T1–T5 sekali jalan: 0 error console, 0 respons ≥ 400, tanpa scroll di 1366×768.
+2. `node server.mjs --demo` menyelesaikan T1–T5 sekali jalan: 0 error console, 0 respons ≥ 400, tanpa scroll pada **layar tugas** di 1366×768. (Layar kuesioner boleh memanjang: 7 pernyataan + komentar tidak muat di 768 px.)
 3. `build-map.mjs` gagal keras (exit 1) pada: frame 0, hotspot 0, nama frame tak ada, nama ganda, hotspot di luar viewBox, Figma tanpa reaksi — masing-masing dibuktikan dengan menjalankannya pada input rusak.
 4. `/admin` dan `/admin.csv` menampilkan `Jarak_hotspot_px` + `Kategori_klik`; `data/laporan.md` memuat `DRAFT`; keduanya tertulis walau `/admin` tidak dibuka.
 5. Empat screenshot README benar-benar dari `demo/`; `README.md` mengikuti bagian `BLANK_README`.

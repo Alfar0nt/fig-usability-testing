@@ -6,5 +6,13 @@ node_modules/
 data/*
 !data/.gitkeep
 
+# Keluaran mentah MCP milik pengguna (berisi id/node prototipe mereka)
+tools/raw/*
+!tools/raw/.gitkeep
+
+# Gambar frame hasil ekspor pengguna
+public/frames/*
+!public/frames/.gitkeep
+
 # Bukti pengujian lokal
 docs/evidence/

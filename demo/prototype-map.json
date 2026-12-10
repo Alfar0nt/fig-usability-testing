@@ -1,0 +1,142 @@
+{
+  "generated": "2026-12-10T15:37:48.314Z",
+  "source": "demo#Demo",
+  "viewBox": {
+    "width": 1440,
+    "height": 900
+  },
+  "frames": [
+    {
+      "id": 1,
+      "name": "01 Beranda",
+      "image": "frames/01.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Tombol ke Form Booking",
+          "kind": "navigate",
+          "x": 100,
+          "y": 100,
+          "w": 260,
+          "h": 64,
+          "target": 2
+        },
+        {
+          "name": "Tombol ke Pembayaran",
+          "kind": "overlay",
+          "x": 100,
+          "y": 200,
+          "w": 260,
+          "h": 64,
+          "target": 3
+        },
+        {
+          "name": "Bantuan belum berfungsi",
+          "kind": "navigate",
+          "x": 100,
+          "y": 300,
+          "w": 260,
+          "h": 64,
+          "target": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "02 Form Booking",
+      "image": "frames/02.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Kembali ke Beranda",
+          "kind": "navigate",
+          "x": 800,
+          "y": 100,
+          "w": 180,
+          "h": 56,
+          "target": 1
+        },
+        {
+          "name": "Lanjut ke Pembayaran",
+          "kind": "navigate",
+          "x": 800,
+          "y": 200,
+          "w": 180,
+          "h": 56,
+          "target": 3
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "03 Pembayaran",
+      "image": "frames/03.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Batal ke Beranda",
+          "kind": "navigate",
+          "x": 800,
+          "y": 100,
+          "w": 180,
+          "h": 56,
+          "target": 1
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "role": "customer",
+      "start": 1,
+      "goal": 2,
+      "skenario": "Buka form booking dari beranda.",
+      "indikator": "Form booking terbuka.",
+      "batasan": "Tanpa login."
+    },
+    {
+      "id": "T2",
+      "role": "customer",
+      "start": 1,
+      "goal": 3,
+      "skenario": "Buka halaman pembayaran lewat menu overlay.",
+      "indikator": "Halaman pembayaran terbuka.",
+      "batasan": "Satu percobaan."
+    },
+    {
+      "id": "T3",
+      "role": "customer",
+      "start": 2,
+      "goal": 1,
+      "skenario": "Kembali ke beranda dari form booking.",
+      "indikator": "Beranda tampil kembali.",
+      "batasan": "Tanpa mengisi form."
+    },
+    {
+      "id": "T4",
+      "role": "customer",
+      "start": 2,
+      "goal": 3,
+      "skenario": "Lanjut dari form booking ke pembayaran.",
+      "indikator": "Halaman pembayaran terbuka.",
+      "batasan": "Satu kali lanjut."
+    },
+    {
+      "id": "T5",
+      "role": "customer",
+      "start": 3,
+      "goal": 1,
+      "skenario": "Batal membayar dan kembali ke beranda.",
+      "indikator": "Beranda tampil kembali.",
+      "batasan": "Tanpa menyelesaikan pembayaran."
+    }
+  ],
+  "meta": {
+    "targetLuarPeta": [
+      "999"
+    ],
+    "duplikatDibuang": 0,
+    "sumber": "figcraft"
+  }
+}

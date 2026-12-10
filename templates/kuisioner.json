@@ -1,0 +1,13 @@
+{
+  "jenis": "baku-7",
+  "skala": { "min": 1, "max": 5, "label": ["Sangat Tidak Setuju", "Tidak Setuju", "Netral", "Setuju", "Sangat Setuju"] },
+  "items": [
+    { "kode": "S1", "pernyataan": "Saya merasa mudah memahami tampilan aplikasi." },
+    { "kode": "S2", "pernyataan": "Saya mudah menemukan menu yang dibutuhkan." },
+    { "kode": "S3", "pernyataan": "Informasi yang disajikan mudah dipahami." },
+    { "kode": "S4", "pernyataan": "Saya merasa nyaman menggunakan aplikasi." },
+    { "kode": "S5", "pernyataan": "Saya merasa yakin ketika melakukan aktivitas di aplikasi." },
+    { "kode": "S6", "pernyataan": "Saya tidak mengalami banyak kesulitan ketika menggunakan aplikasi." },
+    { "kode": "S7", "pernyataan": "Secara keseluruhan, saya puas menggunakan aplikasi." }
+  ]
+}

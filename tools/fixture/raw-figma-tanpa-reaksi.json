@@ -1,0 +1,13 @@
+{
+  "name": "Figma Tanpa Reaksi",
+  "type": "PAGE",
+  "children": [
+    {
+      "id": "0:1",
+      "name": "A",
+      "type": "FRAME",
+      "absoluteBoundingBox": { "x": 0, "y": 0, "width": 1440, "height": 900 },
+      "children": []
+    }
+  ]
+}
