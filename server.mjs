@@ -174,13 +174,32 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
         const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary";
         if (ruteAdmin && token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });
       }
+      if (pathname === "/api/whoami" && req.method === "GET") {
+        if (!publicMode) return sendJson(res, 200, { publik: false });
+        const token = parseToken(req, url);
+        const kode = token ? publik.tokenSesi.get(token) : null;
+        if (!kode) return sendJson(res, 401, { error: "Perlu token peserta." });
+        return sendJson(res, 200, { publik: true, kode });
+      }
       if (pathname === "/api/config" && req.method === "GET") return sendJson(res, 200, config);
       if (pathname === "/api/prototype" && req.method === "GET") return sendJson(res, 200, prototypeMap);
       if (pathname === "/api/state" && req.method === "GET") {
         const records = await readRecords();
+        if (publicMode) {
+          const token = parseToken(req, url);
+          const slot = token ? publik.tokenSesi.get(token) : null;
+          if (!slot) return sendJson(res, 401, { error: "Perlu token peserta." });
+          return sendJson(res, 200, { sessions: records.filter((record) => record.kode === slot).map(({ kode, percobaan }) => ({ kode, percobaan: percobaan || 1 })) });
+        }
         return sendJson(res, 200, { sessions: records.map(({ kode, percobaan }) => ({ kode, percobaan: percobaan || 1 })) });
       }
       if (pathname === "/api/state" && req.method === "POST") {
+        let slotToken = null;
+        if (publicMode) {
+          const token = parseToken(req, url);
+          slotToken = token ? publik.tokenSesi.get(token) : null;
+          if (!slotToken) return sendJson(res, 401, { error: "Perlu token peserta." });
+        }
         const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return sendJson(res, 415, { error: "Content-Type harus application/json." });
         let payload;
@@ -189,6 +208,7 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
         if (!payload || typeof payload !== "object" || Array.isArray(payload) || typeof payload.kode !== "string" || !payload.kode.trim() || typeof payload.mulai !== "string" || !payload.mulai.trim()) {
           return sendJson(res, 400, { error: "Body sesi wajib berupa objek dengan kode dan waktu mulai." });
         }
+        if (slotToken && slotToken !== payload.kode) return sendJson(res, 403, { error: `Token ini milik sesi ${slotToken}, bukan ${payload.kode}.` });
         let result;
         const operation = writeChain.then(async () => {
           const records = await readRecords();

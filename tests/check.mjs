@@ -255,6 +255,19 @@ const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")
 assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
 // non-publik: perilaku lama utuh
 assert.equal((await fetch(`${base}/admin`)).status, 200);
+
+// AUTH-2: token peserta hanya untuk slotnya
+assert.equal((await fetch(`${pbase}/api/whoami`)).status, 401);
+assert.equal((await (await fetch(`${pbase}/api/whoami?t=${t1}`)).json()).kode, "P1");
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST" })).status, 401);
+const p1 = { ...session("P1"), mulai: "2026-12-11T00:00:00.000Z" };
+const p2 = { ...session("P2"), mulai: "2026-12-11T00:00:00.000Z" };
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST", headers: { "content-type": "application/json", "x-token": t1 }, body: JSON.stringify(p2) })).status, 403);
+assert.equal((await fetch(`${pbase}/api/state`, { method: "POST", headers: { "content-type": "application/json", "x-token": t1 }, body: JSON.stringify(p1) })).status, 200);
+const stateP = await (await fetch(`${pbase}/api/state?t=${t1}`)).json();
+assert.deepEqual(stateP.sessions, [{ kode: "P1", percobaan: 1 }]);
+// non-publik: /api/whoami memberi tahu bahwa ini bukan mode publik
+assert.deepEqual(await (await fetch(`${base}/api/whoami`)).json(), { publik: false });
 pub.close();
 
 } finally {
