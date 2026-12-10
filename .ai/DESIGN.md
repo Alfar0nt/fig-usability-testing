@@ -1,0 +1,18 @@
+# DESIGN — fig-usability-testing
+
+Dokumen desain kanonik:
+
+**`docs/specs/2026-12-10-fig-usability-testing-design.md`**
+
+Ringkas (detail ada di dokumen itu):
+
+- **Pendekatan:** B — setup dipandu agen lewat satu prompt dari README.
+- **Kontrak:** spec §10 (`config.json`, `prototype-map.json`, API). §21 memuat resolusi
+  pertanyaan reviewer dan mengikat bila ada perbedaan penafsiran.
+- **Perbaikan alat ukur:** spec §9 (F1 bug narasi, F2 jarak+kategori klik, F3 navigasi buntu).
+- **Portabilitas:** spec §5 dan §8.1 — wajib jalan di WSL **dan** Windows langsung.
+- **Ekspor:** spec §13 — CSV + markdown selalu; docx lewat agen + MCP WordCraft.
+- **README:** spec §14 — format `BLANK_README`, repo `Alfar0nt/fig-usability-testing`.
+
+Dokumen ini sengaja hanya menunjuk. Jangan menyalin isi spec ke sini supaya tidak ada dua
+versi yang bisa berbeda.
