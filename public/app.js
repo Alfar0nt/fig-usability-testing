@@ -24,6 +24,7 @@ function showStep(step) {
   session.ui.step = step;
   for (const element of steps) element.hidden = Number(element.dataset.step) !== step;
   app.classList.toggle("testing", step === 2);
+  document.body.classList.toggle("tugas-aktif", step === 2);
   save();
 }
 function attemptNumber(code) {
