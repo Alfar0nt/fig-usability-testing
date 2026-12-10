@@ -4,6 +4,7 @@
   "viewBox": { "width": 1440, "height": 900 },
   "peran": ["umum"],
   "aturanPeran": { "01": "umum" },
+  "publik": { "ingin": false, "sumber": "cloudflared" },
   "tugas": {
     "jumlah": 2,
     "sumber": "manual",

@@ -7,6 +7,7 @@ import path from "node:path";
 import { once } from "node:events";
 import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
 import { createServer, parseArgs, renderAdmin } from "../server.mjs";
+import { perintahManual } from "../tools/tunnel.mjs";
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
 assert.equal(kategoriKlik(6), "target-kekecilan");
@@ -193,7 +194,7 @@ try {
   assert.equal(response.status, 200);
   assert.equal(JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8")).successRate.length, 2);
   assert.ok((await readFile(path.join(dataDir, "laporan.md"), "utf8")).includes("DRAFT"));
-  assert.deepEqual(parseArgs(["--demo"]), { demo: true, port: 8080, prototypeDir: "demo", configPath: "demo/config.json" });
+  assert.deepEqual(parseArgs(["--demo"]), { demo: true, publicMode: false, port: 8080, prototypeDir: "demo", configPath: "demo/config.json" });
   const emptyMap = path.join(tempDir, "empty-map.json");
   await writeFile(emptyMap, JSON.stringify({ frames: [{ id: 1, hotspots: [] }], tasks: [], viewBox: { width: 1440, height: 900 } }));
   assert.throws(() => createServer({ resultsPath, prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config.json", mapPath: emptyMap }), /hotspot/i);
@@ -269,6 +270,19 @@ assert.deepEqual(stateP.sessions, [{ kode: "P1", percobaan: 1 }]);
 // non-publik: /api/whoami memberi tahu bahwa ini bukan mode publik
 assert.deepEqual(await (await fetch(`${base}/api/whoami`)).json(), { publik: false });
 pub.close();
+
+// TUNNEL-1: perintah manual mencakup dua jalur dan port yang benar
+const pm = perintahManual(8099);
+assert.match(pm, /cloudflared tunnel --url http:\/\/localhost:8099/);
+assert.match(pm, /ssh -R 80:localhost:8099 nokey@localhost\.run/);
+// CLI: --public dengan --demo ditolak
+assert.throws(() => parseArgs(["--public", "--demo"]), /demo/i);
+assert.equal(parseArgs(["--public"]).publicMode, true);
+assert.equal(parseArgs([]).publicMode, false);
+// config.publik.sumber tak dikenal ditolak
+const badSumberConfig = path.join(dirPub, "config-ngrok.json");
+await writeFile(badSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "ngrok" } }), "utf8");
+assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r2.json"), prototypeDir: "tests/fixtures", configPath: badSumberConfig, dataDir: dirPub }), /sumber/i);
 
 } finally {
   srv.close();

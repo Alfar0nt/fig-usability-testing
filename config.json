@@ -19,6 +19,7 @@
     "01": "pengguna"
   },
   "modeSesi": "expert",
+  "publik": { "ingin": false, "sumber": "cloudflared" },
   "tampilan": { "posisiInstruksi": "kiri-bawah", "ciutkanInstruksi": false },
   "aturanInput": [
     { "cocok": "nama", "jenis": "teks", "label": "Nama" },

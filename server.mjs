@@ -5,6 +5,7 @@ import { promises as fs, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { computeSummary, csvCell } from "./public/logic.js";
+import { startTunnel, perintahManual } from "./tools/tunnel.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 1024 * 1024;
@@ -27,14 +28,16 @@ function slotPeserta(config) {
 function buatToken() { return randomBytes(16).toString("hex"); }
 
 export function parseArgs(argv = []) {
-  const options = { demo: false, port: Number(process.env.PORT) || 8080, prototypeDir: process.env.PROTOTYPE_DIR || "public", configPath: "config.json" };
+  const options = { demo: false, publicMode: false, port: Number(process.env.PORT) || 8080, prototypeDir: process.env.PROTOTYPE_DIR || "public", configPath: "config.json" };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--demo") Object.assign(options, { demo: true, prototypeDir: "demo", configPath: "demo/config.json" });
+    if (argv[i] === "--public") options.publicMode = true;
+    else if (argv[i] === "--demo") Object.assign(options, { demo: true, prototypeDir: "demo", configPath: "demo/config.json" });
     else if (argv[i] === "--port" && argv[i + 1]) options.port = Number(argv[++i]);
     else if (argv[i] === "--prototype-dir" && argv[i + 1]) options.prototypeDir = argv[++i];
     else if (argv[i] === "--config" && argv[i + 1]) options.configPath = argv[++i];
     else throw new Error(`Argumen tidak dikenal: ${argv[i]}`);
   }
+  if (options.publicMode && options.demo) throw new Error("Mode demo tidak boleh dipublikasikan.");
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error("Port harus 1–65535.");
   return options;
 }
@@ -117,10 +120,24 @@ export function renderAdmin(records, summary, port = 8080) {
   return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
 }
 
+function cetakTautanPublik(server, base) {
+  const { tokenAdmin, tokenSesi } = server.publik;
+  console.log("Tautan peserta (satu per peserta, jangan disebar bebas):");
+  for (const [token, kode] of tokenSesi) console.log(`  ${kode}: ${base}/?t=${token}&mode=pemula`);
+  console.log(`Penguji: ${base}/admin?t=${tokenAdmin}`);
+}
+function cetakNotice() {
+  console.log("Catatan penting:");
+  console.log("  1. Laptop jangan tidur: Windows `powercfg /change standby-timeout-ac 0`; di WSL matikan sleep lewat pengaturan.");
+  console.log("  2. Koneksi internet harus tetap hidup selama sesi; tunnel mati berarti tautan mati.");
+  console.log("  3. Jangan restart server: URL tunnel akan berubah dan semua tautan yang sudah dibagikan mati.");
+}
+
 export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080, publicMode = false } = {}) {
   const configFile = path.resolve(ROOT, configPath);
   const prototypeRoot = path.resolve(ROOT, prototypeDir);
   const config = jsonFile(configFile, "config.json");
+  if (config.publik?.sumber && config.publik.sumber !== "cloudflared") throw new Error(`config.publik.sumber tidak dikenal: "${config.publik.sumber}". Hanya "cloudflared" yang didukung.`);
   const publik = { base: null, tokenAdmin: "", tokenSesi: new Map() };
   if (publicMode) {
     publik.tokenAdmin = buatToken();
@@ -269,6 +286,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const options = parseArgs(process.argv.slice(2));
     const server = createServer(options);
     server.listen(options.port, "0.0.0.0", () => console.log(`Harness siap di http://0.0.0.0:${options.port}`));
+    if (options.publicMode) {
+      let stop = () => {};
+      let base = process.env.PUBLIC_BASE || null;
+      if (!base) {
+        const hasil = await startTunnel({ port: options.port });
+        base = hasil.url;
+        stop = hasil.stop;
+        if (!base) {
+          console.log("cloudflared tidak ditemukan atau gagal. Jalankan salah satu perintah manual ini, lalu pakai URL yang dicetak:");
+          console.log(perintahManual(options.port));
+        }
+      }
+      if (base) {
+        server.setPublicBase(base);
+        cetakTautanPublik(server, base);
+      }
+      cetakNotice();
+      process.on("SIGINT", () => { stop(); process.exit(0); });
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
