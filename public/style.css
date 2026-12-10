@@ -103,7 +103,7 @@ body.is-running .task-actions button { min-height: 30px; padding: .25rem .5rem; 
 #instruksi[data-posisi="kanan-bawah"] { right: 1rem; bottom: 1rem; }
 #instruksi[data-posisi="kiri-atas"] { left: 1rem; top: 1rem; }
 #instruksi[data-posisi="kanan-atas"] { right: 1rem; top: 1rem; }
-#instruksi button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: inherit; }
+#instruksi button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: #14233b; }
 #instruksi .skenario { margin: .45rem 0 0; white-space: normal; overflow: visible; text-overflow: clip; font-weight: 600; }
 #instruksi .meta-instruksi { display: flex; gap: .4rem; margin: .3rem 0 0; }
 #instruksi.tertutup .isi-instruksi { display: none; }

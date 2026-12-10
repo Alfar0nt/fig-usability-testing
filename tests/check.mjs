@@ -149,6 +149,14 @@ assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
 assert.match(agentsDoc, /kolom input/i);
 
+// F2.7: rekaman v1 (tanpa kolom fase 2) tetap terbaca; kolom baru kosong.
+const v1 = JSON.parse(readFileSync(new URL("./fixtures/results-lama.json", import.meta.url), "utf8"));
+const sV1 = computeSummary(v1, KONTEKS);
+assert.equal(sV1.observation[0].modeSesi, "");
+assert.deepEqual(sV1.observation[0].input, []);
+assert.equal(sV1.observation[0].jalurCocok, "");
+assert.equal(sV1.successRate[0].rate, 100);
+
 // A2: fixture-backed server routes, serialized writes, summaries, and startup validation.
 const tempDir = await mkdtemp(path.join(tmpdir(), "fig-usability-check-"));
 const resultsPath = path.join(tempDir, "results.json");
@@ -205,6 +213,16 @@ try {
   assert.ok(csv.includes("area-tak-berfungsi"));
   assert.ok(laporan.includes("### Jawaban lanjutan"));
   assert.ok(laporan.includes("Mode sesi"));
+  const passwordSession = { kode: "P9", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-10T12:00:00Z", mode_sesi: "pemula", tugas: [{ id: "T1", status: "Berhasil", selesai_via: "goal", waktu_detik: 3, jumlah_langkah: 1, jalur_cocok: true, follow_up: { FU1: "ya" }, input: [{ nama: "Email", jenis: "email", terisi: true, panjang: 5, nilai: "a@b.c" }, { nama: "Kata sandi", jenis: "password", terisi: true, panjang: 9, nilai: "rahasia123" }], kesalahan_hambatan: [] }], kuesioner: { S1: 4 }, komentar: "" };
+  await fetch(`${base}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(passwordSession) });
+  const csv2 = await (await fetch(`${base}/admin.csv`)).text();
+  const rowP9 = csv2.split("\r\n").find((line) => line.startsWith("P9,T1"));
+  assert.ok(rowP9, "baris CSV password tidak ditemukan");
+  assert.ok(rowP9.includes("Email=terisi;Kata sandi=terisi"), rowP9);
+  assert.ok(rowP9.includes("Email=a@b.c"), rowP9);
+  assert.ok(!rowP9.includes("rahasia123"), "nilai password tidak boleh masuk CSV");
+  assert.ok(rowP9.includes("pemula"), rowP9);
+  assert.ok(rowP9.includes("FU1=ya"), rowP9);
 
 } finally {
   srv.close();

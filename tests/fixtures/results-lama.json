@@ -1,0 +1,27 @@
+[
+  {
+    "kode": "P1",
+    "karakteristik": "Rekaman v1",
+    "pengalaman": "Pernah",
+    "mulai": "2026-12-10T09:00:00Z",
+    "selesai": "2026-12-10T09:20:00Z",
+    "percobaan": 1,
+    "perangkat": { "browser": "Brave", "os": "Linux", "ua": "x", "layar": "1366x768" },
+    "tugas": [
+      {
+        "id": "T1",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 12.5,
+        "jumlah_langkah": 2,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [1, 2]
+      }
+    ],
+    "kuesioner": { "S1": 4 },
+    "komentar": "rekaman lama"
+  }
+]
