@@ -1,0 +1,242 @@
+<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
+<a id="readme-top"></a>
+
+[![Issues][issues-shield]][issues-url]
+[![MIT License][license-shield]][license-url]
+
+<br />
+<div align="center">
+  <a href="https://github.com/Alfar0nt/fig-usability-testing">
+    <img src="assets/readme/logo.svg" alt="Logo" width="80" height="80">
+  </a>
+
+<h3 align="center">fig-usability-testing</h3>
+
+  <p align="center">
+    Ubah prototipe Figma/FigCraft apa pun menjadi sesi usability testing 5 partisipan yang terukur — effectiveness, efficiency, satisfaction — lalu ekspor hasilnya ke bentuk siap lapor.
+    <br />
+    <a href="docs/PANDUAN-SETUP.md"><strong>Baca panduan setup »</strong></a>
+    <br />
+    <br />
+    <a href="docs/PANDUAN-SESI.md">Panduan sesi</a>
+    &middot;
+    <a href="docs/specs/2026-12-10-fig-usability-testing-design.md">Spesifikasi</a>
+    &middot;
+    <a href="https://github.com/Alfar0nt/fig-usability-testing/issues/new">Laporkan bug</a>
+  </p>
+</div>
+
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Daftar isi</summary>
+  <ol>
+    <li>
+      <a href="#tentang-proyek">Tentang proyek</a>
+      <ul>
+        <li><a href="#dibangun-dengan">Dibangun dengan</a></li>
+        <li><a href="#tangkapan-layar">Tangkapan layar</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#mulai">Mulai</a>
+      <ul>
+        <li><a href="#persyaratan">Persyaratan</a></li>
+        <li><a href="#instalasi">Instalasi</a></li>
+      </ul>
+    </li>
+    <li><a href="#cara-pakai">Cara pakai</a></li>
+    <li><a href="#yang-diukur">Yang diukur</a></li>
+    <li><a href="#batasan">Batasan</a></li>
+    <li><a href="#lisensi">Lisensi</a></li>
+    <li><a href="#kontak">Kontak</a></li>
+    <li><a href="#ucapan-terima-kasih">Ucapan terima kasih</a></li>
+  </ol>
+</details>
+
+<!-- ABOUT THE PROJECT -->
+## Tentang proyek
+
+[![fig-usability-testing][product-screenshot]](assets/readme/02-tugas.png)
+
+Proyek ini adalah **template repo**, bukan aplikasi siap pakai. Kamu mengkloningnya, lalu
+seorang agen (OpenCode, Claude Code, Codex, Cursor, …) mewawancaraimu singkat — aplikasi apa,
+tautan Figma/FigCraft-nya, MCP sudah terpasang atau belum, berapa partisipan, sudah punya daftar
+tugas atau belum — dan menyiapkan harness yang siap dibuka partisipan.
+
+Yang kamu dapat setelah setup:
+
+- Server Node tanpa dependency: partisipan membuka `http://<ip-lan>:8080/` dari laptopnya sendiri.
+- Wizard 4 langkah: identitas → tugas → kuesioner Likert → selesai.
+- Pencatatan otomatis per tugas: waktu, jumlah langkah, jalur layar, status berhasil/gagal, dan
+  setiap klik meleset beserta koordinatnya.
+- Halaman penguji `/admin` + ekspor CSV, ringkasan JSON, dan laporan markdown berlabel `DRAFT`.
+- Opsional: pengisian `templates/Pedoman-Evaluasi-Usability.docx` lewat MCP WordCraft.
+
+Karena teks, tugas, peran, dan kuesioner semuanya dibaca dari `config.json`, template ini tidak
+terikat pada satu aplikasi tertentu.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+### Dibangun dengan
+
+* [![Node.js][node-shield]][node-url] — hanya stdlib (`node:http`, `node:fs`), nol dependency npm
+* [![HTML5][html-shield]][html-url] — klien vanilla, tanpa framework
+* [![Figma][figma-shield]][figma-url] — sumber prototipe (atau FigCraft lewat MCP)
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+## Tangkapan layar
+
+Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, 3 frame placeholder).
+
+| Langkah 1 — identitas | Langkah 2 — tugas |
+|---|---|
+| ![Identitas](assets/readme/01-identitas.png) | ![Tugas](assets/readme/02-tugas.png) |
+
+| Langkah 3 — kuesioner | Halaman penguji |
+|---|---|
+| ![Kuesioner](assets/readme/03-kuesioner.png) | ![Admin](assets/readme/04-admin.png) |
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- GETTING STARTED -->
+## Mulai
+
+### Persyaratan
+
+* **Node.js ≥ 20** — tidak ada `npm install` sama sekali
+  ```sh
+  node -v
+  ```
+* Browser modern (Chrome/Brave/Firefox/Edge) di laptop partisipan, zoom 100%
+* Server dan laptop partisipan di jaringan yang sama (Wi-Fi/LAN yang sama)
+
+Berjalan di **WSL maupun langsung di Windows**. Perintah shell-nya berbeda (`bash` vs
+PowerShell), tetapi tidak ada perintah khusus Linux di dalam repo ini. Lihat tabel
+[Windows vs WSL](docs/PANDUAN-SETUP.md#windows-vs-wsl).
+
+### Instalasi
+
+1. Kloning repo
+   ```sh
+   git clone https://github.com/Alfar0nt/fig-usability-testing.git
+   cd fig-usability-testing
+   ```
+2. Buka foldernya di harness agen kamu, lalu tempel prompt ini:
+   > Baca `AGENTS.md` di repo ini dan jalankan alur setup fig-usability-testing untuk proyek
+   > saya. Tanyakan satu per satu, jangan asumsi. Setelah selesai, jalankan satu sesi uji-coba
+   > dan tunjukkan hasilnya.
+3. Jawab pertanyaan agen. Hasilnya: `config.json`, `public/frames/*.png`, dan
+   `public/prototype-map.json`.
+4. Jalankan
+   ```sh
+   node server.mjs
+   ```
+
+Ingin mencoba tanpa prototipe nyata? Pakai mode demo:
+
+```sh
+node server.mjs --demo
+```
+
+Bila partisipan di laptop lain tidak bisa membuka (hanya `localhost` yang jalan), buka firewall:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
+```
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- USAGE EXAMPLES -->
+## Cara pakai
+
+Panduan lengkap: [`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md) dan
+[`docs/PANDUAN-SESI.md`](docs/PANDUAN-SESI.md).
+
+Tiga jalur, pilih satu:
+
+| Jalur | Kapan dipakai |
+|---|---|
+| **Dipandu agen** (disarankan) | Kamu punya Figma/FigCraft dan MCP Figma/FigCraft sudah terpasang. Agen mengekspor frame, membangun peta hotspot, dan menyusun tugas. |
+| **Manual** | MCP tidak ada atau tidak mengekspos interaksi. Kamu mengekspor PNG dan menyusun `public/prototype-map.json` sendiri. |
+| **Demo** | Ingin melihat antarmuka dulu. `node server.mjs --demo`. Jangan pakai datanya untuk laporan. |
+
+Alur sesi:
+
+1. Penguji menjalankan server, membagikan `http://<ip-lan>:8080/`.
+2. Tiap partisipan memakai satu kode (`P1`–`P5`), menekan `F11`, zoom 100%.
+3. Partisipan menyelesaikan 5 tugas; penguji tidak menunjuk area yang bisa diklik.
+4. Penguji memantau `/admin`, lalu mengunduh `/admin.csv`.
+5. Setelah 5 sesi: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
+   (semua berlabel **DRAFT**), baru masukkan ke laporan.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+## Yang diukur
+
+| Metrik | Cara dihitung |
+|---|---|
+| **Effectiveness** | Persentase tugas berstatus `Berhasil` per tugas, dari 5 partisipan |
+| **Efficiency** | Waktu penyelesaian (detik) dan jumlah langkah per tugas |
+| **Satisfaction** | Rata-rata Likert 1–5 atas 7 pernyataan baku (bisa diubah lewat `config.json`) |
+
+Setiap klik yang tidak mengenai hotspot dicatat dengan `jarak_hotspot_px` dan `kategori_klik`:
+
+| `jarak_hotspot_px` | `kategori_klik` | Masuk hitungan kesalahan? |
+|---|---|---|
+| ≤ 6 | `target-kekecilan` | ya |
+| ≤ 50 | `berdekatan` | ya |
+| > 50 | `area-tak-berfungsi` | ya |
+| `Infinity` (layar tanpa hotspot) | `tanpa-data` | tidak |
+| — (klik hotspot menuju jalan buntu) | `navigasi-buntu` | tidak |
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+## Batasan
+
+- **`area-tak-berfungsi` bukan otomatis salah desain.** Klik yang jauh dari hotspot sering
+  berasal dari elemen prototipe yang belum diberi interaksi. Angka ini wajib ditinjau manusia.
+- Hasil otomatis selalu berlabel `DRAFT`. Bagian naratif butuh alasan kualitatif dari catatan
+  penguji; harness hanya memberi angka.
+- Repo ini tidak meng-host apa pun. Server berjalan di laptop penguji dan hanya hidup selama sesi.
+- `data/` di-`.gitignore` — data partisipan tidak boleh masuk repo.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- LICENSE -->
+## Lisensi
+
+Didistribusikan di bawah lisensi MIT. Lihat [`LICENSE`](LICENSE).
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- CONTACT -->
+## Kontak
+
+Alfar0nt — mamank1243@gmail.com
+
+Tautan proyek: [https://github.com/Alfar0nt/fig-usability-testing](https://github.com/Alfar0nt/fig-usability-testing)
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- ACKNOWLEDGMENTS -->
+## Ucapan terima kasih
+
+* [othneildrew/Best-README-Template](https://github.com/othneildrew/Best-README-Template) — kerangka README ini
+* [shields.io](https://shields.io) — badge
+* Rekan satu kelas IMK UPNVJT yang bersedia menjadi partisipan pada uji coba pertama
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[issues-shield]: https://img.shields.io/github/issues/Alfar0nt/fig-usability-testing.svg?style=for-the-badge
+[issues-url]: https://github.com/Alfar0nt/fig-usability-testing/issues
+[license-shield]: https://img.shields.io/github/license/Alfar0nt/fig-usability-testing.svg?style=for-the-badge
+[license-url]: https://github.com/Alfar0nt/fig-usability-testing/blob/master/LICENSE
+[product-screenshot]: assets/readme/02-tugas.png
+[node-shield]: https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white
+[node-url]: https://nodejs.org/
+[html-shield]: https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white
+[html-url]: https://developer.mozilla.org/docs/Web/HTML
+[figma-shield]: https://img.shields.io/badge/Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white
+[figma-url]: https://www.figma.com/

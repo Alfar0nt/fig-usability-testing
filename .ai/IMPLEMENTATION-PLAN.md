@@ -298,10 +298,10 @@ assert.throws(() => buildMap(figcraftRaw, cfg({ viewBox: { width: 800, height: 6
 
 ## ## Integrasi (Planner)
 
-- [ ] **P1** `AGENTS.md` template: skrip wawancara 9 pertanyaan (spec §8) + cabang WSL vs Windows (spec §8.1) + larangan push.
-- [ ] **P2** `config.json` contoh + `LICENSE` MIT + `.gitignore` mencakup `tools/raw/`.
-- [ ] **P3** `docs/PANDUAN-SETUP.md` (termasuk prosedur **mode manual** bila MCP tidak mengekspos interaksi) + `docs/PANDUAN-SESI.md`.
-- [ ] **P4** `README.md` format `BLANK_README` + blok prompt + `Alfar0nt/fig-usability-testing`.
+- [x] **P1** `AGENTS.md` template: skrip wawancara 9 pertanyaan (spec §8) + cabang WSL vs Windows (spec §8.1) + larangan push. — selesai
+- [x] **P2** `config.json` contoh + `LICENSE` MIT + `.gitignore` mencakup `tools/raw/`. — selesai (juga `public/frames/`)
+- [x] **P3** `docs/PANDUAN-SETUP.md` (termasuk prosedur **mode manual** bila MCP tidak mengekspos interaksi) + `docs/PANDUAN-SESI.md`. — selesai
+- [x] **P4** `README.md` format `BLANK_README` + blok prompt + `Alfar0nt/fig-usability-testing`. — selesai (4 gambar, menunggu pengambilan ulang setelah perbaikan A3)
 - [ ] **P5** QC integrasi di branch `integrasi`: `node tests/check.mjs` + `node tests/check-map.mjs`; **baru di sini** `node server.mjs --demo` diuji menyelesaikan T1–T5 lewat CDP tanpa error console (demo/ milik B, jadi tidak bisa diuji di worktree A).
 - [ ] **P6** 4 screenshot `assets/readme/*.png` dari mode demo.
 - [ ] **P7** Uji kering alur-dipandu pada proyek tiruan (prompt → config → build-map → server), termasuk cabang Windows-native; catat di `LESSONS.md`.

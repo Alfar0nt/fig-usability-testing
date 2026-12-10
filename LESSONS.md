@@ -16,6 +16,16 @@ artefak worker lain — persis yang menyebabkan konflik merge.
 lain: (a) ganti dengan fixture milik sendiri, atau (b) pindahkan tes itu ke fase integrasi
 Planner. Tulis di Global Constraints plan, bukan hanya di kepala.
 
+## 1b. `git archive` tidak membawa direktori kosong
+
+**Gejala.** Uji kering (`P7`) di salinan bersih gagal di `export-frames` karena
+`public/frames/` tidak ada — direktori kosong tidak ikut terarsip, dan `.gitkeep` belum
+di-commit saat itu.
+
+**Aturan pencegah.** Setiap direktori keluaran yang dibuat pengguna (`public/frames/`,
+`tools/raw/`) wajib berisi `.gitkeep` yang di-commit. Pesan galat `export-frames` sudah
+menyebut berkas yang hilang, jadi cukup ditambah `.gitkeep`.
+
 ## 2. Kontrak nama harus dipaku di plan, bukan di spec saja
 
 **Gejala.** Spec menulis `jarak_hotspot_px`, plan menulis `jarak`; tes memakai `/api/state`,
