@@ -590,6 +590,13 @@ async function init() {
     const [configResponse, mapResponse, stateResponse, whoamiResponse] = await Promise.all([
       fetch("/api/config", { cache: "no-store" }), fetch("/api/prototype", { cache: "no-store" }), fetch("/api/state", { cache: "no-store", headers: headerToken() }), fetch("/api/whoami", { cache: "no-store", headers: headerToken() }),
     ]);
+    // 401 hanya muncul di mode publik (tanpa token/kadaluarsa); jangan lempar agar peserta dapat petunjuk.
+    if (stateResponse.status === 401 || whoamiResponse.status === 401) {
+      $("#identitasError").textContent = "Tautan ini tidak lengkap atau sudah tidak berlaku. Minta tautan baru ke penguji.";
+      $("#identitasError").hidden = false;
+      $("#formIdentitas button[type='submit']").disabled = true;
+      return;
+    }
     if (!configResponse.ok || !mapResponse.ok || !stateResponse.ok) throw new Error("Konfigurasi, peta, atau status sesi tidak tersedia.");
     [config, map] = await Promise.all([configResponse.json(), mapResponse.json()]);
     remoteSessions = (await stateResponse.json()).sessions || [];

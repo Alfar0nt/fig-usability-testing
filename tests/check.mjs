@@ -290,6 +290,10 @@ assert.equal(parseArgs([]).publicMode, false);
 const badSumberConfig = path.join(dirPub, "config-ngrok.json");
 await writeFile(badSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "ngrok" } }), "utf8");
 assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r2.json"), prototypeDir: "tests/fixtures", configPath: badSumberConfig, dataDir: dirPub }), /sumber/i);
+// TUNNEL-2: sumber kosong juga ditolak (kontrak hanya mengizinkan "cloudflared")
+const kosongSumberConfig = path.join(dirPub, "config-kosong.json");
+await writeFile(kosongSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "" } }), "utf8");
+assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r3.json"), prototypeDir: "tests/fixtures", configPath: kosongSumberConfig, dataDir: dirPub }), /sumber/i);
 
 } finally {
   srv.close();

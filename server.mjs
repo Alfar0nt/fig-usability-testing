@@ -145,7 +145,7 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
   const configFile = path.resolve(ROOT, configPath);
   const prototypeRoot = path.resolve(ROOT, prototypeDir);
   const config = jsonFile(configFile, "config.json");
-  if (config.publik?.sumber && config.publik.sumber !== "cloudflared") throw new Error(`config.publik.sumber tidak dikenal: "${config.publik.sumber}". Hanya "cloudflared" yang didukung.`);
+  if (config.publik && config.publik.sumber !== undefined && config.publik.sumber !== "cloudflared") throw new Error(`config.publik.sumber tidak dikenal: "${config.publik.sumber}". Hanya "cloudflared" yang didukung.`);
   const publik = { base: null, tokenAdmin: "", tokenSesi: new Map() };
   if (publicMode) {
     publik.tokenAdmin = buatToken();
@@ -195,7 +195,8 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
       const pathname = url.pathname;
       if (publicMode) {
         const token = parseToken(req, url);
-        if (token && url.searchParams.has("t")) res.setHeader("set-cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`);
+        const tokenSah = Boolean(token) && (token === publik.tokenAdmin || publik.tokenSesi.has(token));
+        if (tokenSah && url.searchParams.has("t")) res.setHeader("set-cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`);
         const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary";
         if (ruteAdmin && token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });
       }
