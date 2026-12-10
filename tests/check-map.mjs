@@ -5,10 +5,38 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateRawSync } from "node:zlib";
 import { buildMap } from "../tools/build-map.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (rel) => JSON.parse(readFileSync(join(ROOT, rel), "utf8"));
+
+function zipEntry(buf, wanted) {
+  let p = buf.length - 22;
+  while (p >= 0 && buf.readUInt32LE(p) !== 0x06054b50) p--;
+  assert.ok(p >= 0, "EOCD zip tidak ditemukan");
+  const total = buf.readUInt16LE(p + 10);
+  let q = buf.readUInt32LE(p + 16);
+  for (let i = 0; i < total; i++) {
+    assert.equal(buf.readUInt32LE(q), 0x02014b50, "central directory rusak");
+    const method = buf.readUInt16LE(q + 10);
+    const compSize = buf.readUInt32LE(q + 20);
+    const nameLen = buf.readUInt16LE(q + 28);
+    const extraLen = buf.readUInt16LE(q + 30);
+    const commentLen = buf.readUInt16LE(q + 32);
+    const localOff = buf.readUInt32LE(q + 42);
+    const name = buf.toString("utf8", q + 46, q + 46 + nameLen);
+    if (name === wanted) {
+      const localNameLen = buf.readUInt16LE(localOff + 26);
+      const localExtraLen = buf.readUInt16LE(localOff + 28);
+      const start = localOff + 30 + localNameLen + localExtraLen;
+      const data = buf.subarray(start, start + compSize);
+      return method === 0 ? data : inflateRawSync(data);
+    }
+    q += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error(`entry zip tidak ada: ${wanted}`);
+}
 
 const figcraftRaw = readJson("tools/fixture/raw-figcraft.json");
 const figmaRaw = readJson("tools/fixture/raw-figma.json");
@@ -130,6 +158,27 @@ try {
   assert.equal(r.status, 1, "PNG berlebih harus exit 1");
 } finally {
   rmSync(tmp, { recursive: true, force: true });
+}
+
+// B4: docx anonim berisi bagian wajib (dibaca sebagai zip).
+const docx = readFileSync(join(ROOT, "templates/Pedoman-Evaluasi-Usability.docx"));
+assert.ok(docx.length > 1000, "docx terlalu kecil");
+const docText = zipEntry(docx, "word/document.xml").toString("utf8").replace(/&amp;/g, "&");
+const bagian = [
+  "IDENTITAS KELOMPOK",
+  "PENYUSUNAN SKENARIO PENGUJIAN",
+  "PELAKSANAAN USABILITY TESTING",
+  "PENGUKURAN EFFECTIVENESS",
+  "PENGUKURAN EFFICIENCY",
+  "PENGUKURAN SATISFACTION",
+  "ANALISIS & REKOMENDASI",
+];
+for (const nama of bagian) assert.match(docText, new RegExp(nama.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), `bagian hilang: ${nama}`);
+for (const nama of ["Dhiaurrahman Rabbani Harianto", "Helder Abel Freitas", "Ifaliantsoa Shearia Yiska Fankasitrahana", "Migon Murib"]) {
+  assert.ok(!docText.includes(nama), `nama mahasiswa masih ada: ${nama}`);
+}
+for (const npm of ["25082010042", "25082010277", "25082010278", "25082010288"]) {
+  assert.ok(!docText.includes(npm), `NPM masih ada: ${npm}`);
 }
 
 console.log("OK check-map");
