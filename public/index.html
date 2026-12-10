@@ -22,6 +22,13 @@
     <div class="topbar-line2">
       <p id="skenario" class="skenario">Menyiapkan tugas…</p>
       <p id="staticHint" class="static-hint"></p>
+      <div class="task-actions">
+        <button id="btnMulai" type="button" class="primary">Mulai Tugas</button>
+        <button id="btnBerhasil" type="button">Tugas Berhasil</button>
+        <button id="btnGagal" type="button">Gagal</button>
+        <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
+        <ul id="taskstatus" class="taskstatus" aria-label="Status tugas"></ul>
+      </div>
     </div>
   </header>
   <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>
@@ -61,13 +68,6 @@
         </div>
       </div>
       <p id="hintFrame" class="hint-frame" hidden></p>
-      <div class="task-actions">
-        <button id="btnMulai" type="button" class="primary">Mulai Tugas</button>
-        <button id="btnBerhasil" type="button">Tugas Berhasil</button>
-        <button id="btnGagal" type="button">Gagal</button>
-        <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
-        <ul id="taskstatus" class="taskstatus" aria-label="Status tugas"></ul>
-      </div>
     </section>
 
     <section data-step="3" class="panel" hidden>
