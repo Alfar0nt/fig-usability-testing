@@ -238,10 +238,6 @@ export function buildMap(raw, config = {}) {
       batasan: t.batasan ?? "",
     };
   });
-  for (const t of tasks) {
-    if (t.start === t.goal) throw new Error(`Tugas ${t.id}: start dan goal menunjuk frame yang sama (${t.start}).`);
-  }
-
   const sumber = config.sumber.jenis;
   return {
     generated: new Date().toISOString(),
