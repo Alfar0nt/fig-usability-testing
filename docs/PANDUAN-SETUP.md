@@ -79,6 +79,91 @@ node server.mjs --demo
 Memakai `demo/` (3 frame placeholder, 5 tugas) untuk mencoba antarmuka tanpa prototipe nyata.
 Jangan memakai hasil demo sebagai data laporan.
 
+## Akses publik (opsional)
+
+Hanya perlu bila peserta tidak bisa berada di Wi-Fi yang sama. Server dan data tetap di laptop
+penguji.
+
+### Pasang cloudflared
+
+Windows (PowerShell):
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+WSL/Debian — dua pilihan:
+
+- Pakai biner Windows yang sudah dipasang winget. Tidak perlu langkah tambahan: `tools/tunnel.mjs`
+  sudah mencoba `/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe` sendiri.
+- Atau pasang biner Linux: unduh satu berkas dari
+  `https://github.com/cloudflare/cloudflared/releases/latest`, `chmod +x`, taruh di `~/.local/bin`.
+
+Tidak mau memasang apa pun? `node server.mjs --public` tetap jalan dan mencetak perintah
+`ssh -R` ke `localhost.run`, yang hanya butuh OpenSSH (sudah ada di Windows 10+ dan Debian).
+
+### Jalankan
+
+```sh
+node server.mjs --public
+```
+
+Terminal mencetak:
+
+- satu tautan per slot peserta: `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula`
+- satu tautan penguji: `https://<acak>.trycloudflare.com/admin?t=<token-penguji>`
+
+Kirim satu tautan ke satu orang. Tautan penguji jangan disebar: token peserta tidak bisa membuka
+`/admin`, tetapi token penguji bisa.
+
+### Domain sendiri (URL tetap)
+
+Quick tunnel menghasilkan URL acak yang berubah tiap kali server dijalankan. Untuk URL tetap,
+mis. `https://usab.domainmu.com` — prasyaratnya domain memakai nameserver Cloudflare (gratis):
+
+```sh
+cloudflared tunnel login
+cloudflared tunnel create usab
+cloudflared tunnel route dns usab usab.domainmu.com
+cloudflared tunnel run --url http://localhost:8080 usab
+```
+
+Lalu jalankan `node server.mjs` seperti biasa di terminal lain.
+
+> Jangan menaruh token atau kredensial tunnel di `config.json` atau berkas yang di-commit.
+> Simpan di `~/.cloudflared/`.
+
+### Yang harus dijaga
+
+| Hal | Kenapa |
+|---|---|
+| Laptop tidak sleep — Windows: `powercfg /change standby-timeout-ac 0` | Sleep memutus tunnel |
+| Koneksi internet tetap hidup | Tidak ada jalur lain ke server |
+| Jangan restart server di tengah sesi | URL quick tunnel berubah; tautan yang sudah dikirim mati |
+
+### Menguji jalur publik tanpa prototipe nyata
+
+Template ini belum punya frame sendiri (`public/frames/` masih kosong), dan `--public --demo`
+memang **ditolak** — justru supaya data demo tidak pernah dipublikasikan sebagai hasil uji. Untuk
+mencoba jalur publik apa adanya, isi demo dipakai lewat dua argumen terpisah:
+
+```sh
+node server.mjs --public --prototype-dir demo --config demo/config.json
+```
+
+Tiga variasi yang berguna saat menguji sendiri, tanpa internet:
+
+| Maksud | Perintah |
+|---|---|
+| Jalur publik penuh (butuh cloudflared) | `node server.mjs --public --prototype-dir demo --config demo/config.json` |
+| Uji mode publik **tanpa** tunnel — URL dibuat sendiri | `PUBLIC_BASE=http://localhost:8110 node server.mjs --public --port 8110 --prototype-dir demo --config demo/config.json` |
+| Uji tampilan "cloudflared tidak ada" | `CLOUDFLARED=/tmp/tidak-ada node server.mjs --public --port 8110 --prototype-dir demo --config demo/config.json` |
+
+Yang perlu kamu periksa: satu tautan tercetak per slot `P1`–`P5`; setelah tautan peserta dibuka,
+kolom kode terisi dan terkunci; `/admin` **hanya** bisa dibuka lewat tautan penguji; dan
+`/admin.csv` tetap bisa diunduh dari halaman itu (itu uji jalur cookie). Hasilnya masuk ke `data/`
+seperti biasa — hapus sebelum sesi nyata.
+
 ## Kalau gagal
 
 | Gejala | Sebab | Tindakan |

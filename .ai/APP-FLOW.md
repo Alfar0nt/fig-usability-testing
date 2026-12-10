@@ -14,14 +14,31 @@ prompt dari README
       ├─ Q6 indikator + batasan tiap tugas
       ├─ Q7 peran/persona + aturanPeran
       ├─ Q8 kuesioner: 7 baku | ubah/tambah/hapus
-      └─ Q9 port + nama berkas hasil
+      ├─ Q9 port + nama berkas hasil
+      ├─ Q10 mode sesi default (pemula|expert)
+      ├─ Q11 posisi panel instruksi + ciutkan otomatis
+      ├─ Q12 kolom input di prototipe
+      └─ Q13 akses publik? (cloudflared) ──> config.publik
       ↓ tulis config.json
   ekspor frame PNG ─> demo/public/frames/
   node tools/build-map.mjs        ← gagal keras bila frame/hotspot 0
   node tools/export-frames.mjs    ← gagal bila PNG ≠ frame
-  node server.mjs [--demo]
+  node server.mjs [--demo] [--public]
       ↓
   http://<ip-lan>:<port>/   (peserta)   http://<ip-lan>:<port>/admin   (penguji)
+```
+
+## Cabang akses publik (Q13 = ya)
+
+```
+node server.mjs --public
+  ├─ ada cloudflared  → spawn → URL https://<acak>.trycloudflare.com
+  └─ tidak ada        → cetak dua perintah manual (cloudflared / ssh -R localhost.run)
+      ↓
+  tautan per slot: https://<host>/?t=<tokenP1>&mode=pemula   ... P5
+  tautan penguji:  https://<host>/admin?t=<tokenAdmin>
+      ↓ peserta lepas: kode partisipan terkunci dari tokennya
+      ↓ tiga notice: laptop jangan sleep · koneksi hidup · jangan restart server
 ```
 
 ## Alur sesi uji (dijalankan partisipan, diulang 1× per orang)

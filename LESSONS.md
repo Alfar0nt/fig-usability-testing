@@ -61,3 +61,69 @@ kosong. Tidak ada metrik angka yang menangkapnya — hanya terlihat di screensho
 **Pencegah.** Selalu beri warna teks eksplisit untuk tombol di dalam area berlatar gelap
 (`.topbar button:not(.primary) { color: #14233b }`). Dan wajib **melihat** screenshot, bukan
 hanya membaca angka hasil `measure`.
+
+## 6. `winget` di Windows + `PATH` WSL yang basi = "sudah terpasang tapi `command not found`"
+
+Gejala (2026-12-11): `winget install --id Cloudflare.cloudflared` melaporkan
+`Successfully installed`, lalu di WSL `cloudflared` → `command not found`, dan
+`find .../WinGet -iname "cloudflared*"` kosong.
+
+Penyebab dua lapis:
+
+1. `winget` memasang paket itu ke **`C:\Program Files (x86)\cloudflared\cloudflared.exe`**, bukan
+   ke `WinGet\Links`. Jadi mencari di `WinGet` menyesatkan.
+2. Shell WSL sudah berjalan sebelum instalasi; `PATH` yang diwarisi dari Windows tidak diperbarui
+   sampai shell baru.
+
+Aturan pencegahan:
+
+- Untuk biner Windows yang dipanggil dari WSL, jangan hanya mengandalkan `PATH`. Uji path absolut
+  `/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe` lebih dulu sebelum menyimpulkan "tidak
+  terpasang".
+- Kode yang butuh biner eksternal lintas-WSL/Windows wajib punya **daftar kandidat** (env →
+  `PATH` → `PATH .exe` → path Program Files → WinGet Links), bukan satu nama.
+- Satu-satunya tempat path `/mnt/*` boleh muncul di repo adalah daftar kandidat itu; jangan
+  menyamarkannya dengan penggabungan string agar grep tetap jujur.
+- `LS_COLORS`/`PATH` yang di-cache di sesi panjang: setelah memasang paket Windows, buka shell
+  baru atau panggil path absolut.
+
+## 7. Respons HTTP yang mendarat **setelah** navigasi berikutnya = temuan palsu
+
+Gejala (2026-12-11): smoke test tunnel melaporkan "jalur peserta punya 2 respons 401 + error
+console". Dua kali berturut-turut. Padahal jalur peserta bersih — sesi selesai, `POST` 200.
+
+Penyebab: listener `page.on("response")`/`page.on("console")` terikat ke **halaman**, bukan ke
+dokumen. Kunjungan terakhir dalam skrip (`?t=salah`, atau kunjungan tanpa token) mengirim request
+yang datang terlambat; karena penghitung tidak direset tepat setelah langkah yang diukur, respons
+itu tercatat sebagai milik jalur peserta.
+
+Aturan pencegahan:
+
+- Ambil salinan penghitung **tepat setelah** langkah yang mau diukur (`const evidence = {...}`),
+  lalu reset di baris berikutnya — jangan menunggu sampai akhir skrip.
+- Beri jeda (`waitForTimeout`) sebelum berpindah dokumen, atau kosongkan storage/kolektor
+  eksplisit saat pindah.
+- Kalau satu angka terlihat mustahil (jalur sukses tapi ada 401), curigai atribusi dulu sebelum
+  menuduh kode aplikasi. Buktikan dengan memisahkan blok pengukuran.
+- Jangan membersihkan `localStorage` lewat kunjungan tanpa token di mode publik: kunjungan itu
+  sendiri menghasilkan 401 dan mengotori pengukuran. Pakai `ctx.clearCookies()` +
+  `ctx.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); })`.
+
+## 8. Satu worker untuk satu task-set: hemat, tapi review per-task hilang
+
+Keputusan (2026-12-11, Fase 3): pemilik memilih **1 worker**, jadi satu implementer mengerjakan
+T1–T5 berurutan alih-alih satu subagent per task seperti default skill. Konsekuensi yang harus
+diakui:
+
+- Satu review untuk 6 commit, bukan enam review kecil. Temuan lintas-bagian (auth × cookie ×
+  spawn tunnel) tetap ketemu karena reviewer membaca diff utuh — tapi cacat yang hanya terlihat
+  dari *menjalankan* kode (mode publik tanpa token = layar rusak) tidak akan pernah muncul di
+  review mana pun. Itu hanya ketemu karena Planner menjalankan smoke test sungguhan.
+- Karena itu: **verifikasi jalur utama secara nyata, bukan hanya lewat suite.** Untuk Fase 3,
+  satu-satunya bukti yang menemukan cacat Important adalah membuka URL tunnel sungguhan dengan
+  peramban sungguhan.
+- Tanpa worktree saat worker cuma satu. Pembersihan worktree di `/mnt/d` (proses masih memegang
+  `cwd`) pernah memakan beberapa putaran; untuk pekerjaan berurutan, satu branch di checkout yang
+  sama lebih murah. Worktree tetap wajib kalau ada dua worker atau lebih.
+- Instruksi pemilik ("1 worker") mengikat di atas default skill. Catat sebagai ruling di ledger,
+  beserta biayanya bila salah.

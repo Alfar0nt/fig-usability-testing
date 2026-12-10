@@ -695,7 +695,8 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 ## Global Constraints (Fase 3)
 
 - Nol dependency npm. Hanya `node:*` stdlib.
-- Node ≥ 20; wajib jalan **di WSL maupun langsung di Windows**. Tidak ada perintah `bash`-only; tidak ada path `/mnt/*` di berkas yang dikirim pengguna.
+- Node ≥ 20; wajib jalan **di WSL maupun langsung di Windows**. Tidak ada perintah `bash`-only.
+- Pengecualian yang disengaja: `tools/tunnel.mjs` **boleh** memuat path Windows absolut literal (`/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe`, dst.) di daftar kandidat biner. Selain berkas itu dan selain kandidat tersebut, tidak ada path `/mnt/*` di berkas yang dikirim. Jangan menyamarkan path dengan penggabungan string.
 - Semua teks antarmuka berbahasa Indonesia.
 - Token **tidak pernah** ditulis ke disk: hanya di memori proses. `config.json` tidak boleh memuat token.
 - Skrip PowerShell wajib ASCII murni (tanpa em dash) — `LESSONS.md` §14.

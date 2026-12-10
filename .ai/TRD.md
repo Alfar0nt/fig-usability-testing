@@ -12,6 +12,7 @@ Klien: HTML + CSS + ESM vanilla. Verifikasi: Brave headless via CDP.
 | `public/app.js` | mesin status wizard, pencatatan klik, lock/hotspot |
 | `server.mjs` | HTTP statis + API + `/admin` + `/admin.csv` |
 | `tools/export-frames.mjs` | verifikasi kelengkapan PNG |
+| `tools/tunnel.mjs` | spawn cloudflared, ambil URL publik, `perintahManual(port)`, `stop()` |
 
 ## Kontrak
 Kanonik ada di spec §10: `config.json` (§10.1), `prototype-map.json` (§10.2), API (§10.3).
@@ -32,9 +33,11 @@ Kanonik ada di spec §10: `config.json` (§10.1), `prototype-map.json` (§10.2),
 
 ## Portabilitas
 Wajib jalan di WSL dan Windows langsung. Tidak ada `bash`-only, tidak ada `/mnt/*` di berkas
-yang dikirim. Skrip PowerShell ASCII murni. Server *listen* `0.0.0.0` agar peserta di LAN bisa
-membuka. Direktori prototipe dari `config.server.direktoriPrototipe`, bisa ditimpa `PROTOTYPE_DIR`
-(`--demo` = `demo/`).
+yang dikirim — kecuali daftar kandidat biner cloudflared di `tools/tunnel.mjs`, yang memang harus
+literal karena `winget` menaruh binernya di `C:\Program Files (x86)\cloudflared\` dan `PATH` WSL
+tidak selalu memuatnya. Skrip PowerShell ASCII murni. Server *listen* `0.0.0.0` agar peserta di
+LAN bisa membuka. Direktori prototipe dari `config.server.direktoriPrototipe`, bisa ditimpa
+`PROTOTYPE_DIR` (`--demo` = `demo/`).
 
 ## Ekspor
 CSV + `data/laporan.md` + `data/summary.json` selalu. Docx terisi = langkah agen lewat MCP
@@ -42,5 +45,14 @@ WordCraft (Node di WSL tidak bisa memanggil MCP). Semua keluaran memuat `DRAFT` 
 `area-tak-berfungsi`.
 
 ## Keamanan & privasi
-Data partisipan tidak masuk repo (`data/` di-`.gitignore`). Tidak ada otentikasi: server hanya
-untuk LAN kelas, jangan dibuka ke internet.
+Data partisipan tidak masuk repo (`data/` di-`.gitignore`). Server hanya untuk LAN kelas secara
+default. Akses internet opsional lewat `--public` (spec tambahan
+`docs/specs/2026-12-11-akses-publik-design.md`), dan bila menyala:
+
+- Otentikasi **dua token**: satu token penguji (`/admin`, `/admin.csv`, `/api/summary`), satu
+  token per slot peserta (`P1`..`P5`) untuk `GET`/`POST /api/state`.
+- Token dibuat per proses (`node:crypto`), **hanya di memori**, tidak pernah ditulis ke disk dan
+  tidak pernah masuk `config.json`.
+- Pembacaan token: query `t` → header `x-token` → cookie `fut_t` (HttpOnly, SameSite=Lax).
+- Kode partisipan dikunci dari token; `POST /api/state` menolak slot yang bukan miliknya (403).
+- Tanpa `--public`, seluruh perilaku v1 tetap: tanpa otentikasi, hanya untuk LAN.

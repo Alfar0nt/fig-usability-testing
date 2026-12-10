@@ -2,7 +2,14 @@
 
 Dokumen desain kanonik:
 
-**`docs/specs/2026-12-10-fig-usability-testing-design.md`**
+**`docs/specs/2026-12-10-fig-usability-testing-design.md`** (induk)
+
+Dokumen tambahan (aditif; apa pun yang tidak disebut di sana mengikuti induk):
+
+- **`docs/specs/2026-12-11-fitur-maze-design.md`** — Fase 2: input asli di atas hotspot, panel
+  instruksi, mode sesi, pertanyaan lanjutan, layar penuh.
+- **`docs/specs/2026-12-11-akses-publik-design.md`** — Fase 3: `--public`, otentikasi dua token,
+  tunnel cloudflared, `config.publik`.
 
 Ringkas (detail ada di dokumen itu):
 

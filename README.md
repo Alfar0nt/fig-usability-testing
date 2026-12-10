@@ -41,6 +41,7 @@
     <li><a href="#tangkapan-layar">Tangkapan layar</a></li>
     <li><a href="#dibangun-dengan">Dibangun dengan</a></li>
     <li><a href="#cara-pakai">Cara pakai</a></li>
+    <li><a href="#akses-publik-opsional">Akses publik (opsional)</a></li>
     <li><a href="#yang-diukur">Yang diukur</a></li>
     <li><a href="#batasan">Batasan</a></li>
     <li><a href="#lisensi">Lisensi</a></li>
@@ -104,14 +105,16 @@ mana pun.
 ```text
 Kloning https://github.com/Alfar0nt/fig-usability-testing.git ke folder baru,
 buka folder itu, lalu baca AGENTS.md. Ikuti alur setup di AGENTS.md untuk
-proyek saya: tanyakan satu per satu, jangan berasumsi. Setelah config.json,
+proyek saya: tanyakan satu per satu, jangan berasumsi — termasuk apakah peserta
+akan mengerjakan dari internet atau cukup satu jaringan lokal. Setelah config.json,
 public/frames/*.png, dan public/prototype-map.json siap, jalankan satu sesi
 uji-coba P0 lalu tunjukkan hasilnya di /admin.
 ```
 
 **Langkah 3.** Jawab pertanyaannya: aplikasi apa, tautan/nama halaman Figma atau FigCraft, MCP
-sudah terpasang atau belum, berapa partisipan, sudah punya daftar tugas atau belum. Semua
-jawaban menjadi `config.json`; agen mengekspor `public/frames/*.png` dan membangun
+sudah terpasang atau belum, berapa partisipan, sudah punya daftar tugas atau belum, dan apakah
+peserta perlu akses dari internet atau cukup satu jaringan lokal. Semua jawaban menjadi
+`config.json`; agen mengekspor `public/frames/*.png` dan membangun
 `public/prototype-map.json`.
 
 **Langkah 4.** Setelah agen selesai dan sesi `P0` bersih, jalankan servernya:
@@ -192,6 +195,50 @@ Alur sesi:
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
+## Akses publik (opsional)
+
+Kalau peserta tidak bisa berada di Wi-Fi yang sama, penguji bisa membuka harness ke internet
+lewat tunnel Cloudflare. Server, data, dan hasil tetap tinggal di laptop penguji; internet hanya
+jalur masuknya. Tidak ada VPS dan tidak ada npm.
+
+```sh
+node server.mjs --public
+```
+
+Kalau `cloudflared` belum ada, server tetap jalan dan mencetak dua perintah manual yang bisa
+disalin (jalur Cloudflare dan jalur `ssh -R` tanpa instalasi). Pemasangan yang disarankan:
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
+
+| Tautan | Untuk siapa |
+|---|---|
+| `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (`P1`–`P5`) |
+| `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
+
+Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
+sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
+`/admin.csv`, atau `/api/summary` — di sanalah letak `results.json` semua orang.
+
+Tiga hal yang harus dijaga selama sesi publik:
+
+1. **Laptop jangan sampai sleep** — Windows: `powercfg /change standby-timeout-ac 0`.
+2. **Koneksi harus tetap hidup** — tunnel mati berarti semua peserta melihat halaman gagal.
+3. **Jangan me-restart server di tengah sesi** — URL quick tunnel berubah tiap kali dijalankan
+   ulang, dan setiap tautan yang sudah kamu kirim langsung mati.
+
+Ingin URL yang tetap (tidak berubah saat restart) dan memakai domain sendiri? Lihat
+[`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md). Peserta yang sepenuhnya tanpa pendamping juga
+mengubah cara menjalankan sesi: lihat varian "peserta terlepas" di
+[`docs/PANDUAN-SESI.md`](docs/PANDUAN-SESI.md). Cara mencoba jalur publik tanpa prototipe nyata
+(tiga perintah, termasuk dua varian yang tidak butuh internet) ada di bagian
+[Menguji jalur publik](docs/PANDUAN-SETUP.md#menguji-jalur-publik-tanpa-prototipe-nyata).
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
 ## Yang diukur
 
 | Metrik | Cara dihitung |
@@ -227,7 +274,9 @@ Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
   berasal dari elemen prototipe yang belum diberi interaksi. Angka ini wajib ditinjau manusia.
 - Hasil otomatis selalu berlabel `DRAFT`. Bagian naratif butuh alasan kualitatif dari catatan
   penguji; harness hanya memberi angka.
-- Repo ini tidak meng-host apa pun. Server berjalan di laptop penguji dan hanya hidup selama sesi.
+- Repo ini tidak meng-host apa pun. Server berjalan di laptop penguji dan hanya hidup selama
+  sesi — termasuk di mode `--public`, di mana laptop harus tetap menyala, tidak sleep, dan tetap
+  terhubung internet sampai sesi terakhir selesai.
 - `data/` di-`.gitignore` — data partisipan tidak boleh masuk repo.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>

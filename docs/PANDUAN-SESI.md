@@ -91,3 +91,25 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 | Angka waktu 0,0/0,1 s | hanya terjadi kalau tugas diselesaikan skrip uji, bukan manusia |
 | Data tidak muncul di `/admin` | submit gagal? lihat pesan merah di Langkah 3, cek terminal server |
 | Gambar frame kosong | `node tools/export-frames.mjs --map public/prototype-map.json` |
+## 7. Varian: peserta terlepas (akses publik)
+
+Dipakai bila peserta mengerjakan sendiri dari internet tanpa kamu dampingi.
+
+1. **Satu tautan per orang.** `node server.mjs --public` mencetak `P1`..`P5`, masing-masing
+   dengan tokennya sendiri. Kirim satu tautan ke satu orang, lewat kanal pribadi. Jangan menaruh
+   kelima tautan di satu grup: token itu setara identitas peserta.
+2. **Kode terkunci.** Peserta tidak mengetik kode; kolomnya terisi dari tautannya. Karakteristik
+   dan pengalaman tetap mereka isi sendiri.
+3. **Pakai `?mode=pemula`.** Timer, chip progres, dan tombol sorot disembunyikan; pengukuran
+   tetap penuh.
+4. **Think-aloud tidak jalan tanpa penguji.** Gantinya: minta peserta menulis alasan di kolom
+   komentar dan di pertanyaan lanjutan, atau tetap dampingi lewat video call.
+5. **Jangan tutup laptop, jangan restart server.** Kalau server dijalankan ulang, URL *dan* token
+   dibuat baru — semua tautan yang sudah dikirim tidak berlaku lagi. Kalau itu terjadi, kirim
+   ulang tautan yang baru.
+6. **Satu tautan, satu orang.** Kalau dua orang memakai tautan yang sama, keduanya tercatat
+   sebagai slot itu dan yang kedua masuk sebagai `percobaan 2`. Rekap jadi kabur.
+
+Waktu tempuh antar peserta tidak bisa dibandingkan seolah kondisinya sama: mereka mengerjakan
+kapan saja, di perangkat masing-masing. Catat di laporan bahwa sesi berlangsung tanpa pengawasan,
+dan pisahkan dari sesi terpandu bila kamu mencampur keduanya.

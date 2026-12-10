@@ -124,11 +124,48 @@ Rencana: `.ai/IMPLEMENTATION-PLAN.md` §"Fase 3". Lingkup kode saja: `server.mjs
 
 | Task | Status | Bukti |
 |---|---|---|
-| T1 gerbang token admin | belum | — |
-| T2 token peserta per slot + `/api/whoami` | belum | — |
-| T3 klien token + kode terkunci | belum | — |
-| T4 `tools/tunnel.mjs` + `--public` + notice + `config.publik` | belum | — |
-| T5 `/admin` mode publik | belum | — |
-| T6 lapor | belum | — |
+| T1 gerbang token admin | selesai | `e8d1560` |
+| T2 token peserta per slot + `/api/whoami` | selesai | `e9ef5aa` |
+| T3 klien token + kode terkunci | selesai | `88901d9` |
+| T4 `tools/tunnel.mjs` + `--public` + notice + `config.publik` | selesai | `6466b34` |
+| T5 `/admin` mode publik | selesai | `c445db4` |
+| Perbaikan 1 (pesan tautan tidak berlaku, cookie hanya token sah, `sumber: ""`) | selesai | `b7b5b74` |
+| T6 lapor | selesai | `.superpowers/sdd/IMPLEMENTATION-PLAN/fase3-report.md` |
 
-Blocker: tidak ada. Menunggu dispatch.
+Review: spec ✅ · kualitas approved · 4 Minor; re-review putaran perbaikan: 3/3 ADDRESSED, nol
+kerusakan baru. Review akhir seluruh branch: **siap merge**, nol Critical, nol klaim DoD palsu.
+Satu Important ternyata kontradiksi di `docs/specs/2026-12-11-akses-publik-design.md` §7.2
+(spesifikasi saya menulis token penguji boleh memanggil `/api/whoami` dan `GET /api/state`);
+dokumen itu yang diamandemen, kode tidak disentuh — token penguji memang tidak punya slot.
+Empat Minor diparkir dengan pemicu upgrade di spec §10 (token di HTML `/admin` tanpa `no-store`,
+SIGINT baru aktif setelah tunnel siap, cookie dibagi antar tab, 405 vs 401, token admin di `/`).
+Blocker: tidak ada.
+
+**Status: menunggu pemeriksaan pemilik.** Tidak di-merge, tidak di-push.
+
+## Planner — Fase 3 (akses publik)
+
+- **Branch**: `feat/akses-publik`, 6 commit kode (`e8d1560`..`b7b5b74`) dari `e925d8e`. Belum
+  di-merge, belum di-push — menunggu pemeriksaan pemilik.
+- **Tanpa worktree**: satu worker berarti tidak ada pekerjaan paralel (ruling dicatat di ledger).
+- **Dokumen**: `docs/specs/2026-12-11-akses-publik-design.md` (baru), `.ai/TRD.md` (larangan
+  "jangan dibuka ke internet" diganti model dua token), `.ai/PRD.md`, `.ai/APP-FLOW.md` (Q1–Q9 →
+  Q1–Q13), `.ai/DESIGN.md` (ketiga spec terdaftar), `AGENTS.md` §8 + Q13, `README.md`,
+  `docs/PANDUAN-SETUP.md`, `docs/PANDUAN-SESI.md` §7, `LESSONS.md` §6–§8.
+
+### Bukti DoD Fase 3
+
+| Butir DoD | Bukti |
+|---|---|
+| 1. Non-publik tidak berubah | Browser mode demo: kode `readOnly:false`, petunjuk "percobaan 1", submit aktif, T1–T5 `Berhasil`, `/admin` + `/admin.csv` 200. Suite lama lulus tanpa ekspektasi dilonggarkan |
+| 2. Rute penguji terkunci | Tanpa token `/admin`, `/admin.csv`, `/api/summary` → 401; token admin → 200; token peserta → 401 |
+| 3. `POST /api/state` per slot | Tanpa token 401 · token P2 + kode P1 → 403 · token P1 + kode P1 → 200 |
+| 4. `/api/whoami` | Non-publik `{publik:false}` · publik + token `{publik:true,kode:"P1"}` · publik tanpa token 401 |
+| 5. Smoke test internet | `https://boxes-rss-waterproof-immediate.trycloudflare.com`: kode terkunci `P1`, `?t=` hilang, T1–T5 `Berhasil` (jalur `1>2`, `1>2>3`, `2>1`, `2>3`, `3>1`), 5 follow-up, `percobaan 1`, `/admin` memuat P1 + DRAFT, `/admin.csv` 200 lewat klik tautan relatif, **0 error console, 0 respons ≥ 400** |
+| 6. Tanpa cloudflared | `CLOUDFLARED=/tmp/tidak-ada node server.mjs --public` → dua perintah manual tercetak (cloudflared + `ssh -R`), server tetap jalan lokal |
+| 7. `--public --demo` | `Mode demo tidak boleh dipublikasikan.` + exit 1 |
+| 8. Tiga notice | Tercetak saat `--public`: laptop jangan sleep · koneksi hidup · jangan restart server |
+| 9. Kebersihan | Tidak ada `package.json`; 0 path `/mnt/` di berkas kiriman selain 2 kandidat literal di `tools/tunnel.mjs`; `scripts/tunnel.ps1` ASCII murni (0 byte >127); 0 token di ketiga `config.json` |
+| 10. WSL + Windows | Suite lulus di WSL (`node v24.20.0`) dan Windows-native (`node.exe v26.13.0`) |
+| Tambahan: token salah tidak menimpa cookie | `?t=salah` → nilai cookie `fut_t` identik sebelum/sesudah |
+| Tambahan: peserta tanpa token | Pesan "Tautan ini tidak lengkap atau sudah tidak berlaku. Minta tautan baru ke penguji." tampil, submit nonaktif, tanpa throw |

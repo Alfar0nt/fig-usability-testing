@@ -24,10 +24,13 @@ sebagai CSV, markdown, dan (bila MCP WordCraft ada) docx terisi.
 4. Angka tidak menyesatkan: klik ke elemen prototipe yang belum di-wire dipisahkan dari
    kesalahan pengguna.
 5. Bisa dipakai ulang untuk proyek apa pun (bukan terikat satu file prototipe).
+6. Partisipan bisa mengerjakan tugas dari internet lewat `--public`, tanpa VPS, dengan data tetap
+   di laptop penguji.
 
 ## Non-Goals
 - Bukan otomatisasi penuh tanpa agen.
-- Bukan platform cloud/multi-user.
+- Bukan platform cloud/multi-user. Akses internet opsional adalah tunnel dari laptop penguji
+  sendiri, bukan hosting.
 - Tidak mengubah file prototipe pengguna.
 - Tidak menggantikan penilaian manusia (narasi selalu DRAFT).
 
@@ -36,6 +39,7 @@ sebagai CSV, markdown, dan (bila MCP WordCraft ada) docx terisi.
 - Menambah dependency npm.
 - Menulis ke dokumen kampus asli.
 - Menyimpan data partisipan atau gambar proyek orang lain di repo.
+- Membiarkan data partisipan terbaca dari tautan peserta yang beredar (mode publik wajib ber-token).
 
 ## Metrik berhasil
 - Proyek tiruan bisa dijalankan dari prompt sampai sesi uji pertama tanpa bertanya ke penulis.

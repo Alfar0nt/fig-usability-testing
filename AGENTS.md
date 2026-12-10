@@ -26,6 +26,7 @@ Konsekuensi lingkungan yang wajib diingat:
 | Path di `config.json` | relatif | **relatif** (jangan `/mnt/c/...`) |
 | Buka firewall | `scripts/allow-port.ps1` dari PowerShell host | sama |
 | Alamat peserta | `http://<ip-lan>:<port>/` | `http://<ip-lan>:<port>/` (`ipconfig`) |
+| Akses publik (opsional) | biner cloudflared Windows bisa dipanggil dari WSL lewat path absolut (`/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe`) | `winget install --id Cloudflare.cloudflared` |
 
 ## 1. Wawancara
 
@@ -60,6 +61,11 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
     (`posisiInstruksi`, `ciutkanInstruksi`).
 12. **Kolom input di prototipe** — nama kolom mana yang bisa diisi peserta (cocokkan ke nama
     hotspot, atau tentukan koordinat manual)? Tulis ke `config.aturanInput`.
+13. **Akses publik?** — apakah peserta akan mengerjakan dari internet (laptop berbeda jaringan,
+    tanpa kamu dampingi), atau cukup satu Wi-Fi/LAN saja? Ini **tidak** menyalakan apa pun
+    sendiri; tulis jawabannya ke `config.publik` (`{ "ingin": <bool>, "sumber": "cloudflared" }`)
+    dan ikuti §8 di bawah. Bila peserta didampingi atau semua di ruangan yang sama, jawab
+    `ingin: false` — jalur publik menambah risiko yang tidak perlu.
 
 ## 2. Ekspor frame + bangun peta
 
@@ -115,6 +121,9 @@ ke peserta yang perlu tampilan bersih; angka utama tetap digabung lintas mode, p
 dilakukan di spreadsheet lewat kolom `Mode_sesi`. Tanpa `?mode=` dan tanpa `config.modeSesi`,
 mode yang dipakai adalah **`expert`**.
 
+Bila `config.publik.ingin` bernilai `true`, jalur publik dijelaskan di §8 — termasuk pemasangan
+cloudflared dan uji koneksi. Tanpa itu, cukup LAN.
+
 Bila hanya localhost yang bisa membuka, buka firewall:
 
 ```powershell
@@ -143,3 +152,32 @@ kebingungan partisipan. Angka itu harus ditinjau manusia sebelum masuk laporan.
 - Jangan menambah dependency npm.
 - Jangan mengubah berkas prototipe pengguna.
 - Jangan menulis data partisipan ke repo (`data/` sudah di-`.gitignore`).
+## 8. Akses publik (opsional, hanya bila Q13 = ya)
+
+Satu laptop jadi tuan rumah; internet hanya jalur masuknya. Tidak ada VPS.
+
+1. **Cek biner** — `cloudflared --version`. Di WSL, biner Windows bisa dipanggil lewat path
+   absolut: `/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe`. Kalau belum ada, tawarkan
+   `winget install --id Cloudflare.cloudflared` (Windows) dan **jangan** memasang tanpa izin.
+2. **Jalankan** — `node server.mjs --public`. Terminal mencetak satu tautan per slot peserta
+   (`?t=<token>&mode=pemula`) dan satu tautan penguji. Salin apa adanya.
+3. **Nilai kesiapan** — buka tautan peserta dari perangkat lain (bukan localhost). Kolom kode
+   harus terisi dan terkunci sesuai slot. Kalau gagal, lihat
+   `docs/PANDUAN-SETUP.md` bagian "Akses publik (opsional)".
+4. **Sesi uji-coba wajib lewat tautan publik**, bukan localhost — cookie, HTTPS, dan latensi
+   tunnel berperilaku berbeda dari LAN. Bila pengguna belum punya prototipe nyata dan hanya ingin
+   mencoba jalurnya, pakai `node server.mjs --public --prototype-dir demo --config demo/config.json`
+   (lihat resep lengkapnya, termasuk cara menguji tanpa internet, di
+   `docs/PANDUAN-SETUP.md` bagian "Akses publik (opsional)").
+5. **Domain sendiri (named tunnel)** — hanya bila diminta: `cloudflared tunnel login`,
+   `cloudflared tunnel create <nama>`, `cloudflared tunnel route dns <nama> <sub.domainmu>`,
+   lalu `cloudflared tunnel run --url http://localhost:8080 <nama>`.
+   **Jangan** menaruh token tunnel di `config.json` atau berkas yang di-commit.
+
+Batasan yang wajib disampaikan ke pengguna saat ia memilih publik:
+
+- Laptop harus tetap menyala dan tidak sleep (`powercfg /change standby-timeout-ac 0`).
+- Koneksi internet harus tetap hidup.
+- Jangan me-restart server di tengah sesi: URL quick tunnel berubah dan tautan yang sudah
+  dikirim mati.
+- Peserta tanpa pendamping memberi data yang lebih lemah; lihat `docs/PANDUAN-SESI.md` §7.
