@@ -7,6 +7,9 @@
   "partisipan": { "jumlah": 5, "prefixKode": "P" },
   "peran": ["customer"],
   "aturanPeran": { "01": "customer", "02": "customer", "03": "customer" },
+  "aturanInput": [
+    { "frame": "02 Form Booking", "label": "Kotak Cari", "jenis": "cari", "x": 400, "y": 620, "w": 320, "h": 44 }
+  ],
   "tugas": {
     "jumlah": 5,
     "sumber": "manual",

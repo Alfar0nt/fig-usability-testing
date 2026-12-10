@@ -140,6 +140,22 @@ export function resolveFrameId(nameOrId, frames) {
   throw new Error(`Nama frame "${name}" ganda (lebih dari satu): ${matches.map((f) => f.id).join(", ")}`);
 }
 
+// Salinan aturan pencocokan dari public/logic.js (`inputCocok`). Sengaja digandakan:
+// tools/* tidak boleh mengimpor public/* (LESSONS.md §1) supaya perkakas build tetap
+// jalan tanpa bundel browser. `tests/check-map.mjs` memakai kasus uji identik.
+function normalisasiNama(teks) {
+  return String(teks ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function cocokAturan(nama, entriCocok) {
+  const namaNorm = normalisasiNama(nama);
+  for (const aturan of entriCocok) {
+    const pola = normalisasiNama(aturan.cocok);
+    if (pola && namaNorm.includes(pola)) return aturan;
+  }
+  return null;
+}
+
 function roleOf(name, aturanPeran) {
   const m = /^(\d{2})/.exec(String(name).trim());
   return (m && aturanPeran?.[m[1]]) || "umum";
@@ -183,6 +199,10 @@ export function buildMap(raw, config = {}) {
 
   const targetLuarPeta = [];
   let duplikatDibuang = 0;
+  const aturanInput = Array.isArray(config.aturanInput) ? config.aturanInput : [];
+  const entriCocok = aturanInput.filter((aturan) => aturan && typeof aturan.cocok === "string");
+  const entriManual = aturanInput.filter((aturan) => aturan && typeof aturan.cocok !== "string");
+  const terpakai = new Set();
 
   for (const { source, frame } of allFrames) {
     if (frame.role === "error") continue;
@@ -210,7 +230,11 @@ export function buildMap(raw, config = {}) {
         }
       }
 
-      const hotspot = { name: it.node?.name ?? "", kind: it.kind, x, y, w, h, target };
+      const aturan = cocokAturan(it.node?.name, entriCocok);
+      if (aturan) terpakai.add(aturan);
+      const hotspot = aturan
+        ? { name: it.node?.name ?? "", kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: aturan.label || it.node?.name || "Input", jenis: aturan.jenis || "teks" } }
+        : { name: it.node?.name ?? "", kind: it.kind, x, y, w, h, target };
       const key = [hotspot.x, hotspot.y, hotspot.w, hotspot.h, hotspot.target, hotspot.kind].join("|");
       if (seen.has(key)) {
         duplikatDibuang++;
@@ -218,6 +242,40 @@ export function buildMap(raw, config = {}) {
       }
       seen.add(key);
       frame.hotspots.push(hotspot);
+    }
+  }
+
+  for (const aturan of entriCocok) {
+    if (!terpakai.has(aturan)) throw new Error(`aturanInput "cocok: ${aturan.cocok}" tidak cocok ke hotspot mana pun.`);
+  }
+
+  for (const aturan of entriManual) {
+    const frame = frames.find((item) => item.id === resolveFrameId(aturan.frame, frames));
+    const x = round2(Number(aturan.x));
+    const y = round2(Number(aturan.y));
+    const w = round2(Number(aturan.w));
+    const h = round2(Number(aturan.h));
+    const label = aturan.label || "Input";
+    if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) {
+      throw new Error(`aturanInput manual "${label}" butuh x, y, w, h berupa angka dan w/h > 0.`);
+    }
+    if (x < 0 || y < 0 || x + w > viewBox.width + 1e-9 || y + h > viewBox.height + 1e-9) {
+      throw new Error(`Hotspot input "${label}" frame "${frame.name}" di luar viewBox ${viewBox.width}x${viewBox.height}.`);
+    }
+    frame.hotspots.push({ name: label, kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: label, jenis: aturan.jenis || "teks" } });
+  }
+
+  for (const frame of frames) {
+    const inputs = frame.hotspots.filter((hotspot) => hotspot.kind === "input");
+    const navigasi = frame.hotspots.filter((hotspot) => hotspot.kind !== "input");
+    for (const input of inputs) for (const nav of navigasi) {
+      const lebar = Math.min(input.x + input.w, nav.x + nav.w) - Math.max(input.x, nav.x);
+      const tinggi = Math.min(input.y + input.h, nav.y + nav.h) - Math.max(input.y, nav.y);
+      const luasInput = input.w * input.h;
+      const rasio = luasInput > 0 ? Math.max(0, lebar) * Math.max(0, tinggi) / luasInput : 0;
+      if (rasio > 0.5) {
+        throw new Error(`Hotspot input "${input.name}" menutup ${Math.round(rasio * 100)}% hotspot navigasi "${nav.name}" pada frame "${frame.name}" (maks 50%).`);
+      }
     }
   }
 
