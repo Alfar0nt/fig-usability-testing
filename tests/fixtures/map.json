@@ -1,0 +1,14 @@
+{
+  "generated": "2026-12-10T00:00:00.000Z",
+  "source": "fixture",
+  "viewBox": { "width": 1440, "height": 900 },
+  "frames": [
+    { "id": 1, "name": "01 Awal", "image": "frame.png", "role": "umum", "hotspots": [{ "name": "Ke tujuan", "kind": "navigate", "x": 10, "y": 10, "w": 100, "h": 50, "target": 2 }] },
+    { "id": 2, "name": "02 Tujuan", "image": "frame.png", "role": "umum", "hotspots": [{ "name": "Kembali", "kind": "navigate", "x": 10, "y": 10, "w": 100, "h": 50, "target": 1 }] }
+  ],
+  "tasks": [
+    { "id": "T1", "role": "umum", "start": 1, "goal": 2, "skenario": "Buka tujuan.", "indikator": "Tujuan tampil.", "batasan": "Tanpa batas." },
+    { "id": "T2", "role": "umum", "start": 2, "goal": 1, "skenario": "Kembali ke awal.", "indikator": "Awal tampil.", "batasan": "Tanpa batas." }
+  ],
+  "meta": { "targetLuarPeta": [], "duplikatDibuang": 0, "sumber": "figcraft" }
+}
