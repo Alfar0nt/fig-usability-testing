@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
-import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell } from "../public/logic.js";
+import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
 import { createServer, parseArgs } from "../server.mjs";
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
@@ -38,6 +38,56 @@ assert.equal(csvCell("=1+1"), "'=1+1");
 assert.equal(blankSession("P1").kode, "P1");
 assert.equal(restoreSession("not json"), null);
 assert.equal(nextPercobaan([{ kode: "P1", percobaan: 2 }], "P1"), 3);
+
+// F2.1: input, jalur BFS, ringkas followUp, mode sesi.
+assert.equal(normalisasiNama("  Kata  Sandi "), "kata sandi");
+assert.deepEqual(inputCocok("Kata Sandi", [{ cocok: "kata sandi", jenis: "password", label: "Kata sandi" }]), { jenis: "password", label: "Kata sandi" });
+assert.deepEqual(inputCocok("Cari produk", [{ cocok: "cari", jenis: "cari" }]), { jenis: "cari", label: "Cari produk" });
+assert.equal(inputCocok("Tombol Masuk", [{ cocok: "cari", jenis: "cari" }]), null);
+assert.equal(inputCocok("Apa saja", [{ frame: "01", x: 1, y: 1, w: 2, h: 2, jenis: "teks" }]), null);
+assert.equal(inputDisimpan("password"), false);
+assert.equal(inputDisimpan("teks"), true);
+const MAP_JALUR = { frames: [
+  { id: "01", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "02" }] },
+  { id: "02", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "03" }, { x: 20, y: 0, w: 10, h: 10, target: "01" }] },
+  { id: "03", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "01" }] },
+] };
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "01", "03"), ["01", "02", "03"]);
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "03", "01"), ["03", "01"]);
+assert.deepEqual(jalurTerpendek(MAP_JALUR, "01", "01"), ["01"]);
+assert.equal(jalurTerpendek(MAP_JALUR, "01", "99"), null);
+const MAP_INPUT = { frames: [
+  { id: "01", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "99", tipe: "input", input: { nama: "Cari", jenis: "cari" } }, { x: 20, y: 0, w: 10, h: 10, target: "02" }] },
+  { id: "02", hotspots: [{ x: 0, y: 0, w: 10, h: 10, target: "99" }] },
+  { id: "99", hotspots: [] },
+] };
+assert.deepEqual(jalurTerpendek(MAP_INPUT, "01", "99"), ["01", "02", "99"]);
+assert.equal(jalurCocok(["01", "02", "03"], ["01", "02", "03"]), true);
+assert.equal(jalurCocok(["01", "02", "02", "03"], ["01", "02", "03"]), false);
+assert.equal(jalurCocok(["01", "99"], ["01", "02", "03"]), false);
+assert.equal(modeSesiSah("pemula"), "pemula");
+assert.equal(modeSesiSah("expert"), "expert");
+assert.equal(modeSesiSah("<script>"), null);
+assert.equal(modeSesiSah(undefined), null);
+const KONTEKS_FU = { tasks: [{ id: "T1" }], kuesioner: [], followUp: [
+  { kode: "FU1", jenis: "ya-tidak", pertanyaan: "Berhasil?" },
+  { kode: "FU2", jenis: "skala", min: 1, max: 7, pertanyaan: "Sulit?" },
+  { kode: "FU3", jenis: "teks", pertanyaan: "Kenapa?" },
+] };
+const fuRecord = (kode, follow) => ({ kode, percobaan: 1, mode_sesi: "pemula", kuesioner: {}, komentar: "", tugas: [{ id: "T1", status: "Berhasil", selesai_via: "goal", waktu_detik: 5, jumlah_langkah: 1, jalur: ["01", "02"], jalur_cocok: true, input: [{ nama: "Email", jenis: "email", terisi: true, panjang: 3, nilai: "a@b" }, { nama: "Kata sandi", jenis: "password", terisi: true, panjang: 9, nilai: null }], follow_up: follow, kesalahan_hambatan: [] }] });
+const sFu = computeSummary([fuRecord("P1", { FU1: "ya", FU2: 5, FU3: "x" }), fuRecord("P2", { FU1: "tidak", FU2: 6 })], KONTEKS_FU);
+assert.equal(sFu.ringkasFollowUp.FU2.rataRata, 5.5);
+assert.deepEqual(sFu.ringkasFollowUp.FU1.jumlah, { ya: 1, tidak: 1 });
+assert.equal(sFu.ringkasFollowUp.FU3.jenis, "teks");
+assert.deepEqual(sFu.ringkasFollowUp.FU3.contoh, ["x"]);
+assert.equal(sFu.observation[0].modeSesi, "pemula");
+assert.equal(sFu.observation[0].jalurCocok, true);
+assert.equal(sFu.observation[0].input[1].nilai, null);
+assert.equal(sFu.observation[1].input[0].nama, "Email");
+const sLama = computeSummary([{ kode: "P1", percobaan: 1, kuesioner: {}, komentar: "", tugas: [{ id: "T1", status: "Berhasil", waktu_detik: 1, jumlah_langkah: 1, kesalahan_hambatan: [] }] }], KONTEKS_FU);
+assert.equal(sLama.observation[0].modeSesi, "");
+assert.deepEqual(sLama.observation[0].input, []);
+assert.equal(sLama.ringkasFollowUp.FU2.rataRata, null);
 
 // A3: config-driven interface, visible scenario and canonical state route.
 const indexSource = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
