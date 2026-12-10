@@ -144,7 +144,10 @@ function renderTask() {
     return;
   }
   $("#btnLanjutKuesioner").hidden = !done;
-  if (done) $("#btnLanjutKuesioner").textContent = next ? "Lanjut ke tugas berikutnya" : "Lanjut ke Kuesioner";
+  if (done) {
+    $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
+    $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
+  }
   $("#skenario").textContent = `${task.id} — ${task.skenario}`;
   $("#roleBadge").textContent = task.role || "";
   $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
