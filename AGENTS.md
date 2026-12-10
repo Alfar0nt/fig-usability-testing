@@ -51,8 +51,10 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
 9. **Port server** (default 8080; ubah lewat env `PORT`, bukan `config.json`) dan berkas hasil
    (default `data/results.json`).
 10. **Mode sesi default** — `pemula` (chrome uji disembunyikan; pengukuran tetap penuh) atau
-    `expert` (timer & sorot tampil)? Tulis ke `config.modeSesi`. Tautan `?mode=` menimpa
-    per sesi.
+    `expert` (timer & sorot tampil)? Tulis ke `config.modeSesi`. Bila kunci ini **tidak diisi**,
+    harness memakai `expert` sebagai **fallback terakhir**; `?mode=` menimpa per sesi. Untuk
+    peserta awam, `pemula` biasanya lebih disarankan — pastikan kamu memilihnya, jangan
+    mengandalkan default.
 11. **Posisi panel instruksi** — `kiri-bawah` / `kanan-bawah` / `kiri-atas` / `kanan-atas`,
     dan ciutkan otomatis saat tugas mulai? Tulis ke `config.tampilan`
     (`posisiInstruksi`, `ciutkanInstruksi`).
@@ -110,7 +112,8 @@ Tunjukkan ke pengguna:
 
 Tautan mode sesi ada di `/admin`: `?mode=pemula` dan `?mode=expert`. Bagikan tautan `pemula`
 ke peserta yang perlu tampilan bersih; angka utama tetap digabung lintas mode, pemisahan
-dilakukan di spreadsheet lewat kolom `Mode_sesi`.
+dilakukan di spreadsheet lewat kolom `Mode_sesi`. Tanpa `?mode=` dan tanpa `config.modeSesi`,
+mode yang dipakai adalah **`expert`**.
 
 Bila hanya localhost yang bisa membuka, buka firewall:
 

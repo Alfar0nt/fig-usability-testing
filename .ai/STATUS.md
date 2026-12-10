@@ -103,6 +103,9 @@ Temuan demo (pengguna, 2026-12-11):
 
 - **Gulir halaman diblokir** `html/body { overflow: hidden }` → pada jendela pendek/mobile tombol “Kirim” (kuesioner) dan tombol lanjut jatuh di bawah lipatan dan tak bisa ditekan; pengguna terpaksa F11. Perbaikan: `overflow-x: hidden` saja (gulir vertikal aktif). Bukti: 1366×768 `#btnKirim` bottom 779 → tergulir & submit sukses; 390×844 bottom 1338 → sama; 1366×600 step 1 tadinya terpotong 36 px kini tergulir. Di dalam tugas tidak ada overflow (tanpa scrollbar) → pengalaman peserta tidak berubah. Suite: 3 asersi baru di `tests/check.mjs` (RED→GREEN).
 - **Mode `?mode=pemula` tak berbeda** — bukan cacat kode: demo dijalankan dari repo utama (`fig-usability-testing`, cabang `master` = v1, tanpa F2.3), bukan worktree `wt-fut-maze`. Bukti: `fig-usability-testing/data/results.json` (01:54) tanpa field `input`/`jalur_cocok` dan `laporan.md` tanpa “Mode sesi”. Di worktree, `?mode=pemula` → `body.mode-pemula`, `#timer` `display:none` (E2E 1366×768 & 390×844), expert tetap menampilkan timer.
+- **Default mode** ditegaskan di dokumen: tanpa `?mode=` dan tanpa `config.modeSesi`, mode = `expert` (AGENTS.md Q10 + §5, README, PANDUAN). Pertanyaan setup kini meminta penguji memilih eksplisit, bukan mengandalkan default.
+- **Dokumen usang diperbaiki**: PANDUAN/README masih menyuruh partisipan menekan `F11` padahal F2.3 sudah masuk layar penuh otomatis (F11 kini hanya cadangan); daftar “yang direkam otomatis” ditambah `input[]`, `follow_up`, `mode_sesi`, `jalur_cocok` + peringatan kolom sandi; checklist sesi menjelaskan panel instruksi.
+- **Panel “Perangkat terdeteksi” dulu kosong** walau dokumen menjanjikan terisi otomatis: `renderIdentity` kini mengisi browser/OS/layar dari `navigator`, dan submit identitas menyimpan `session.perangkat` (E2E: `Brave 159, Chromium 159` / `Windows` / `1440x900`). Pelipatan `<details>` inilah pemicu tombol “Lanjut ke tugas” tertutup lipatan di laporan pengguna.
 
 ## Worker (arsip)
 

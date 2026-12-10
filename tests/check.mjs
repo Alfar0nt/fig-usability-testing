@@ -116,6 +116,11 @@ assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
 assert.doesNotMatch(cssSource, /overflow-y\s*:\s*hidden/i);
 assert.doesNotMatch(cssSource, /body\s*\{[^}]*overflow\s*:\s*hidden/i);
 assert.match(cssSource, /overflow-x\s*:\s*hidden/i);
+// Dokumen menjanjikan "perangkat terisi otomatis": panel identitas harus benar-benar mendeteksi
+// browser/OS/layar dan menyimpannya (sebelumnya tiga kolom itu kosong dan tak pernah direkam).
+assert.match(appSource, /navigator\.userAgent/);
+assert.match(appSource, /#perangkatBrowser/);
+assert.match(appSource, /session\.perangkat\s*=/);
 assert.match(cssSource, /body\.mode-pemula[^{}]*#timer[^{}]*\{[^}]*display\s*:\s*none/i);
 
 // F2.4: hotspot input menang atas navigasi, bukan langkah, bukan klik meleset.

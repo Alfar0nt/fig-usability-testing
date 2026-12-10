@@ -183,7 +183,8 @@ Tiga jalur, pilih satu:
 Alur sesi:
 
 1. Penguji menjalankan server, membagikan `http://<ip-lan>:8080/`.
-2. Tiap partisipan memakai satu kode (`P1`–`P5`), menekan `F11`, zoom 100%.
+2. Tiap partisipan memakai satu kode (`P1`–`P5`), zoom 100%. Harness meminta layar penuh
+   sendiri saat `Mulai Tugas`; kalau browser memblokirnya, tekan `F11` manual.
 3. Partisipan menyelesaikan 5 tugas; penguji tidak menunjuk area yang bisa diklik.
 4. Penguji memantau `/admin`, lalu mengunduh `/admin.csv`.
 5. Setelah 5 sesi: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
@@ -214,7 +215,8 @@ Setiap klik yang tidak mengenai hotspot dicatat dengan `jarak_hotspot_px` dan `k
 Dua mode disediakan lewat tautan di `/admin`: `?mode=pemula` (timer, chip progres, dan tombol
 sorot disembunyikan; pengukuran tetap penuh) dan `?mode=expert` (semua chrome uji tampil).
 Mode default diatur `config.modeSesi`; `?mode=` menimpa per sesi, dan pilihan tercatat di kolom
-`Mode_sesi` pada CSV. Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
+`Mode_sesi` pada CSV. Bila `config.modeSesi` tidak diisi, mode yang dipakai adalah `expert`.
+Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
 (ya-tidak, skala, pilihan, teks) yang muncul otomatis saat tugas selesai.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>

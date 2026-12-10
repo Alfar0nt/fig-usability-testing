@@ -437,15 +437,29 @@ function renderQuestionnaire() {
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
+function perangkatTerdeteksi() {
+  const ua = navigator.userAgent;
+  const merek = (navigator.userAgentData?.brands || []).filter((b) => !/not.?a.?brand/i.test(b.brand));
+  return {
+    browser: merek.length ? merek.map((b) => `${b.brand} ${b.version}`).join(", ") : ua.replace(/^Mozilla\/5\.0 /, "").split(") ")[1] || ua,
+    os: navigator.userAgentData?.platform || (/Windows/i.test(ua) ? "Windows" : /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Mac OS X/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Tidak diketahui"),
+    layar: `${screen.width}x${screen.height}`,
+    ua,
+  };
+}
 function renderIdentity() {
   const prefix = config.partisipan?.prefixKode || "P";
   const code = session?.kode || `${prefix}1`;
+  const deteksi = perangkatTerdeteksi();
   $("#appName").textContent = config.aplikasi || "Usability Test";
   document.title = config.aplikasi || "Usability Test";
   $("#formTitle").textContent = `Identitas partisipan — ${config.aplikasi || "Usability Test"}`;
   $("#formIntro").textContent = config.deskripsi || "Isi identitas sebelum memulai sesi.";
   $("#kode").value = code;
   $("#karakteristik").value = session?.karakteristik || "";
+  $("#perangkatBrowser").value = session?.perangkat?.browser || deteksi.browser;
+  $("#perangkatOs").value = session?.perangkat?.os || deteksi.os;
+  $("#perangkatLayar").value = session?.perangkat?.layar || deteksi.layar;
   $("#komentar").value = session?.komentar || "";
   for (const input of document.querySelectorAll('input[name="pengalaman"]')) input.checked = input.value === session?.pengalaman;
   updateAttemptHint();
@@ -498,6 +512,7 @@ function attachEvents() {
     session.percobaan = attemptNumber(code);
     session.karakteristik = $("#karakteristik").value.trim();
     session.pengalaman = experience;
+    session.perangkat = { browser: $("#perangkatBrowser").value, os: $("#perangkatOs").value, layar: $("#perangkatLayar").value, ua: navigator.userAgent };
     terapkanMode();
     session.ui.frameId = map.tasks[0]?.start ?? null;
     $("#identitasError").hidden = true;
