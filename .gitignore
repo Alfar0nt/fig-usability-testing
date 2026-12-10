@@ -1,0 +1,10 @@
+node_modules/
+.venv/
+*.log
+
+# Data partisipan tidak ikut repo
+data/*
+!data/.gitkeep
+
+# Bukti pengujian lokal
+docs/evidence/
