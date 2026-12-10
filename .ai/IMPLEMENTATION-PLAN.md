@@ -416,7 +416,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-1: `public/logic.js` — input, jalur, followUp, mode (murni)
+### Task F2.1: `public/logic.js` — input, jalur, followUp, mode (murni)
 
 **Files:**
 - Modify: `public/logic.js`
@@ -468,7 +468,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-2: `tools/build-map.mjs` — resolusi `aturanInput` + dua hard-fail baru
+### Task F2.2: `tools/build-map.mjs` — resolusi `aturanInput` + dua hard-fail baru
 
 **Files:**
 - Modify: `tools/build-map.mjs`, `demo/config.json`, `tools/fixture/raw-demo.json`
@@ -502,14 +502,14 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-3: Klien — panel instruksi, mode sesi, layar penuh
+### Task F2.3: Klien — panel instruksi, mode sesi, layar penuh
 
 **Files:**
 - Modify: `public/index.html`, `public/app.js`, `public/style.css`
 - Test: `tests/check.mjs` (asersi statis, tanpa browser)
 
 **Interfaces:**
-- Consumes: `modeSesiSah` (F2-1), `config.modeSesi`, `config.tampilan`.
+- Consumes: `modeSesiSah` (F2.1), `config.modeSesi`, `config.tampilan`.
 - Produces: `<aside id="instruksi">` berisi `#skenario`/`#roleBadge`/`#progress`,
   `#btnInstruksi`; `body.mode-pemula`; `session.mode_sesi`; `session.tampilan.instruksiTerbuka`.
 
@@ -539,15 +539,15 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-4: Klien — hotspot input + perekaman tugas diperluas
+### Task F2.4: Klien — hotspot input + perekaman tugas diperluas
 
 **Files:**
 - Modify: `public/app.js`, `public/style.css`, `public/logic.js` (hanya `classifyClick`)
 - Test: `tests/check.mjs`
 
 **Interfaces:**
-- Consumes: hotspot `{tipe:"input", input:{nama,jenis}}` dari F2-2; `inputDisimpan`,
-  `jalurTerpendek`, `jalurCocok` dari F2-1.
+- Consumes: hotspot `{tipe:"input", input:{nama,jenis}}` dari F2.2; `inputDisimpan`,
+  `jalurTerpendek`, `jalurCocok` dari F2.1.
 - Produces: `#inputLayer`; `active.input[]` = `{ nama, jenis, terisi, panjang, nilai }`;
   `active.kriteria_sukses`, `active.jalur_diharapkan`, `active.jalur_cocok`;
   `classifyClick` mengembalikan `-2` untuk titik di dalam hotspot input.
@@ -577,14 +577,14 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-5: Klien — modal pertanyaan lanjutan
+### Task F2.5: Klien — modal pertanyaan lanjutan
 
 **Files:**
 - Modify: `public/index.html`, `public/app.js`, `public/style.css`
 - Test: `tests/check.mjs`
 
 **Interfaces:**
-- Consumes: `config.followUp`; `ringkasFollowUp` (F2-1).
+- Consumes: `config.followUp`; `ringkasFollowUp` (F2.1).
 - Produces: `#followUpModal`; `active.follow_up` = `Record<kode, jawaban>`; dipicu di
   `finishTask()` untuk **semua** jalur.
 
@@ -611,14 +611,14 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-6: Server, ekspor, konfigurasi, dokumen
+### Task F2.6: Server, ekspor, konfigurasi, dokumen
 
 **Files:**
 - Modify: `server.mjs`, `config.json`, `AGENTS.md`, `README.md`, `docs/PANDUAN-SESI.md`
 - Test: `tests/check.mjs`
 
 **Interfaces:**
-- Consumes: `computeSummary` versi F2-1.
+- Consumes: `computeSummary` versi F2.1.
 - Produces: `/admin` memuat dua tautan `?mode=`; header CSV +5 kolom; `laporan.md` memuat
   sebaran `followUp` dan `Mode sesi`.
 
@@ -643,7 +643,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 ---
 
-### Task F2-7: Verifikasi E2E Fase 2
+### Task F2.7: Verifikasi E2E Fase 2
 
 **Files:** tidak ada berkas sumber baru; bukti ditulis di `.ai/STATUS.md` (bagian Fase 2).
 
