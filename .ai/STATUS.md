@@ -99,6 +99,11 @@ Perbaikan pasca-review (1 Critical + 3 Important, TDD RED→GREEN):
 
 Minor (ditunda): `nomor`/`multi` belum dipetakan khusus; `classifyClick` tidak benar-benar “input lebih dulu” (hanya jalur aktivasi keyboard); modal tanpa Escape/focus-trap.
 
+Temuan demo (pengguna, 2026-12-11):
+
+- **Gulir halaman diblokir** `html/body { overflow: hidden }` → pada jendela pendek/mobile tombol “Kirim” (kuesioner) dan tombol lanjut jatuh di bawah lipatan dan tak bisa ditekan; pengguna terpaksa F11. Perbaikan: `overflow-x: hidden` saja (gulir vertikal aktif). Bukti: 1366×768 `#btnKirim` bottom 779 → tergulir & submit sukses; 390×844 bottom 1338 → sama; 1366×600 step 1 tadinya terpotong 36 px kini tergulir. Di dalam tugas tidak ada overflow (tanpa scrollbar) → pengalaman peserta tidak berubah. Suite: 3 asersi baru di `tests/check.mjs` (RED→GREEN).
+- **Mode `?mode=pemula` tak berbeda** — bukan cacat kode: demo dijalankan dari repo utama (`fig-usability-testing`, cabang `master` = v1, tanpa F2.3), bukan worktree `wt-fut-maze`. Bukti: `fig-usability-testing/data/results.json` (01:54) tanpa field `input`/`jalur_cocok` dan `laporan.md` tanpa “Mode sesi”. Di worktree, `?mode=pemula` → `body.mode-pemula`, `#timer` `display:none` (E2E 1366×768 & 390×844), expert tetap menampilkan timer.
+
 ## Worker (arsip)
 
 - **Worker A** (`worker/A-harness`, `../wt-fut-A`): A1 logic+F1–F3 · A2 server · A3 klien ·

@@ -111,6 +111,11 @@ assert.match(appSource, /mode-pemula/);
 assert.match(appSource, /instruksiTerbuka = config\.tampilan\?\.ciutkanInstruksi !== true/);
 assert.match(appSource, /tersimpan\.nilai/);
 assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+// Temuan demo: halaman tak bisa digulir (html/body `overflow: hidden`) sehingga tombol "Kirim"
+// dan tombol lanjut kuesioner jatuh di bawah lipatan dan tak bisa ditekan.
+assert.doesNotMatch(cssSource, /overflow-y\s*:\s*hidden/i);
+assert.doesNotMatch(cssSource, /body\s*\{[^}]*overflow\s*:\s*hidden/i);
+assert.match(cssSource, /overflow-x\s*:\s*hidden/i);
 assert.match(cssSource, /body\.mode-pemula[^{}]*#timer[^{}]*\{[^}]*display\s*:\s*none/i);
 
 // F2.4: hotspot input menang atas navigasi, bukan langkah, bukan klik meleset.
