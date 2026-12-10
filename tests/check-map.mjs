@@ -181,4 +181,32 @@ for (const npm of ["25082010042", "25082010277", "25082010278", "25082010288"]) 
   assert.ok(!docText.includes(npm), `NPM masih ada: ${npm}`);
 }
 
+// B5: kontrak peta lengkap (berlaku untuk peta fixture dan demo).
+function assertMapContract(peta, label) {
+  assert.ok(["figma", "figcraft"].includes(peta.meta.sumber), `${label}: meta.sumber tidak valid`);
+  const frameIds = new Set(peta.frames.map((f) => f.id));
+  for (const frame of peta.frames) {
+    const seen = new Set();
+    for (const h of frame.hotspots) {
+      for (const key of ["x", "y", "w", "h", "kind", "target"]) {
+        assert.ok(Object.hasOwn(h, key), `${label}: hotspot tanpa ${key}`);
+      }
+      assert.ok(["navigate", "overlay"].includes(h.kind), `${label}: kind ${h.kind} tidak valid`);
+      assert.equal(typeof h.x, "number");
+      assert.equal(typeof h.y, "number");
+      assert.equal(typeof h.w, "number");
+      assert.equal(typeof h.h, "number");
+      const key = [h.x, h.y, h.w, h.h, h.kind, h.target].join("|");
+      assert.ok(!seen.has(key), `${label}: hotspot duplikat identik`);
+      seen.add(key);
+    }
+  }
+  for (const t of peta.tasks) {
+    assert.ok(frameIds.has(t.start), `${label}: start ${t.start} tidak ada di frames`);
+    assert.ok(frameIds.has(t.goal), `${label}: goal ${t.goal} tidak ada di frames`);
+  }
+}
+assertMapContract(map, "fixture");
+assertMapContract(demoMap, "demo");
+
 console.log("OK check-map");
