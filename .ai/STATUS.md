@@ -90,6 +90,15 @@ Bukti DoD Fase 2 (semua di worktree `wt-fut-maze`, Brave headless CDP 1366×768,
 
 Temuan perbaikan saat F2.7: tombol “Sembunyikan instruksi” putih-di-atas-putih (warisan `color: inherit`) → warna teks eksplisit `#14233b`.
 
+Perbaikan pasca-review (1 Critical + 3 Important, TDD RED→GREEN):
+
+- **Critical** rasio tumpang tindih hotspot input dihitung terhadap luas **hotspot navigasi** (bukan luas input); input besar yang menelan tombol navigasi sekarang ditolak.
+- **Important** `jenis` input divalidasi `build-map` (hard-fail bila tak dikenal) dan perbandingan password jadi case-insensitive (`inputDisimpan`, CSV) — typo `"Password"` tak lagi membocorkan nilai.
+- **Important** nilai kolom input dipulihkan setelah muat ulang di tengah tugas, dan tidak ditimpa jadi kosong bila DOM kosong sementara catatan ada.
+- **Important** `tampilan.ciutkanInstruksi: true` kini benar-benar memulai panel tertutup.
+
+Minor (ditunda): `nomor`/`multi` belum dipetakan khusus; `classifyClick` tidak benar-benar “input lebih dulu” (hanya jalur aktivasi keyboard); modal tanpa Escape/focus-trap.
+
 ## Worker (arsip)
 
 - **Worker A** (`worker/A-harness`, `../wt-fut-A`): A1 logic+F1–F3 · A2 server · A3 klien ·

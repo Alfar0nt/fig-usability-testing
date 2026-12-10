@@ -59,7 +59,7 @@ function terapkanMode() {
   const mode = modeAktif();
   session.mode_sesi = mode;
   if (!session.tampilan || typeof session.tampilan !== "object") session.tampilan = {};
-  if (typeof session.tampilan.instruksiTerbuka !== "boolean") session.tampilan.instruksiTerbuka = true;
+  if (typeof session.tampilan.instruksiTerbuka !== "boolean") session.tampilan.instruksiTerbuka = config?.tampilan?.ciutkanInstruksi !== true;
   document.body.classList.toggle("mode-pemula", mode === "pemula");
   if (mode === "pemula") {
     $("#btnBerhasil").textContent = "Sudah selesai";
@@ -168,10 +168,13 @@ function renderInputs(frame) {
     if (hotspot.tipe !== "input") return;
     const spec = hotspot.input || {};
     const jenis = spec.jenis || "teks";
+    const identitas = spec.nama || hotspot.name || "";
     const field = jenis === "teks" && Number(hotspot.h) > 48 ? document.createElement("textarea") : document.createElement("input");
     if (field.tagName === "INPUT") field.type = { password: "password", email: "email", cari: "search" }[jenis] || "text";
     field.dataset.index = String(index);
-    field.setAttribute("aria-label", spec.nama || hotspot.name || "Kolom input");
+    field.setAttribute("aria-label", identitas || "Kolom input");
+    const tersimpan = (activeTask()?.input || []).find((item) => item.nama === identitas);
+    if (tersimpan && inputDisimpan(jenis)) field.value = tersimpan.nilai ?? "";
     field.style.left = `${hotspot.x}px`;
     field.style.top = `${hotspot.y}px`;
     field.style.width = `${Math.max(1, hotspot.w)}px`;
@@ -192,8 +195,9 @@ function catatInput() {
     const jenis = spec.jenis || "teks";
     const identitas = spec.nama || hotspot.name || "";
     const teks = field.value;
+    const lama = (active.input || []).find((item) => item.nama === identitas);
     nama.add(identitas);
-    baru.push({ nama: identitas, jenis, terisi: teks.length > 0, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null });
+    baru.push(teks.length === 0 && lama?.terisi ? lama : { nama: identitas, jenis, terisi: teks.length > 0, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null });
   }
   active.input = [...(active.input || []).filter((item) => !nama.has(item.nama)), ...baru];
   save();
@@ -287,7 +291,7 @@ function startTask() {
   const task = remainingTasks()[0];
   if (!task) return;
   session.tampilan = session.tampilan || {};
-  if (config.tampilan?.ciutkanInstruksi !== true) session.tampilan.instruksiTerbuka = true;
+  session.tampilan.instruksiTerbuka = config.tampilan?.ciutkanInstruksi !== true;
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
     id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,

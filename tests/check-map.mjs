@@ -126,6 +126,18 @@ assert.throws(
   /tumpang tindih|menutup/i,
 );
 
+// Fix review: rasio tumpang tindih dihitung terhadap luas HOTSPOT NAVIGASI, bukan luas input.
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ frame: "02 Form Booking", label: "Raksasa", jenis: "teks", x: 1180, y: 680, w: 220, h: 120 }] })),
+  /tumpang tindih|menutup/i,
+);
+
+// Fix review: jenis input tak dikenal -> build-map gagal keras (cegah password bocor murni).
+assert.throws(
+  () => buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "passwrod" }] })),
+  /jenis/i,
+);
+
 // Adaptor Figma: id sintetis, nodeId tanpa ":", target dipetakan.
 const figmaMap = buildMap(figmaRaw, cfg({
   sumber: { jenis: "figma" },

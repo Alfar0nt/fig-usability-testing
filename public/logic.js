@@ -99,7 +99,7 @@ export function inputCocok(namaHotspot, aturanInput) {
 }
 
 export function inputDisimpan(jenis) {
-  return String(jenis ?? "") !== "password";
+  return String(jenis ?? "").toLowerCase() !== "password";
 }
 
 export function jalurTerpendek(map, dariId, keId) {

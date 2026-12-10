@@ -85,7 +85,7 @@ function renderCsv(records, summary) {
     const first = errors[0] || {};
     const input = Array.isArray(task.input) ? task.input : [];
     const terisi = input.map((item) => `${item.nama}=${item.terisi ? "terisi" : "kosong"}`).join(";");
-    const nilai = input.filter((item) => item.jenis !== "password").map((item) => `${item.nama}=${item.nilai ?? ""}`).join(";");
+    const nilai = input.filter((item) => String(item.jenis || "").toLowerCase() !== "password").map((item) => `${item.nama}=${item.nilai ?? ""}`).join(";");
     const followUp = Object.entries(task.follow_up || {}).filter(([, value]) => value != null && value !== "").map(([kode, value]) => `${kode}=${value}`).join(";");
     const jalurCocok = task.jalur_cocok === true ? "ya" : task.jalur_cocok === false ? "tidak" : "";
     rows.push([session.kode, task.id, task.status, task.selesai_via, task.waktu_detik, task.jumlah_langkah, task.jumlah_kesalahan, first.jarak_hotspot_px ?? "", first.kategori_klik ?? "", task.jumlah_navigasi_buntu, task.jumlah_klik_tanpa_data, session.mode_sesi || "", jalurCocok, terisi, nilai, followUp]);

@@ -5,7 +5,14 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SOURCE_KINDS = new Set(["figma", "figcraft"]);
+const INPUT_JENIS = new Set(["teks", "email", "password", "nomor", "cari", "multi"]);
 const round2 = (n) => Math.round(n * 100) / 100;
+
+function validJenis(jenis, label) {
+  const nilai = jenis || "teks";
+  if (!INPUT_JENIS.has(nilai)) throw new Error(`aturanInput "${label}" pakai jenis "${nilai}" yang tidak dikenal (sah: ${[...INPUT_JENIS].join(", ")}).`);
+  return nilai;
+}
 
 function pageOf(raw) {
   if (raw && raw.type === "PAGE") return raw;
@@ -232,8 +239,9 @@ export function buildMap(raw, config = {}) {
 
       const aturan = cocokAturan(it.node?.name, entriCocok);
       if (aturan) terpakai.add(aturan);
+      const jenis = aturan ? validJenis(aturan.jenis, aturan.label || it.node?.name) : null;
       const hotspot = aturan
-        ? { name: it.node?.name ?? "", kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: aturan.label || it.node?.name || "Input", jenis: aturan.jenis || "teks" } }
+        ? { name: it.node?.name ?? "", kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: aturan.label || it.node?.name || "Input", jenis } }
         : { name: it.node?.name ?? "", kind: it.kind, x, y, w, h, target };
       const key = [hotspot.x, hotspot.y, hotspot.w, hotspot.h, hotspot.target, hotspot.kind].join("|");
       if (seen.has(key)) {
@@ -262,17 +270,17 @@ export function buildMap(raw, config = {}) {
     if (x < 0 || y < 0 || x + w > viewBox.width + 1e-9 || y + h > viewBox.height + 1e-9) {
       throw new Error(`Hotspot input "${label}" frame "${frame.name}" di luar viewBox ${viewBox.width}x${viewBox.height}.`);
     }
-    frame.hotspots.push({ name: label, kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: label, jenis: aturan.jenis || "teks" } });
+    frame.hotspots.push({ name: label, kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: label, jenis: validJenis(aturan.jenis, label) } });
   }
 
   for (const frame of frames) {
     const inputs = frame.hotspots.filter((hotspot) => hotspot.kind === "input");
     const navigasi = frame.hotspots.filter((hotspot) => hotspot.kind !== "input");
     for (const input of inputs) for (const nav of navigasi) {
-      const lebar = Math.min(input.x + input.w, nav.x + nav.w) - Math.max(input.x, nav.x);
-      const tinggi = Math.min(input.y + input.h, nav.y + nav.h) - Math.max(input.y, nav.y);
-      const luasInput = input.w * input.h;
-      const rasio = luasInput > 0 ? Math.max(0, lebar) * Math.max(0, tinggi) / luasInput : 0;
+      const lebar = Math.max(0, Math.min(input.x + input.w, nav.x + nav.w) - Math.max(input.x, nav.x));
+      const tinggi = Math.max(0, Math.min(input.y + input.h, nav.y + nav.h) - Math.max(input.y, nav.y));
+      const luasNav = nav.w * nav.h;
+      const rasio = luasNav > 0 ? lebar * tinggi / luasNav : 0;
       if (rasio > 0.5) {
         throw new Error(`Hotspot input "${input.name}" menutup ${Math.round(rasio * 100)}% hotspot navigasi "${nav.name}" pada frame "${frame.name}" (maks 50%).`);
       }
