@@ -232,6 +232,7 @@ function isiContoh(hotspot) {
   renderInputs(frameById(session.ui.frameId));
 }
 function renderFreeroam() {
+  $("#timer").setAttribute("hidden", "");
   const current = activeTask()?.id === "BEBAS" ? activeTask() : null;
   $("#chips").hidden = true;
   $("#btnBerhasil").hidden = true;
@@ -261,6 +262,7 @@ function renderFreeroam() {
 }
 function renderTask() {
   if (modeAktif() === "freeroam") return renderFreeroam();
+  $("#timer").removeAttribute("hidden");
   const current = activeTask();
   const next = remainingTasks()[0];
   const statusKartu = kartuAwal(session, map.tasks);
