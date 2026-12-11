@@ -397,12 +397,19 @@ assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r3.json"), pr
 // bergantung pada lingkungan eksternal dan tidak boleh memaksa tes unit gagal.
 let browserResult = "Browser dilewati (set RUN_BROWSER=1 untuk verifikasi CDP di 1366x768).";
 if (process.env.RUN_BROWSER === "1") {
+  let browser;
   try {
     const require = (await import("node:module")).createRequire(process.env.PLAYWRIGHT_CORE || "/home/frank/.npm/_npx/9833c18b2d85bc59/node_modules/playwright-core");
     const { chromium } = require("playwright-core");
-    const browser = await chromium.connectOverCDP(process.env.CDP_ENDPOINT || "http://127.0.0.1:9336");
+    browser = await chromium.connectOverCDP(process.env.CDP_ENDPOINT || "http://127.0.0.1:9336");
     const context = browser.contexts()[0] || await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    // Halaman yang tertinggal dari jalan sebelumnya (mis. setelah tes dihentikan) membuat
+    // halaman baru "tidak terlihat" di peramban headless, sehingga locator.fill menggantung.
+    for (const leftover of context.pages()) await leftover.close().catch(() => {});
     const page = await context.newPage();
+    // Layar penuh dimatikan hanya untuk tes: di peramban headless, halaman yang fullscreen
+    // membuat halaman lain di peramban sama "tidak terlihat" (CDP) sehingga tes menggantung.
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); });
     const errors = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     page.on("pageerror", (error) => errors.push(error.message));
@@ -419,11 +426,23 @@ if (process.env.RUN_BROWSER === "1") {
     assert.ok(dims.viewport.left > dims.width * 0.45 && dims.viewport.width < dims.width, "stage terlihat di separuh kanan saat lembar terbuka");
     const styled = await page.evaluate(() => ({ overflowY: getComputedStyle(document.documentElement).overflowY, bodyOverflowY: getComputedStyle(document.body).overflowY }));
     assert.ok(!styled.overflowY.includes("scroll") && !styled.bodyOverflowY.includes("scroll"), `scrollbar aktif: ${JSON.stringify(styled)}`);
+    // Regresi 2026-12-11: sisa tugas dari mode expert (tugasAktif="T1") tidak boleh membuat
+    // "Mulai menjelajah" bail di startTask(), sebab kartu misi freeroam lalu tak pernah tutup
+    // dan #stage tetap inert -> peserta melihat lembar misi di dalam fullscreen.
+    await page.locator("#kartuMisi #btnMulai").click();
+    await page.goto("http://127.0.0.1:8099/?mode=freeroam", { waitUntil: "networkidle" });
+    await page.locator("#kartuMisi #btnMulai").click();
+    const freeroam = await page.evaluate(() => ({ misi: !document.querySelector("#kartuMisi").hidden, aktif: JSON.parse(localStorage.getItem("fig_usability_session_v1")).ui.tugasAktif?.id ?? null, inert: document.querySelector("#stage").inert }));
+    assert.ok(!freeroam.misi, `kartu misi freeroam harus tertutup, dapat ${JSON.stringify(freeroam)}`);
+    assert.equal(freeroam.aktif, "BEBAS", `tugas aktif freeroam harus BEBAS, dapat ${freeroam.aktif}`);
+    assert.equal(freeroam.inert, false, "stage tidak boleh inert saat jelajah bebas");
     assert.deepEqual(errors, [], `error browser: ${errors.join(" | ")}`);
     await page.close();
     browserResult = "BROWSER OK 1366x768; scenario visible; no scroll; console errors=0";
   } catch (error) {
     browserResult = `BLOKIR: CDP Browser gagal: ${error.message}`;
+  } finally {
+    await browser?.close().catch(() => {});
   }
 }
 console.log(browserResult);

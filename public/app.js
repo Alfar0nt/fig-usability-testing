@@ -376,8 +376,11 @@ function selesaiJelajah() {
   showStep(3);
 }
 function startTask() {
-  if (activeTask()) return;
   if (modeAktif() === "freeroam") {
+    // Sisa tugas dari mode expert/pemula tidak boleh memblokir jelajah bebas: dulu bail
+    // di sini, kartu misi freeroam tak pernah tutup dan #stage tetap inert sehingga
+    // peserta melihat lembar misi di dalam layar penuh.
+    if (activeTask()?.id === "BEBAS") return;
     const awal = map.frames[0]?.id ?? null;
     session.ui.frameId = awal;
     session.ui.tugasSelesai = null;
@@ -388,6 +391,7 @@ function startTask() {
     renderTask();
     return;
   }
+  if (activeTask()) return;
   const task = remainingTasks()[0];
   if (!task) return;
   tampilKartuMisi("aktif");
