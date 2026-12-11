@@ -77,8 +77,17 @@ menanyakan pemilik desain.
 node server.mjs --demo
 ```
 
-Memakai `demo/` (3 frame placeholder, 5 tugas) untuk mencoba antarmuka tanpa prototipe nyata.
-Jangan memakai hasil demo sebagai data laporan.
+Memakai `demo/` — prototipe contoh **FutsalKu 6 frame + 1 overlay** yang disusun di FigCraft,
+bukan gambar placeholder. Petanya (`demo/prototype-map.json`) dibangun dari dump FigCraft
+`demo/demo-fig.json` dan **bisa dibangun ulang**:
+
+```sh
+node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json
+node tools/export-frames.mjs --map demo/prototype-map.json
+```
+
+Hasil demo ditulis ke `data/demo-results.json` (bukan `data/results.json`), karena
+`demo/config.json` menyetel `server.hasil`. Jangan memakai hasil demo sebagai data laporan.
 
 ## Akses publik (opsional)
 
@@ -161,10 +170,11 @@ Tiga variasi yang berguna saat menguji sendiri, tanpa internet:
 | Uji mode publik **tanpa** tunnel — URL dibuat sendiri | `PUBLIC_BASE=http://localhost:8110 node server.mjs --public --port 8110 --prototype-dir demo --config demo/config.json` |
 | Uji tampilan "cloudflared tidak ada" | `CLOUDFLARED=/tmp/tidak-ada node server.mjs --public --port 8110 --prototype-dir demo --config demo/config.json` |
 
-Yang perlu kamu periksa: satu tautan tercetak per slot `P1`–`P5`; setelah tautan peserta dibuka,
-kolom kode terisi dan terkunci; `/admin` **hanya** bisa dibuka lewat tautan penguji; dan
-`/admin.csv` tetap bisa diunduh dari halaman itu (itu uji jalur cookie). Hasilnya masuk ke `data/`
-seperti biasa — hapus sebelum sesi nyata.
+Yang perlu kamu periksa: **dua** tautan tercetak per slot `P1`–`P5` (pemula + jelajah bebas, token
+sama) dan `/admin` menampilkan keduanya; setelah tautan peserta dibuka, kolom kode terisi dan
+terkunci; `/admin` **hanya** bisa dibuka lewat tautan penguji; dan `/admin.csv` tetap bisa diunduh
+dari halaman itu (itu uji jalur cookie). Hasil demo masuk ke `data/demo-results.json` (lihat
+`demo/config.json`); hapus sebelum sesi nyata.
 
 ## Kalau gagal
 

@@ -14,9 +14,11 @@ atau laptop tidak di Wi-Fi yang sama. Peserta yang tidak bisa berada di jaringan
 jalur publik — lihat §7.
 
 Buka juga `http://<ip-lan>:8080/admin` di laptopmu untuk memantau data masuk. Halaman itu juga
-mencetak dua tautan berbagi: `?mode=pemula` (chrome uji disembunyikan, pengukuran tetap penuh)
-dan `?mode=expert` (timer dan sorot tampil). Pilihan mode tercatat di kolom `Mode_sesi` CSV.
-Tanpa `?mode=` dan tanpa `config.modeSesi`, mode yang dipakai adalah **`expert`**.
+mencetak tautan berbagi: `?mode=pemula` (chrome uji disembunyikan, pengukuran tetap penuh),
+`?mode=expert` (timer dan sorot tampil), dan `?mode=freeroam` (**jelajah bebas** — tanpa tugas dan
+tanpa timer, durasi tetap direkam). Pilihan mode tercatat di kolom `Mode_sesi` CSV. Tanpa `?mode=`
+dan tanpa `config.modeSesi`, mode yang dipakai adalah **`expert`**. Di jalur publik (`--public`)
+terminal mencetak **dua** tautan per slot — pemula dan jelajah bebas, token sama.
 
 > Jalankan **satu sesi uji-coba** (`P0`) lebih dulu, lalu hapus/arsipkan hasilnya
 > (`data/results.json`) sebelum 5 sesi nyata. Lebih baik menemukan masalah teknis di `P0`
@@ -40,6 +42,9 @@ Tanpa `?mode=` dan tanpa `config.modeSesi`, mode yang dipakai adalah **`expert`*
 6. Catat di buku: kode, ID tugas, apa yang membingungkan, kapan terjadi. Format bebas, yang
    penting ada `P?` + `T?` + jam.
 7. Setelah Langkah 4, tekan `Mulai sesi baru` untuk partisipan berikutnya.
+8. **Pilot / eksplorasi?** Pakai `?mode=freeroam`: peserta menjelajah prototipe tanpa tugas dan
+   tanpa timer (durasi tetap direkam, baris `BEBAS` di CSV). Cocok sebelum tugas sungguhan untuk
+   memanaskan peserta; jangan campur dengan skor tugas saat menghitung efektivitas.
 
 ## 3. Yang direkam otomatis vs manual
 
@@ -106,7 +111,8 @@ Dipakai bila peserta mengerjakan sendiri dari internet tanpa kamu dampingi.
 2. **Kode terkunci.** Peserta tidak mengetik kode; kolomnya terisi dari tautannya. Karakteristik
    dan pengalaman tetap mereka isi sendiri.
 3. **Pakai `?mode=pemula`.** Timer, chip progres, dan tombol sorot disembunyikan; pengukuran
-   tetap penuh.
+   tetap penuh. Untuk pilot/eksplorasi tanpa tugas, kirim tautan `?mode=freeroam` (slot sama,
+   token sama; timer disembunyikan, durasi tetap direkam sebagai baris `BEBAS`).
 4. **Think-aloud tidak jalan tanpa penguji.** Gantinya: minta peserta menulis alasan di kolom
    komentar dan di pertanyaan lanjutan, atau tetap dampingi lewat video call.
 5. **Jangan tutup laptop, jangan restart server.** Kalau server dijalankan ulang, URL *dan* token

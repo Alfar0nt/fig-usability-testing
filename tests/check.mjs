@@ -274,6 +274,25 @@ const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8")
 assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
 assert.match(agentsDoc, /kolom input/i);
+// Fase 5: dokumen menyebut mode jelajah bebas, nilaiContoh, dan config.server.hasil.
+assert.match(agentsDoc, /jelajah bebas/i);
+assert.match(agentsDoc, /nilaiContoh/);
+assert.match(agentsDoc, /config\.server\.hasil/);
+
+// Fase 5: demo/config.json konsisten dengan demo/prototype-map.json.
+const demoConfig = JSON.parse(readFileSync(new URL("../demo/config.json", import.meta.url), "utf8"));
+const demoMapDoc = JSON.parse(readFileSync(new URL("../demo/prototype-map.json", import.meta.url), "utf8"));
+const namaFrameDemo = new Set(demoMapDoc.frames.map((f) => f.name));
+assert.equal(demoConfig.tugas.items.length, 5, "demo harus punya 5 tugas");
+for (const t of demoConfig.tugas.items) {
+  assert.ok(namaFrameDemo.has(t.start), `tugas demo ${t.id}: start "${t.start}" tidak ada di peta`);
+  assert.ok(namaFrameDemo.has(t.goal), `tugas demo ${t.id}: goal "${t.goal}" tidak ada di peta`);
+  assert.notEqual(t.start, t.goal);
+}
+assert.equal(demoConfig.aturanInput.length, 1, "demo harus punya tepat satu aturanInput");
+assert.ok(typeof demoConfig.aturanInput[0].cocok === "string");
+assert.ok(typeof demoConfig.aturanInput[0].nilaiContoh === "string");
+assert.ok(typeof demoConfig.server?.hasil === "string" && !demoConfig.server.hasil.startsWith("/"), "demo/config.json server.hasil harus path relatif");
 
 // F2.7: rekaman v1 (tanpa kolom fase 2) tetap terbaca; kolom baru kosong.
 const v1 = JSON.parse(readFileSync(new URL("./fixtures/results-lama.json", import.meta.url), "utf8"));
