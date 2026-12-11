@@ -1,4 +1,4 @@
-import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, nilaiContohUntuk, gabungInput, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, nilaiContohUntuk, gabungInput, bagianTampil, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
@@ -31,9 +31,22 @@ function headerToken() {
 }
 function showStep(step) {
   session.ui.step = step;
-  for (const element of steps) element.hidden = Number(element.dataset.step) !== step;
-  app.classList.toggle("testing", step === 2);
-  document.body.classList.toggle("tugas-aktif", step === 2);
+  for (const element of steps) element.hidden = !bagianTampil(step).includes(Number(element.dataset.step));
+  const testing = step === 2 || step === 3;
+  app.classList.toggle("testing", testing);
+  document.body.classList.toggle("tugas-aktif", testing);
+  document.body.classList.toggle("lembar-terbuka", step === 3);
+  if (step === 3) {
+    document.body.classList.add("is-running");
+    $("#stage").classList.add("is-locked");
+    $("#stage").inert = true;
+    $("#kartuMisi").hidden = true;
+    $("#dockPil").hidden = true;
+    $("#likert input")?.focus();
+  } else {
+    document.body.classList.remove("is-running");
+    $("#stage").inert = false;
+  }
   save();
 }
 function attemptNumber(code) {
@@ -399,6 +412,7 @@ function bukaFollowUp(taskId) {
   $("#followUpError").hidden = true;
   $("#btnLanjutKuesioner").disabled = true;
   $("#followUpModal").hidden = false;
+  $("#followUpBody").querySelector("input, textarea")?.focus();
   updateTombolFollowUp();
 }
 function semuaFollowUpWajibTerjawab() {
@@ -416,6 +430,7 @@ function updateTombolFollowUp() {
 function tutupFollowUp() {
   $("#followUpModal").hidden = true;
   $("#btnLanjutKuesioner").disabled = false;
+  $("#btnLanjutKuesioner").focus();
 }
 function simpanFollowUp() {
   if (!$("#followUpModal").hidden && !semuaFollowUpWajibTerjawab()) {

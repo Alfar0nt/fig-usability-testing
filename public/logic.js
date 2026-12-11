@@ -102,6 +102,10 @@ export function inputDisimpan(jenis) {
   return String(jenis ?? "").toLowerCase() !== "password";
 }
 
+export function bagianTampil(step) {
+  return step === 3 ? [2, 3] : [step];
+}
+
 export function nilaiContohUntuk(hotspot) {
   const input = hotspot?.input || {};
   return Object.hasOwn(input, "nilaiContoh") ? input.nilaiContoh : `Contoh ${hotspot?.name}`.trim();

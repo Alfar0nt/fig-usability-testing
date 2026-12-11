@@ -7,6 +7,10 @@ import path from "node:path";
 import { once } from "node:events";
 import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah, kartuAwal } from "../public/logic.js";
 import * as logic from "../public/logic.js";
+assert.deepEqual(logic.bagianTampil(3), [2, 3]);
+assert.deepEqual(logic.bagianTampil(2), [2]);
+assert.deepEqual(logic.bagianTampil(1), [1]);
+assert.deepEqual(logic.bagianTampil(4), [4]);
 import { createServer, parseArgs, renderAdmin } from "../server.mjs";
 import { perintahManual } from "../tools/tunnel.mjs";
 
@@ -150,6 +154,9 @@ assert.deepEqual(logic.gabungInput([{ nama: "Cari", terisi: true, panjang: 6, ni
 assert.match(appSource, /hotspot-input/);
 assert.match(appSource, /srStatus/);
 assert.doesNotMatch(appSource, /jadwalkanCatatInput/);
+assert.match(cssSource, /\.lembar[^{}]*\{[^}]*width\s*:\s*[^;]*50vw/i);
+assert.match(cssSource, /\.lembar-terbuka[^{}]*#viewport[^{}]*\{[^}]*margin-left/i);
+assert.match(appSource, /bagianTampil\(3\)|bagianTampil\(step\)/);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);
