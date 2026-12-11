@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -11,8 +11,20 @@ assert.deepEqual(logic.bagianTampil(3), [2, 3]);
 assert.deepEqual(logic.bagianTampil(2), [2]);
 assert.deepEqual(logic.bagianTampil(1), [1]);
 assert.deepEqual(logic.bagianTampil(4), [4]);
-import { createServer, parseArgs, renderAdmin } from "../server.mjs";
+import { createServer, parseArgs, renderAdmin, barisTautanSlot, daftarTautanHtml, pathHasil } from "../server.mjs";
 import { perintahManual } from "../tools/tunnel.mjs";
+
+// Fase 5.1: tautan freeroam di jalur publik (token sama, dua tautan per slot).
+assert.deepEqual(barisTautanSlot("https://x.trycloudflare.com", "abc", "P1"), [
+  "P1: https://x.trycloudflare.com/?t=abc&mode=pemula",
+  "P1 (jelajah bebas): https://x.trycloudflare.com/?t=abc&mode=freeroam",
+]);
+assert.match(daftarTautanHtml("https://x.trycloudflare.com", new Map([["abc", "P1"]])), /mode=freeroam/);
+
+// Fase 5.2: config.server.hasil menentukan berkas hasil (default data/results.json).
+assert.ok(pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json").endsWith("data/demo-results.json"));
+assert.equal(pathHasil({}, "data/results.json"), path.resolve("data/results.json"));
+assert.throws(() => pathHasil({ server: { hasil: "/etc/passwd" } }, "data/results.json"), /relatif/i);
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
 assert.equal(kategoriKlik(6), "target-kekecilan");
@@ -354,6 +366,9 @@ assert.equal((await fetch(`${pbase}/admin.csv?t=${pub.publik.tokenAdmin}`)).stat
 // token peserta TIDAK boleh membuka rute penguji
 const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")[0];
 assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
+pub.setPublicBase("https://uji.trycloudflare.com");
+const adminPub = await (await fetch(`${pbase}/admin?t=${pub.publik.tokenAdmin}`)).text();
+assert.match(adminPub, /mode=freeroam/);
 // non-publik: perilaku lama utuh
 assert.equal((await fetch(`${base}/admin`)).status, 200);
 
@@ -388,9 +403,21 @@ const kosongSumberConfig = path.join(dirPub, "config-kosong.json");
 await writeFile(kosongSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "" } }), "utf8");
 assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r3.json"), prototypeDir: "tests/fixtures", configPath: kosongSumberConfig, dataDir: dirPub }), /sumber/i);
 
+  // Fase 5.2: config.server.hasil mengarahkan berkas hasil (E2E), tanpa resultsPath eksplisit.
+  const srvHasil = createServer({ prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config-hasil.json" });
+  srvHasil.listen(0, "127.0.0.1");
+  await once(srvHasil, "listening");
+  const baseHasil = `http://127.0.0.1:${srvHasil.address().port}`;
+  await fetch(`${baseHasil}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kode: "P1", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-11T00:00:00Z", tugas: [], kuesioner: { S1: 5 }, komentar: "" }) });
+  const hasilPath = path.resolve("data/uji-hasil-config.json");
+  assert.ok(existsSync(hasilPath), "berkas hasil uji harus tercipta sesuai config.server.hasil");
+  srvHasil.close();
+  await once(srvHasil, "close");
+
 } finally {
   srv.close();
   await once(srv, "close");
+  rmSync(path.resolve("data/uji-hasil-config.json"), { force: true });
 }
 
 // Verifikasi browser dihintakan secara eksplisit (RUN_BROWSER=1) karena CDP/Playwright
@@ -431,11 +458,20 @@ if (process.env.RUN_BROWSER === "1") {
     // dan #stage tetap inert -> peserta melihat lembar misi di dalam fullscreen.
     await page.locator("#kartuMisi #btnMulai").click();
     await page.goto("http://127.0.0.1:8099/?mode=freeroam", { waitUntil: "networkidle" });
+    await page.locator("#kartuMisi #btnMulai").waitFor({ state: "visible" });
+    await page.waitForTimeout(600);
+    const dbg = await page.evaluate(() => { const el = document.querySelector("#timer"); const sj = document.querySelector("#btnSelesaiJelajah"); let ms; try { ms = JSON.parse(localStorage.getItem("fig_usability_session_v1"))?.mode_sesi; } catch {}; return { hidden: el?.hidden, ha: el?.hasAttribute("hidden"), at: el ? Array.from(el.attributes).map(a => a.name) : null, oh: el?.outerHTML.slice(0, 120), sj: sj?.hidden, sjTxt: sj?.textContent, url: location.search, ms }; });
+    assert.equal(dbg.hidden, true, "timer tersembunyi pada kartu misi freeroam sebelum mulai (dbg: " + JSON.stringify(dbg) + ")");
     await page.locator("#kartuMisi #btnMulai").click();
-    const freeroam = await page.evaluate(() => ({ misi: !document.querySelector("#kartuMisi").hidden, aktif: JSON.parse(localStorage.getItem("fig_usability_session_v1")).ui.tugasAktif?.id ?? null, inert: document.querySelector("#stage").inert }));
+    assert.equal(await page.evaluate(() => document.querySelector("#timer").hidden), true, "timer tersembunyi saat jelajah bebas aktif");
+    const freeroam = await page.evaluate(() => ({ misi: !document.querySelector("#kartuMisi").hidden, aktif: JSON.parse(localStorage.getItem("fig_usability_session_v1")).ui.tugasAktif?.id ?? null, inert: document.querySelector("#stage").inert, timerHidden: document.querySelector("#timer").hidden }));
     assert.ok(!freeroam.misi, `kartu misi freeroam harus tertutup, dapat ${JSON.stringify(freeroam)}`);
     assert.equal(freeroam.aktif, "BEBAS", `tugas aktif freeroam harus BEBAS, dapat ${freeroam.aktif}`);
     assert.equal(freeroam.inert, false, "stage tidak boleh inert saat jelajah bebas");
+    assert.equal(freeroam.timerHidden, true, "timer tersembunyi saat jelajah bebas (evaluate)");
+    await page.goto("http://127.0.0.1:8099/?mode=expert", { waitUntil: "networkidle" });
+    await page.locator("#timer").waitFor({ state: "visible" });
+    assert.equal(await page.evaluate(() => document.querySelector("#timer").hidden), false, "timer tampak pada mode expert");
     assert.deepEqual(errors, [], `error browser: ${errors.join(" | ")}`);
     await page.close();
     browserResult = "BROWSER OK 1366x768; scenario visible; no scroll; console errors=0";
