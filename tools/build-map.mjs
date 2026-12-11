@@ -14,6 +14,12 @@ function validJenis(jenis, label) {
   return nilai;
 }
 
+function nilaiContohDari(aturan) {
+  if (!Object.hasOwn(aturan, "nilaiContoh")) return undefined;
+  if (typeof aturan.nilaiContoh !== "string") throw new Error("aturanInput nilaiContoh harus string.");
+  return aturan.nilaiContoh;
+}
+
 function pageOf(raw) {
   if (raw && raw.type === "PAGE") return raw;
   const byId = (raw?.pages || []).find((p) => p.id === 1);
@@ -240,8 +246,9 @@ export function buildMap(raw, config = {}) {
       const aturan = cocokAturan(it.node?.name, entriCocok);
       if (aturan) terpakai.add(aturan);
       const jenis = aturan ? validJenis(aturan.jenis, aturan.label || it.node?.name) : null;
+      const nilaiContoh = aturan ? nilaiContohDari(aturan) : undefined;
       const hotspot = aturan
-        ? { name: it.node?.name ?? "", kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: aturan.label || it.node?.name || "Input", jenis } }
+        ? { name: it.node?.name ?? "", kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: aturan.label || it.node?.name || "Input", jenis, ...(nilaiContoh !== undefined && { nilaiContoh }) } }
         : { name: it.node?.name ?? "", kind: it.kind, x, y, w, h, target };
       const key = [hotspot.x, hotspot.y, hotspot.w, hotspot.h, hotspot.target, hotspot.kind].join("|");
       if (seen.has(key)) {
@@ -270,7 +277,8 @@ export function buildMap(raw, config = {}) {
     if (x < 0 || y < 0 || x + w > viewBox.width + 1e-9 || y + h > viewBox.height + 1e-9) {
       throw new Error(`Hotspot input "${label}" frame "${frame.name}" di luar viewBox ${viewBox.width}x${viewBox.height}.`);
     }
-    frame.hotspots.push({ name: label, kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: label, jenis: validJenis(aturan.jenis, label) } });
+    const nilaiContoh = nilaiContohDari(aturan);
+    frame.hotspots.push({ name: label, kind: "input", x, y, w, h, target: null, tipe: "input", input: { nama: label, jenis: validJenis(aturan.jenis, label), ...(nilaiContoh !== undefined && { nilaiContoh }) } });
   }
 
   for (const frame of frames) {

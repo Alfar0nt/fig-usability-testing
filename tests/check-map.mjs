@@ -102,6 +102,12 @@ assert.equal(mapInputCocok.frames[0].hotspots[0].kind, "navigate");
 assert.equal(mapInputCocok.frames[0].hotspots[1].kind, "input");
 assert.equal(mapInputCocok.frames[0].hotspots[1].target, null);
 assert.deepEqual(mapInputCocok.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks" });
+// Fase 4: nilaiContoh diteruskan apa adanya, termasuk string kosong.
+const mapNilai = buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", label: "Cari", nilaiContoh: "sepatu" }] }));
+assert.deepEqual(mapNilai.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks", nilaiContoh: "sepatu" });
+const mapKosong = buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", label: "Cari", nilaiContoh: "" }] }));
+assert.deepEqual(mapKosong.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks", nilaiContoh: "" });
+assert.throws(() => buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", nilaiContoh: 5 }] })), /nilaiContoh/);
 
 // F2.2: entri "cocok" tanpa hasil -> gagal keras.
 assert.throws(
