@@ -17,6 +17,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .badge, .progress, .timer { white-space: nowrap; font-size: .88rem; }
 .badge { padding: .12rem .5rem; border-radius: 1rem; background: #ffffff20; }
 .chips { display: flex; gap: .25rem; }
+.chips[hidden] { display: none; }
 .chips span { min-width: 1.8rem; padding: .1rem .3rem; border-radius: .3rem; background: #ffffff1a; text-align: center; font-size: .78rem; }
 .chips span[data-status="Berhasil"] { background: #176448; }
 .chips span[data-status="Gagal"] { background: #9d312b; }

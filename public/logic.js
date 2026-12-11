@@ -106,6 +106,12 @@ export function bagianTampil(step) {
   return step === 3 ? [2, 3] : [step];
 }
 
+export function validasiPeta(map, mode) {
+  if (!map?.viewBox || !Array.isArray(map.frames) || !map.frames.length) return "Peta prototipe belum lengkap: frame tidak ada.";
+  if (!Array.isArray(map.tasks) || (!map.tasks.length && mode !== "freeroam")) return "Peta belum punya daftar tugas.";
+  return null;
+}
+
 export function nilaiContohUntuk(hotspot) {
   const input = hotspot?.input || {};
   return Object.hasOwn(input, "nilaiContoh") ? input.nilaiContoh : `Contoh ${hotspot?.name}`.trim();

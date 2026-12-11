@@ -157,6 +157,14 @@ assert.doesNotMatch(appSource, /jadwalkanCatatInput/);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*width\s*:\s*[^;]*50vw/i);
 assert.match(cssSource, /\.lembar-terbuka[^{}]*#viewport[^{}]*\{[^}]*margin-left/i);
 assert.match(appSource, /bagianTampil\(3\)|bagianTampil\(step\)/);
+// Fase 4: freeroam boleh dipakai pada peta tanpa tugas.
+assert.equal(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "freeroam"), null);
+assert.match(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "expert"), /tugas/i);
+assert.match(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [], tasks: [{ id: "T1" }] }, "expert"), /frame/i);
+assert.match(appSource, /Mulai menjelajah/);
+assert.match(appSource, /Selesai menjelajah/);
+assert.match(appSource, /["']BEBAS["']/);
+assert.doesNotMatch(appSource, /taskById\(active\.id\)\.goal/);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);
