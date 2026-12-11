@@ -238,7 +238,7 @@ assert.match(appSource, /session\.pengalaman = experience;[\s\S]*?terapkanMode\(
 
 // F2.6: ekspor & dokumen fase 2.
 const rootConfig = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
-for (const key of ["modeSesi", "tampilan", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
+for (const key of ["modeSesi", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
 const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
 assert.match(adminHtml, /\?mode=pemula/);
 assert.match(adminHtml, /\?mode=expert/);
@@ -398,7 +398,7 @@ if (process.env.RUN_BROWSER === "1") {
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("http://127.0.0.1:8091/", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:8099/", { waitUntil: "networkidle" });
     await page.locator("#kode").fill("P1");
     await page.locator("#karakteristik").fill("Fixture browser test");
     await page.locator('input[name="pengalaman"][value="Pernah"]').check();
@@ -407,6 +407,7 @@ if (process.env.RUN_BROWSER === "1") {
     const dims = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, scenario: document.querySelector("#skenario").getBoundingClientRect().toJSON(), visible: !document.querySelector("#skenario").hidden, viewport: document.querySelector("#viewport").getBoundingClientRect().toJSON() }));
     assert.ok(await scenario.isVisible(), "teks skenario harus selalu terlihat");
     assert.ok(dims.scenario.width > 0 && dims.scenario.height > 0, "skenario tidak terpotong");
+    assert.ok(dims.viewport.left > dims.width * 0.45 && dims.viewport.width < dims.width, "stage terlihat di separuh kanan saat lembar terbuka");
     const styled = await page.evaluate(() => ({ overflowY: getComputedStyle(document.documentElement).overflowY, bodyOverflowY: getComputedStyle(document.body).overflowY }));
     assert.ok(!styled.overflowY.includes("scroll") && !styled.bodyOverflowY.includes("scroll"), `scrollbar aktif: ${JSON.stringify(styled)}`);
     assert.deepEqual(errors, [], `error browser: ${errors.join(" | ")}`);
