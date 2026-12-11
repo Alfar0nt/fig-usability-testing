@@ -1,101 +1,223 @@
 {
-  "generated": "2026-12-10T18:49:02.366Z",
-  "source": "demo#Demo",
+  "generated": "2026-12-11T17:12:46.674Z",
+  "source": "demo#Demo Futsal",
   "viewBox": {
     "width": 1440,
     "height": 900
   },
   "frames": [
     {
-      "id": 1,
+      "id": 3,
       "name": "01 Beranda",
-      "image": "frames/01.png",
+      "image": "frames/3.png",
       "role": "customer",
       "hotspots": [
         {
-          "name": "Tombol ke Form Booking",
+          "name": "CTA Cari Lapangan",
           "kind": "navigate",
-          "x": 100,
-          "y": 100,
-          "w": 260,
+          "x": 120,
+          "y": 560,
+          "w": 320,
           "h": 64,
-          "target": 2
+          "target": 12
         },
         {
-          "name": "Tombol ke Pembayaran",
+          "name": "Menu",
           "kind": "overlay",
-          "x": 100,
-          "y": 200,
-          "w": 260,
-          "h": 64,
-          "target": 3
-        },
-        {
-          "name": "Bantuan belum berfungsi",
-          "kind": "navigate",
-          "x": 100,
-          "y": 300,
-          "w": 260,
-          "h": 64,
-          "target": null
+          "x": 1320,
+          "y": 24,
+          "w": 96,
+          "h": 40,
+          "target": 79
         }
       ]
     },
     {
-      "id": 2,
-      "name": "02 Form Booking",
-      "image": "frames/02.png",
+      "id": 12,
+      "name": "02 Cari Lapangan",
+      "image": "frames/12.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Kembali",
+          "kind": "navigate",
+          "x": 120,
+          "y": 112,
+          "w": 160,
+          "h": 48,
+          "target": 3
+        },
+        {
+          "name": "Kartu Lapangan 1",
+          "kind": "navigate",
+          "x": 120,
+          "y": 260,
+          "w": 360,
+          "h": 300,
+          "target": 13
+        },
+        {
+          "name": "Kartu Lapangan 2",
+          "kind": "navigate",
+          "x": 540,
+          "y": 260,
+          "w": 360,
+          "h": 300,
+          "target": 13
+        },
+        {
+          "name": "Kartu Lapangan 3",
+          "kind": "navigate",
+          "x": 960,
+          "y": 260,
+          "w": 360,
+          "h": 300,
+          "target": 13
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "03 Detail Lapangan",
+      "image": "frames/13.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Kembali",
+          "kind": "navigate",
+          "x": 120,
+          "y": 112,
+          "w": 160,
+          "h": 48,
+          "target": 12
+        },
+        {
+          "name": "Booking",
+          "kind": "navigate",
+          "x": 120,
+          "y": 700,
+          "w": 320,
+          "h": 64,
+          "target": 42
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "name": "04 Form Booking",
+      "image": "frames/42.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Catatan",
+          "kind": "input",
+          "x": 120,
+          "y": 560,
+          "w": 600,
+          "h": 120,
+          "target": null,
+          "tipe": "input",
+          "input": {
+            "nama": "Catatan",
+            "jenis": "teks",
+            "nilaiContoh": "Tolong siapkan bola"
+          }
+        },
+        {
+          "name": "Lanjut ke Pembayaran",
+          "kind": "navigate",
+          "x": 120,
+          "y": 720,
+          "w": 420,
+          "h": 64,
+          "target": 43
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "name": "05 Pembayaran",
+      "image": "frames/43.png",
+      "role": "customer",
+      "hotspots": [
+        {
+          "name": "Bayar",
+          "kind": "navigate",
+          "x": 120,
+          "y": 760,
+          "w": 320,
+          "h": 64,
+          "target": 44
+        },
+        {
+          "name": "Batal",
+          "kind": "navigate",
+          "x": 480,
+          "y": 760,
+          "w": 200,
+          "h": 48,
+          "target": 3
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "name": "06 Konfirmasi",
+      "image": "frames/44.png",
       "role": "customer",
       "hotspots": [
         {
           "name": "Kembali ke Beranda",
           "kind": "navigate",
-          "x": 800,
-          "y": 100,
-          "w": 180,
-          "h": 56,
-          "target": 1
-        },
-        {
-          "name": "Lanjut ke Pembayaran",
-          "kind": "navigate",
-          "x": 800,
-          "y": 200,
-          "w": 180,
-          "h": 56,
+          "x": 320,
+          "y": 760,
+          "w": 360,
+          "h": 64,
           "target": 3
-        },
-        {
-          "name": "Kotak Cari",
-          "kind": "input",
-          "x": 400,
-          "y": 620,
-          "w": 320,
-          "h": 44,
-          "target": null,
-          "tipe": "input",
-          "input": {
-            "nama": "Kotak Cari",
-            "jenis": "cari",
-            "nilaiContoh": "sepatu"
-          }
         }
       ]
     },
     {
-      "id": 3,
-      "name": "03 Pembayaran",
-      "image": "frames/03.png",
+      "id": 79,
+      "name": "07 Menu",
+      "image": "frames/79.png",
       "role": "customer",
       "hotspots": [
         {
-          "name": "Batal ke Beranda",
+          "name": "Beranda",
           "kind": "navigate",
-          "x": 800,
-          "y": 100,
-          "w": 180,
-          "h": 56,
-          "target": 1
+          "x": 460,
+          "y": 320,
+          "w": 520,
+          "h": 64,
+          "target": 3
+        },
+        {
+          "name": "Lapangan",
+          "kind": "navigate",
+          "x": 460,
+          "y": 400,
+          "w": 520,
+          "h": 64,
+          "target": 12
+        },
+        {
+          "name": "Pembayaran",
+          "kind": "navigate",
+          "x": 460,
+          "y": 480,
+          "w": 520,
+          "h": 64,
+          "target": 43
+        },
+        {
+          "name": "Bantuan",
+          "kind": "navigate",
+          "x": 460,
+          "y": 560,
+          "w": 520,
+          "h": 64,
+          "target": null
         }
       ]
     }
@@ -104,52 +226,52 @@
     {
       "id": "T1",
       "role": "customer",
-      "start": 1,
-      "goal": 2,
-      "skenario": "Buka form booking dari beranda.",
-      "indikator": "Form booking terbuka.",
-      "batasan": "Tanpa login."
+      "start": 3,
+      "goal": 12,
+      "skenario": "Dari beranda, buka daftar lapangan.",
+      "indikator": "Halaman daftar lapangan terbuka.",
+      "batasan": "Tanpa lewat menu."
     },
     {
       "id": "T2",
       "role": "customer",
-      "start": 1,
-      "goal": 3,
-      "skenario": "Buka halaman pembayaran lewat menu overlay.",
+      "start": 3,
+      "goal": 43,
+      "skenario": "Buka menu, pilih Pembayaran, lalu selesaikan sampai halaman pembayaran.",
       "indikator": "Halaman pembayaran terbuka.",
-      "batasan": "Satu percobaan."
+      "batasan": "Lewat menu (overlay), satu percobaan."
     },
     {
       "id": "T3",
       "role": "customer",
-      "start": 2,
-      "goal": 1,
-      "skenario": "Kembali ke beranda dari form booking.",
+      "start": 12,
+      "goal": 3,
+      "skenario": "Kembali ke beranda dari daftar lapangan.",
       "indikator": "Beranda tampil kembali.",
-      "batasan": "Tanpa mengisi form."
+      "batasan": "Tanpa mengubah filter."
     },
     {
       "id": "T4",
       "role": "customer",
-      "start": 2,
-      "goal": 3,
-      "skenario": "Lanjut dari form booking ke pembayaran.",
-      "indikator": "Halaman pembayaran terbuka.",
-      "batasan": "Satu kali lanjut."
+      "start": 42,
+      "goal": 43,
+      "skenario": "Isi kolom Catatan, lalu lanjut ke pembayaran.",
+      "indikator": "Kolom Catatan terisi dan halaman pembayaran terbuka.",
+      "batasan": "Catatan diisi sebelum menekan Lanjut."
     },
     {
       "id": "T5",
       "role": "customer",
-      "start": 3,
-      "goal": 1,
-      "skenario": "Batal membayar dan kembali ke beranda.",
+      "start": 43,
+      "goal": 3,
+      "skenario": "Batalkan pembayaran dan kembali ke beranda.",
       "indikator": "Beranda tampil kembali.",
-      "batasan": "Tanpa menyelesaikan pembayaran."
+      "batasan": "Tanpa menekan Bayar."
     }
   ],
   "meta": {
     "targetLuarPeta": [
-      "999"
+      "91"
     ],
     "duplikatDibuang": 0,
     "sumber": "figcraft"

@@ -153,9 +153,9 @@ assert.equal(figmaMap.frames[0].image, "frames/0-1.png");
 assert.equal(figmaMap.frames[0].hotspots[0].target, 2);
 assert.equal(figmaMap.frames[0].hotspots[1].kind, "overlay");
 
-// B2: peta demo 3 frame, 5 tugas berarah, ada overlay + target null.
+// B2: peta demo 7 frame (6 alur + 1 overlay), 5 tugas berarah, ada overlay + target null.
 const demoMap = readJson("demo/prototype-map.json");
-assert.equal(demoMap.frames.length, 3);
+assert.equal(demoMap.frames.length, 7);
 const demoHotspots = demoMap.frames.flatMap((f) => f.hotspots);
 assert.ok(demoHotspots.length > 0);
 assert.equal(demoMap.tasks.length, 5);
@@ -167,8 +167,41 @@ assert.ok(
   "minimal satu tugas punya hotspot menuju goal",
 );
 assert.ok(demoHotspots.some((h) => h.kind === "overlay"));
-assert.ok(demoHotspots.some((h) => h.target === null));
 assert.equal(demoHotspots.filter((h) => h.kind === "input").length, 1, "peta demo harus punya tepat satu hotspot input");
+const demoInput = demoHotspots.find((h) => h.kind === "input");
+assert.equal(demoInput.input?.jenis, "teks");
+assert.equal(typeof demoInput.input?.nilaiContoh, "string");
+// Satu-satunya hotspot buntu yang sah: "Bantuan" di halaman 2, di luar peta.
+assert.equal(demoMap.meta.targetLuarPeta.length, 1, "tepat satu destinasi di luar peta (08 Bantuan)");
+const buntu = demoHotspots.filter((h) => h.target === null && h.kind !== "input");
+assert.equal(buntu.length, 1, "tepat satu hotspot buntu non-input");
+assert.equal(buntu[0].name, "Bantuan");
+// Tiap hotspot di dalam viewBox.
+for (const frame of demoMap.frames) {
+  for (const h of frame.hotspots) {
+    assert.ok(h.x >= 0 && h.y >= 0, `${frame.name}: hotspot ${h.name} di luar viewBox`);
+    assert.ok(h.x + h.w <= demoMap.viewBox.width && h.y + h.h <= demoMap.viewBox.height, `${frame.name}: hotspot ${h.name} di luar viewBox`);
+  }
+}
+// Tiap goal terjangkau dari start lewat hotspot navigasi/overlay (BFS lokal, tanpa impor public/*).
+function terjangkau(peta, start, goal) {
+  const byId = new Map(peta.frames.map((f) => [f.id, f]));
+  const antre = [start];
+  const dilihat = new Set([start]);
+  while (antre.length) {
+    const id = antre.shift();
+    if (id === goal) return true;
+    for (const h of byId.get(id)?.hotspots || []) {
+      if (h.kind === "input" || h.target == null || dilihat.has(h.target)) continue;
+      dilihat.add(h.target);
+      antre.push(h.target);
+    }
+  }
+  return false;
+}
+for (const t of demoMap.tasks) {
+  assert.ok(terjangkau(demoMap, t.start, t.goal), `${t.id}: goal tidak terjangkau dari start`);
+}
 
 // B3: firewall ASCII murni + parameter port.
 const ps1 = readFileSync(join(ROOT, "scripts/allow-port.ps1"));
