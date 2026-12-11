@@ -927,3 +927,647 @@ assert.doesNotMatch(adminHtml, /trycloudflare/);
    setelah uji manual pemilik menemui kegagalan DNS pertama).
 9. Nol dependency npm; nol path `/mnt/` di berkas kiriman; `scripts/tunnel.sh` + `scripts/tunnel.ps1` (ASCII) ada; nol token di disk.
 10. Jalan di WSL dan Windows langsung (`node server.mjs` lokal di kedua lingkungan).
+
+
+# Fase 4 — Tampilan mirip Maze, input auto-isi, mode jelajah bebas
+
+**Goal:** Alur peserta mengikuti pola Maze — lembar misi kiri 50% sebelum tiap tugas, kartu
+instruksi yang tidak pernah menutup sendiri, kolom teks yang terisi sekali klik, pertanyaan
+pasca-tugas sebagai lembar kiri, dan satu mode jelajah bebas.
+
+**Spec:** [`docs/specs/2026-12-11-tampilan-maze-design.md`](../docs/specs/2026-12-11-tampilan-maze-design.md)
+
+## Global Constraints (Fase 4)
+
+- Node ≥ 20 stdlib, vanilla HTML/CSS/JS, **nol dependency npm**.
+- Jalan di WSL dan Windows langsung; semua teks berbahasa Indonesia.
+- `public/index.html`, `public/app.js`, `public/style.css` **tidak boleh** memuat literal
+  `T1`–`T5` / `S1`–`S7` (`tests/check.mjs` baris 100 menjaga ini).
+- Worker **tidak menyentuh** `.ai/*`, `docs/*`, `README.md`, `AGENTS.md` — itu wilayah Planner.
+- Tidak menyentuh gerbang token, `/admin`, `tools/tunnel.mjs`, atau jalur `--public`.
+- Setiap commit kecil dan berdiri sendiri; `node tests/check.mjs` + `node tests/check-map.mjs`
+  harus hijau sebelum commit.
+
+## Kontrak Nama Final Fase 4 (mengikat)
+
+| Hal | Nilai |
+|---|---|
+| Lembar (semua jenis) | `.lembar` — `position: fixed; left:0; top:0; bottom:0; width:min(max(320px,50vw),100vw); overflow:auto; z-index:30` |
+| Lembar misi | `#kartuMisi.lembar` — `role="dialog"` `aria-modal="true"` `aria-labelledby="kartuMisiJudul"` |
+| Isi lembar misi | `#kartuMisiProgress` ("Tugas n dari m" / "Semua tugas selesai"), `h2#kartuMisiJudul` (teks = `task.id`), `p#skenario` (skenario tugas — **id lama dipertahankan, dipindah ke sini**), `p#kartuMisiMeta` (indikator + batasan), `#btnMulai`, `#btnLanjutKuesioner` |
+| Kartu instruksi berjalan | `#dockPil` — wadah tetap kiri-bawah, state `.tertutup` menyisakan baris tombol saja; skenario di dalamnya = `#skenarioDock` |
+| Tombol dock | `#btnDock` — "Sembunyikan instruksi" / "Tampilkan instruksi" |
+| Kelas lembar terbuka | `body.lembar-terbuka` — `#viewport` diberi `margin-left` selebar lembar, lalu `updateScale()` dipanggil ulang |
+| Pengumuman pembaca layar | `#srStatus` — `<p role="status" class="sr-only">` di `index.html` |
+| Kolom auto-isi | `<button type="button" class="hotspot-input" data-index="<n>">` di dalam `#inputLayer`; **tetap aktif** setelah diklik (klik ulang idempoten) |
+| Nilai contoh | `aturanInput[].nilaiContoh` (string opsional; `""` **sah** = kolom kosong) → `hotspot.input.nilaiContoh` |
+| Rekaman jelajah bebas | `{ id: "BEBAS", role: "-", status: "Bebas", selesai_via: "manual", waktu_detik, jumlah_langkah, jumlah_kesalahan, jumlah_navigasi_buntu, jumlah_klik_tanpa_data, kesalahan_hambatan, jalur, kriteria_sukses: null, jalur_diharapkan: null, jalur_cocok: null, input }` |
+| Mode | `modeSesiSah()` mengembalikan `"pemula" \| "expert" \| "freeroam" \| null` |
+| Config pensiun | kunci `tampilan` dihapus dari `config.json`, `demo/config.json`, `tests/fixtures/config.json` |
+
+Fungsi murni baru di `public/logic.js` (dipakai klien **dan** tes):
+
+```
+bagianTampil(step: number) -> number[]           // step 3 -> [2, 3]; lainnya -> [step]
+kartuAwal(session, tasks) -> "aktif" | "misi" | "selesai"
+validasiPeta(map, mode) -> string | null         // null = siap dipakai
+nilaiContohUntuk(hotspot) -> string              // "" bila nilaiContoh ada tapi kosong
+gabungInput(lama: object[], baru: object[]) -> object[]
+```
+
+## File Structure (Fase 4)
+
+| Berkas | Tanggung jawab |
+|---|---|
+| `public/logic.js` | Fungsi murni: mode, tampilan langkah, validasi peta, nilai contoh, gabung input, ringkasan |
+| `public/index.html` | Markup: lembar misi, dock, lembar pertanyaan, `#srStatus`; hapus `#startPrompt` + `#btnMulai` topbar |
+| `public/style.css` | Lembar kiri, `body.lembar-terbuka`, dock, tombol auto-isi, `.sr-only` |
+| `public/app.js` | Rangkaian state: kartu misi, dock, auto-isi, langkah 3 menumpang stage, freeroam |
+| `tools/build-map.mjs` | Validasi + teruskan `nilaiContoh` |
+| `tests/check.mjs`, `tests/check-map.mjs` | Kontrak baru + blok `RUN_BROWSER=1` diperbarui |
+| `config.json`, `demo/config.json`, `tests/fixtures/config.json` | Buang `tampilan`, tambah contoh `nilaiContoh` |
+
+## Review Focus (Fase 4)
+
+1. **Muat ulang di langkah 2 sebelum menekan Mulai** — peserta harus melihat lembar misi, bukan
+   stage gelap tanpa tombol. Tes: `kartuAwal` (Task 4.3) + cabang "selesai".
+2. **`setLocked()` masih menyentuh `#startPrompt`** (`public/app.js:95-99`) — setelah elemen itu
+   dihapus, setiap `renderTask()` akan melempar. Tes: Task 4.3 memastikan `#startPrompt` tidak
+   disebut lagi di `app.js`.
+3. **Prototipe di bawah lembar** — stage 1440×900 diskalakan dari lebar viewport penuh
+   (`public/app.js:123-137`); tanpa `body.lembar-terbuka` prototipe tertutup/terpotong.
+   Cek di Task 4.8 (ukuran aktual, bukan hanya ada kelas).
+4. **Freeroam pada peta tanpa tugas** — `session.ui.frameId` saat ini diambil dari
+   `map.tasks[0].start` (`public/app.js:525`); harus jatuh ke `map.frames[0].id`. Tes:
+   `validasiPeta` (Task 4.7) + E2E.
+5. **Klik kolom teks dua kali, atau pindah tugas** — rekaman tidak boleh berganda, tombol tidak
+   boleh mati (spec §14), nilai tugas lama tidak boleh bocor. Tes: `gabungInput` (Task 4.5).
+
+---
+
+## Worker 1 — kode (`feat/tampilan-maze`)
+
+Satu worker, satu checkout (tanpa worktree). Ruling `LESSONS.md` §8: `logic.js` dan
+`tests/check.mjs` disentuh hampir semua task, jadi dua worker bertabrakan tanpa untung.
+
+### Task 4.1: `public/logic.js` — mode freeroam + baris BEBAS di ringkasan
+
+**Files:** Modify `public/logic.js:138-141` (mode), `public/logic.js:213-260` (computeSummary),
+Test `tests/check.mjs` (setelah blok `modeSesiSah` yang sudah ada, sekitar baris 62).
+
+**Interfaces:**
+- Produces: `modeSesiSah("freeroam") === "freeroam"`; `computeSummary` mengisi `observation`
+  untuk id yang hanya ada di rekaman (`"BEBAS"`), tetapi `successRate`/`efficiency`/narasi tetap
+  hanya memuat id dari `konteks.tasks`.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check.mjs`:
+
+```js
+// Fase 4: mode jelajah bebas.
+assert.equal(modeSesiSah("freeroam"), "freeroam");
+assert.equal(modeSesiSah("Bebas"), null);
+// Fase 4: rekaman BEBAS muncul di observation, tidak mengotori successRate.
+const SESI_BEBAS = [{ kode: "P1", tugas: [{ id: "BEBAS", status: "Bebas", waktu_detik: 42,
+  jumlah_langkah: 3, kesalahan_hambatan: [{ layar: "01 Awal", x: 1, y: 1, kategori_klik: "berdekatan" }],
+  jalur: [1, 2] }], kuesioner: { S1: 4 } }];
+const sumB = computeSummary(SESI_BEBAS, { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "x" }] });
+assert.ok(sumB.observation.some((row) => row.tugas === "BEBAS"));
+assert.equal(sumB.observation.find((row) => row.tugas === "BEBAS").waktu, 42);
+assert.equal(sumB.successRate.some((row) => row.tugas === "BEBAS"), false);
+assert.equal(sumB.distribusiKategori.berdekatan, 1);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → gagal di
+  `modeSesiSah("freeroam")`.
+
+- [x] **Step 3: Implementasikan.** `modeSesiSah`: tambahkan `|| teks === "freeroam"`.
+  `computeSummary`: tepat sebelum loop observasi hitung
+  `const semuaIds = [...new Set([...taskIds, ...sessions.flatMap((session) => (session.tugas || []).map((task) => task.id))])];`
+  lalu ganti `for (const id of taskIds)` **hanya pada loop observasi** (`for (const session of sessions) for (const id of taskIds) {`) menjadi `for (const id of semuaIds) {`. Loop lain tetap `taskIds`.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(logic): mode freeroam + baris BEBAS di observation"`
+
+### Task 4.2: `tools/build-map.mjs` — `nilaiContoh`
+
+**Files:** Modify `tools/build-map.mjs:209-275`, Test `tests/check-map.mjs`.
+
+**Interfaces:**
+- Consumes: `aturanInput[].nilaiContoh` (string opsional; `""` sah).
+- Produces: `hotspot.input.nilaiContoh` **hanya** bila kunci itu ada; tanpa kunci, bentuk
+  `input` tetap `{ nama, jenis }` sehingga `tests/check-map.mjs:104` tidak berubah.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check-map.mjs`:
+
+```js
+// Fase 4: nilaiContoh diteruskan apa adanya, termasuk string kosong.
+const mapNilai = buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", label: "Cari", nilaiContoh: "sepatu" }] }));
+assert.deepEqual(mapNilai.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks", nilaiContoh: "sepatu" });
+const mapKosong = buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", label: "Cari", nilaiContoh: "" }] }));
+assert.deepEqual(mapKosong.frames[0].hotspots[1].input, { nama: "Cari", jenis: "teks", nilaiContoh: "" });
+// Fase 4: nilaiContoh bukan string -> gagal keras.
+assert.throws(() => buildMap(figcraftRaw, cfg({ aturanInput: [{ cocok: "cta 03", jenis: "teks", nilaiContoh: 5 }] })), /nilaiContoh/);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-map.mjs`.
+
+- [x] **Step 3: Implementasikan.** Helper `nilaiContohDari(aturan)`: `undefined` bila
+  `!Object.hasOwn(aturan, "nilaiContoh")`, lempar `Error("aturanInput ... nilaiContoh harus string")`
+  bila bukan string, selain itu kembalikan nilainya. Sisipkan lewat
+  `...(nilai !== undefined && { nilaiContoh: nilai })` di **dua** tempat (entri `cocok` dan manual).
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-map.mjs` → `OK check-map`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(build-map): teruskan nilaiContoh ke hotspot input"`
+
+### Task 4.3: Lembar misi per tugas (termasuk cabang "semua tugas selesai")
+
+**Files:** Modify `public/index.html`, `public/style.css`, `public/app.js` (`setLocked`,
+`renderTask`, `startTask`, `init`), `public/logic.js` (`kartuAwal`), Test `tests/check.mjs`.
+
+**Interfaces:**
+- Consumes: `remainingTasks`, `activeTask`, `taskById`.
+- Produces: `kartuAwal(session, tasks) -> "aktif"|"misi"|"selesai"`;
+  `tampilKartuMisi(status: "aktif"|"misi"|"selesai")`; `#btnMulai` hanya hidup di `#kartuMisi`;
+  `setLocked()` tidak menyebut `#startPrompt` lagi.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check.mjs`:
+
+```js
+// Fase 4: lembar misi menggantikan #startPrompt dan tombol Mulai di topbar.
+assert.match(indexSource, /id=["']kartuMisi["']/);
+assert.match(indexSource, /id=["']kartuMisiJudul["']/);
+assert.match(indexSource, /id=["']kartuMisiProgress["']/);
+assert.match(indexSource, /id=["']kartuMisi["'][\s\S]*?id=["']btnMulai["']/);
+assert.match(indexSource, /id=["']skenario["']/); // id lama, sekarang di dalam lembar misi
+assert.doesNotMatch(indexSource, /id=["']startPrompt["']/);
+assert.doesNotMatch(appSource, /startPrompt/);
+assert.doesNotMatch(indexSource, /<header[^>]*class=["']topbar["'][\s\S]*?id=["']btnMulai["']/);
+// Fase 4: tiga cabang kartu saat memuat ulang di langkah 2.
+assert.equal(kartuAwal({ ui: { tugasAktif: { id: "T1" } } }, [{ id: "T1" }, { id: "T2" }]), "aktif");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [] }, [{ id: "T1" }]), "misi");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [{ id: "T1" }] }, [{ id: "T1" }]), "selesai");
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs` → `kartuAwal is not defined`.
+
+- [x] **Step 3: Implementasikan.**
+  `kartuAwal`: `"aktif"` bila `session.ui?.tugasAktif`; `"selesai"` bila semua `tasks` punya
+  rekaman di `session.tugas`; selain itu `"misi"`.
+  `index.html`: `<section id="kartuMisi" class="lembar" role="dialog" aria-modal="true" aria-labelledby="kartuMisiJudul">`
+  berisi `#kartuMisiProgress`, `h2#kartuMisiJudul`, `p#skenario`, `p#kartuMisiMeta`,
+  `div.lembar-aksi` dengan `#btnMulai` **dan** `#btnLanjutKuesioner` (dipindah dari topbar).
+  Hapus `#startPrompt`, hapus `#btnMulai` dari topbar. Tambah `<p id="srStatus" role="status" class="sr-only"></p>`.
+  `app.js`: hapus baris `$("#startPrompt")` dari `setLocked()`; `renderTask()` memanggil
+  `tampilKartuMisi(kartuAwal(session, map.tasks))` dan mengisi
+  judul/progress/skenario/meta; state `"selesai"` → progress "Semua tugas selesai",
+  `#btnMulai` disembunyikan, `#btnLanjutKuesioner` tampil.
+  `tampilKartuMisi("misi"|"selesai")` menambah `body.lembar-terbuka`, menyetel `inert` pada
+  `#stage` + `.topbar`, memfokuskan `#btnMulai` (atau `#btnLanjutKuesioner` bila selesai), dan
+  memanggil `updateScale()`; `"aktif"` melepas semuanya.
+  `startTask()` memanggil `tampilKartuMisi("aktif")`.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(klien): lembar misi per tugas, tombol Mulai pindah ke dalamnya"`
+
+### Task 4.4: Dock instruksi yang tidak menutup sendiri
+
+**Files:** Modify `public/app.js` (ganti `renderInstruksi`), `public/index.html` (ganti
+`<aside id="instruksi">`), `public/style.css`, Test `tests/check.mjs`.
+
+**Interfaces:**
+- Produces: `renderDock()` menggambar `#dockPil` dari `session.ui.tugasAktif`; buka/tutup hanya
+  lewat `#btnDock` atau `Esc`, tidak pernah lewat config.
+
+- [x] **Step 1: Tulis tes yang gagal** — ganti asersi lama baris 106, 107, 112, 114 dengan:
+
+```js
+// Fase 4: dock instruksi; panel tidak boleh ditutup oleh config (bug Fase 2).
+assert.match(indexSource, /id=["']dockPil["']/);
+assert.match(indexSource, /id=["']btnDock["']/);
+assert.match(indexSource, /id=["']skenarioDock["']/);
+assert.doesNotMatch(indexSource, /id=["']instruksi["']/);
+assert.doesNotMatch(appSource, /instruksiTerbuka\s*=\s*config\./);
+assert.doesNotMatch(appSource, /ciutkanInstruksi/);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*position\s*:\s*fixed/i);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
+
+- [x] **Step 3: Implementasikan.** Markup: `<aside id="dockPil" class="dock" aria-label="Instruksi tugas">`
+  berisi `div.dock-isi` (`#skenarioDock`, `#roleBadge`, `#progress`) dan `div.dock-aksi` berisi
+  `#btnDock`. `renderDock()` menyalin skenario/badge/progress dari tugas aktif dan menampilkan
+  dock hanya saat `body.tugas-aktif` **dan** ada tugas aktif. Buang `session.tampilan` dari
+  `terapkanMode()` dan `blankSession`. `#btnDock` men-toggle `.tertutup` dan teksnya; `Esc`
+  melakukan hal yang sama. Jangan sentuh state itu di `startTask()`.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(klien): dock instruksi yang tidak menutup sendiri"`
+
+### Task 4.5: Kolom teks terisi sekali klik
+
+**Files:** Modify `public/app.js:172-217` (`renderInputs`, `catatInput`, buang
+`jadwalkanCatatInput`), `public/index.html` (`#srStatus` bila belum ada), `public/style.css`,
+`public/logic.js` (`nilaiContohUntuk`, `gabungInput`), Test `tests/check.mjs`.
+
+**Interfaces:**
+- Consumes: `hotspot.input.nilaiContoh` (Task 4.2).
+- Produces: `nilaiContohUntuk(hotspot) -> string`, `gabungInput(lama, baru) -> object[]`.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check.mjs`:
+
+```js
+// Fase 4: kolom teks terisi sekali klik, tanpa pengetikan.
+assert.equal(nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "sepatu" } }), "sepatu");
+assert.equal(nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "" } }), "");
+assert.equal(nilaiContohUntuk({ name: "Kotak Cari", input: {} }), "Contoh Kotak Cari");
+assert.equal(nilaiContohUntuk({ name: "", input: {} }), "Contoh");
+assert.equal(gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }], [{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }]).length, 1);
+assert.deepEqual(gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "a" }], [{ nama: "Kota", terisi: true, panjang: 1, nilai: "b" }]).map((item) => item.nama), ["Cari", "Kota"]);
+assert.match(appSource, /hotspot-input/);
+assert.match(appSource, /srStatus/);
+assert.doesNotMatch(appSource, /jadwalkanCatatInput/);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
+
+- [x] **Step 3: Implementasikan.** `nilaiContohUntuk`: `nilaiContoh` yang ada dipakai apa adanya
+  (`Object.hasOwn`), kalau tidak ada pakai `` `Contoh ${hotspot.name}`.trim() ``. `gabungInput`:
+  buang entri `lama` yang namanya muncul di `baru`, lalu gabungkan.
+  `renderInputs`: `<button type="button" class="hotspot-input">` dengan `aria-label`
+  `Isi kolom ${identitas}`; bila tugas aktif sudah punya entri, tampilkan `textContent` = nilai
+  dan `aria-label` `${identitas}: ${nilai} (terisi)` — **tombol tetap aktif**. Klik → tulis
+  rekaman lewat `gabungInput`, isi ulang `#inputLayer`, isi `#srStatus`. Hapus debounce dan
+  listener `input`.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(klien): kolom teks terisi contoh sekali klik, tanpa pengetikan"`
+
+### Task 4.6: Lembar kiri untuk follow-up dan kuesioner
+
+**Files:** Modify `public/app.js` (`showStep`, `bukaFollowUp`, `tutupFollowUp`, `init`),
+`public/style.css`, `public/index.html`, `public/logic.js` (`bagianTampil`), Test `tests/check.mjs`.
+
+**Interfaces:**
+- Produces: `bagianTampil(step) -> number[]`; saat langkah 3 aktif, `#app.testing`,
+  `body.tugas-aktif`, `body.is-running` true dan `#stage.is-locked` true; `#kartuMisi` dan
+  `#dockPil` disembunyikan; `#stage` diberi `inert`.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check.mjs`:
+
+```js
+// Fase 4: langkah 3 menumpang stage supaya prototipe tetap terlihat.
+assert.deepEqual(bagianTampil(3), [2, 3]);
+assert.deepEqual(bagianTampil(2), [2]);
+assert.deepEqual(bagianTampil(1), [1]);
+assert.deepEqual(bagianTampil(4), [4]);
+assert.match(cssSource, /\.lembar[^{]*\{[^}]*width\s*:\s*[^;]*50vw/i);
+assert.match(cssSource, /\.lembar-terbuka[^{]*#viewport[^{]*\{[^}]*margin-left/i);
+assert.match(appSource, /langkah 3|bagianTampil\(3\)|bagianTampil\(step\)/);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
+
+- [x] **Step 3: Implementasikan.** `bagianTampil(step)`: `step === 3 ? [2, 3] : [step]`.
+  `showStep` memakai `bagianTampil(step).includes(Number(el.dataset.step))`; `app.testing` dan
+  `body.tugas-aktif` true untuk step 2 **dan** 3; saat step 3 set `body.is-running` dan
+  `#stage.is-locked` true, sembunyikan `#kartuMisi` + `#dockPil`, dan set `inert` pada `#stage`.
+  `#followUpModal` tetap backdrop `inset:0` (z-index 40) dan kartunya jadi `div.lembar` di
+  dalamnya; `[data-step="3"]` mendapat kelas `lembar`. Fokus dipindah ke radio pertama saat
+  lembar terbuka, kembali ke `#btnLanjutKuesioner` saat ditutup.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(klien): pertanyaan pasca-tugas dan kuesioner jadi lembar kiri 50%"`
+
+### Task 4.7: Mode jelajah bebas `?mode=freeroam`
+
+**Files:** Modify `public/app.js` (`terapkanMode`, `renderTask`, `startTask`, `attachEvents`,
+`clickHotspot`, `finishTask`, `init`), `public/index.html` (`#btnSelesaiJelajah`),
+`public/logic.js` (`validasiPeta`), Test `tests/check.mjs`.
+
+**Interfaces:**
+- Consumes: `modeSesiSah("freeroam")` (Task 4.1), `kartuAwal` (Task 4.3).
+- Produces: `validasiPeta(map, mode) -> string | null`; rekaman `BEBAS` sesuai kontrak.
+
+- [x] **Step 1: Tulis tes yang gagal** — tambah di `tests/check.mjs`:
+
+```js
+// Fase 4: freeroam boleh dipakai pada peta tanpa tugas.
+assert.equal(validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "freeroam"), null);
+assert.match(validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "expert"), /tugas/i);
+assert.match(validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [], tasks: [{ id: "T1" }] }, "expert"), /frame/i);
+// Fase 4: cabang freeroam ada di klien, dan tidak memakai goal tugas.
+assert.match(appSource, /Mulai menjelajah/);
+assert.match(appSource, /Selesai menjelajah/);
+assert.match(appSource, /["']BEBAS["']/);
+assert.doesNotMatch(appSource, /taskById\(active\.id\)\.goal/);
+```
+
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
+
+- [x] **Step 3: Implementasikan.**
+  `validasiPeta`: tolak `!map.viewBox`, `!Array.isArray(map.frames)` atau `!map.frames.length`
+  ("Peta prototipe belum lengkap."); tolak `!Array.isArray(map.tasks)` atau
+  `!map.tasks.length && mode !== "freeroam"` ("Peta belum punya daftar tugas.").
+  `init()` memakai `validasiPeta(map, modeAktif())` sebelum render.
+  Freeroam: `renderTask()` mencabang saat `modeAktif() === "freeroam"` → kartu pembuka
+  (`#btnMulai` berteks "Mulai menjelajah", judul "Jelajah bebas", `#skenario` = `config.deskripsi`
+  + "Jelajahi prototipe tanpa tugas. Klik apa saja.", `#kartuMisiProgress` = "Tanpa tugas"),
+  sembunyikan `#chips`/`#btnBerhasil`/`#btnGagal`/`#btnLanjutKuesioner`, dan pasang
+  `#btnSelesaiJelajah` di topbar.
+  `startTask()` mencabang: set `session.ui.frameId = map.frames[0].id` **sebelum** render, buat
+  `session.ui.tugasAktif` sesuai kontrak.
+  `clickHotspot()`: lompati pemeriksaan `goal` bila `active.id === "BEBAS"`.
+  `#btnSelesaiJelajah` menulis rekaman `BEBAS` ke `session.tugas`, `session.ui.tugasAktif = null`,
+  lalu `renderQuestionnaire(); showStep(3)` — **tanpa** `bukaFollowUp`.
+  `attachEvents()`: `#btnMulai` tetap memanggil `startTask()`, yang kini punya cabang freeroam.
+
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(klien): mode jelajah bebas ?mode=freeroam"`
+
+### Task 4.8: Konfigurasi, tes kontrak, verifikasi peramban
+
+**Files:** Modify `config.json`, `demo/config.json`, `tests/fixtures/config.json`,
+`tests/check.mjs` (asersi config + blok `RUN_BROWSER=1`). **`AGENTS.md` tidak disentuh** —
+asersi `agentsDoc` dibiarkan apa adanya sampai Planner mengubah dokumen + asersinya bersamaan.
+
+- [x] **Step 1: Hapus kunci `tampilan`** dari ketiga config; tambah `nilaiContoh` pada satu entri
+  `aturanInput` di `config.json` dan `demo/config.json`.
+
+- [x] **Step 2: Perbarui asersi config** — daftar wajib di `tests/check.mjs` menjadi
+  `["modeSesi", "aturanInput", "followUp"]`. Blok `RUN_BROWSER=1`: ganti `#skenario` jadi
+  `#kartuMisiSkenario` **atau** `#skenario` — pilih locator yang menunjuk elemen skenario di
+  lembar misi (id `skenario`), dan tambah asersi `#stage` terlihat di separuh kanan saat lembar
+  terbuka.
+
+- [x] **Step 3: Jalankan dua suite** — `node tests/check.mjs` dan `node tests/check-map.mjs`
+  → `OK check`, `OK check-map`.
+
+- [x] **Step 4: Verifikasi peramban** (Playwright MCP, Chromium `/usr/bin/chromium`, headless,
+  profil terisolasi) pada `node server.mjs --demo --port 8099`:
+  1. langkah 2 menampilkan lembar misi; `#btnMulai` di dalamnya; skenario terbaca;
+  2. lebar lembar ≈ 50% layar dan stage masih terlihat penuh di sisi kanan (ukur
+     `getBoundingClientRect`, jangan hanya percaya kelas);
+  3. klik Mulai → dock **masih terbuka**; "Sembunyikan instruksi" → bilah; "Tampilkan instruksi" → terbuka;
+  4. klik kolom teks → terisi contoh; klik ulang → tetap satu entri, tombol tidak mati;
+  5. selesaikan T1–T5 → follow-up di kiri 50%, prototipe tetap terlihat; fokus pindah ke radio pertama;
+  6. kuesioner juga lembar kiri; kirim; langkah Selesai;
+  7. muat ulang di tengah tugas, sebelum Mulai, dan saat semua tugas selesai;
+  8. `?mode=freeroam` di peta tanpa tugas (pakai `demo/` yang `tasks`-nya dikosongkan sementara
+     lewat `--prototype-dir`): kartu pembuka, klik-klik, "Selesai menjelajah", kuesioner;
+     CSV memuat baris `BEBAS` dengan `waktu_detik` > 0 dan `jalur` terisi;
+  9. layar 360 px: lembar tidak meluap, tombol terjangkau;
+  10. **0 error console, 0 respons ≥ 400**.
+
+- [x] **Step 5: Commit** — `git commit -m "feat(config): buang kunci tampilan, tambah nilaiContoh, verifikasi E2E"`
+
+## Briefing pra-eksekusi (ORCHESTRATION.md §4) — disposisi 2026-12-11
+
+Reviewer panel herdr (`worker-maze`) menilai "perlu revisi". Semua temuan diterima:
+
+| Temuan | Tindakan |
+|---|---|
+| `setLocked()` masih menyentuh `#startPrompt` → render melempar | Task 4.3: hapus referensi + asersi `doesNotMatch(/startPrompt/)` |
+| `#btnMulai` / `taskById(BEBAS).goal` belum bercabang di `attachEvents`/`clickHotspot` | Task 4.7: cakupan + asersi `doesNotMatch(/taskById\(active\.id\)\.goal/)` |
+| `frameId` dari `map.tasks[0].start` = null di freeroam | Task 4.7: set `map.frames[0].id` sebelum render |
+| Blok `RUN_BROWSER` memakai `#skenario` | `#skenario` dipindah ke lembar misi (id dipertahankan); blok diperbarui di 4.8 |
+| Asersi `AGENTS.md` di 4.8 vs larangan worker | Asersi itu **tidak** diubah worker; Planner mengubah dokumen + asersi bersamaan |
+| Task 4.5 menonaktifkan tombol, spec bilang tetap aktif | Tombol tetap aktif; klik ulang idempoten |
+| Kartu "semua tugas selesai" tidak masuk rencana | Task 4.3: state `"selesai"` + `#btnLanjutKuesioner` di dalam lembar |
+| Stage 1440×900 tetap dihitung dari lebar penuh | `body.lembar-terbuka` + `#viewport` margin + `updateScale()`; diukur di 4.8 |
+| `#followUpModal` sekaligus backdrop dan kartu | Backdrop tetap `inset:0`, panel jadi `.lembar` di dalamnya |
+| Status kelas/inert saat langkah 3 tidak dipatok | Task 4.6 Interfaces: `testing`, `tugas-aktif`, `is-running`, `is-locked`, `inert` |
+| Atribut dialog/fokus kuesioner & `#srStatus` belum dicakup | Task 4.5 (srStatus) + Task 4.6 (dialog + fokus) |
+| Kontrak `BEBAS` tidak lengkap | Kontrak Nama Final: bentuk penuh + asersi `waktu` di 4.1 |
+| `max(360px,50vw)` meluap di layar sangat sempit | `min(max(320px,50vw),100vw)` + cek 360 px |
+| `nilaiContoh: ""` dibuang oleh truthiness | Kunci `""` sah: `Object.hasOwn` + tes |
+| Tes `bagianTampil` lolos walau `showStep` salah | Ditambah asersi kelas/inert + butir E2E 2/5 |
+| Tes freeroam hanya cek baris CSV | Ditambah asersi `waktu`/`jalur` + E2E 8 |
+
+## Definition of Done (Fase 4)
+
+1. Lembar misi kiri ~50% muncul **per tugas**; `#btnMulai` hanya di dalamnya; `#startPrompt` dan
+   tombol Mulai di topbar hilang; reload sebelum Mulai menampilkan lembar, bukan stage gelap.
+2. Dock instruksi tidak pernah menutup sendiri; sembunyikan/tampilkan hanya lewat `#btnDock`
+   (atau `Esc`); `config.tampilan` pensiun dan tidak dibaca lagi.
+3. Klik kolom teks mengisi nilai contoh dan mencatat `terisi` + `nilai` (password: nilai tidak
+   disimpan); tombol tetap aktif; tidak ada jalur pengetikan.
+4. Follow-up dan kuesioner tampil sebagai lembar kiri 50%, prototipe tetap terlihat dan
+   `inert`; fokus masuk saat terbuka dan kembali saat ditutup.
+5. `?mode=freeroam`: kartu pembuka → jelajah → "Selesai menjelajah" → kuesioner → tersimpan;
+   rekaman `BEBAS` tampil di `/admin` + CSV lengkap, tanpa menggeser success rate tugas config,
+   dan tanpa memanggil follow-up.
+6. Muat ulang di langkah 2 (tiga cabang) dan langkah 3 memulihkan tampilan yang benar.
+7. `node tests/check.mjs` + `node tests/check-map.mjs` hijau di WSL **dan** Windows langsung.
+8. Verifikasi peramban nyata: 10 butir Task 4.8 lulus, 0 error console, 0 respons ≥ 400.
+9. Nol dependency npm; gerbang token/`/admin`/tunnel tidak berubah; suite lama tetap lulus.
+10. Dokumentasi (Planner, setelah merge): `AGENTS.md` Q11/Q12 + asersi `agentsDoc`-nya,
+    `README.md`, `docs/PANDUAN-SESI.md`, `docs/PANDUAN-SETUP.md`, spec induk §5/§10.1,
+    dan `docs/specs/2026-12-11-tampilan-maze-design.md` §15 (id `dockPil`).
+---
+
+# Fase 5 — Demo berisi prototipe FigCraft nyata, tautan freeroam publik, timer jelajah bebas
+
+**Spec:** `docs/specs/2026-12-11-demo-fig-freeroam-publik-design.md`
+**Keputusan pemilik (2026-12-11):** 2 worker + git worktree; Planner commit **setelah** DoD
+terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
+
+## Kepemilikan berkas (mengikat, ORCHESTRATION.md §3/§5)
+
+| Pemilik | Berkas | Branch / worktree | Panel herdr |
+|---|---|---|---|
+| W1 | `server.mjs`, `public/app.js`, `tests/check.mjs` | `worker/5-klien` di `../wt-worker-1` | `worker-klien` (`wM:pB`) |
+| W2 | `demo/**` (termasuk `demo/demo-fig.json`), `tests/check-map.mjs` | `worker/5-demo` di `../wt-worker-2` | `worker-demo` (`wM:pC`) |
+| Planner | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, `LESSONS.md`, integrasi, commit | `feat/fase-5` | `wM:p6` |
+
+`demo/config.json` milik W2 walau kuncinya dipakai W1. Worker tidak menyentuh `.ai/*`, `docs/*`,
+`README.md`, `AGENTS.md`.
+
+## Global Constraints tambahan Fase 5
+
+- Path berkas FigCraft **relatif ke akar workspace**; path absolut gagal (`os error 3`) — spec §5.4, §9.
+- Satu chromium headless hanya untuk **satu** jalan `RUN_BROWSER=1`; tiap verifikasi peramban mulai
+  dari peramban baru (temuan 2026-12-11).
+- Worker **tidak** commit; Planner commit setelah verifikasi.
+- Nol dependency npm; Node ≥ 20; wajib jalan di WSL **dan** Windows.
+- Satu worktree hanya bergantung pada berkas miliknya; tes yang butuh artefak worker lain memakai
+  fixture sendiri (`tests/fixtures/` sudah ada).
+- Panel worker cwd-nya **akar workspace**, bukan worktree. Tiap worker wajib `cd` ke worktree-nya
+  lebih dulu, dan karena itu path relatif FigCraft milik W2 berawalan `wt-worker-2/`.
+- Panel worker disediakan pemilik (`wM:pB` = W1, `wM:pC` = W2); Planner tidak membuat panel baru.
+- **Dump demo di `demo/demo-fig.json`, bukan `tools/raw/`** (`.gitignore:10` mengabaikan `tools/raw/*`).
+- **Overlay `07 Menu` = frame 1440×900** (backdrop alpha + kartu 600×400) karena klien memaksa
+  `#frameImg` selebar `viewBox` (`public/app.js:164-165`); PNG 600×400 akan melar dan hotspot meleset.
+- **"Catatan" wajib ber-interaksi** (loop-diri → frame `04`): `build-map` hanya mengubah hotspot
+  ber-`interactions` menjadi `input`, dan entri `cocok` yang tak terpakai melempar error.
+- **`get_node` `depth: 6`;** hapus frame bawaan `file.new`; jangan ekspor `08 Bantuan` ke `demo/frames/`.
+
+## Review Focus
+
+1. `--public` tanpa cloudflared (`PUBLIC_BASE` kosong): tak ada tautan tercetak; teks "Menunggu URL tunnel..." tetap (Task 5.1).
+2. `?mode=<tak dikenal>`: jatuh ke mode default, **bukan** freeroam — asersi lama `modeSesiSah("ngawur") === null` dipertahankan (Task 5.1).
+3. Config tanpa kunci `server.hasil`: tetap menulis `data/results.json` (Task 5.2).
+4. Baris `BEBAS`: `#timer` tersembunyi tetapi `waktu_detik` tetap terisi; di `?mode=expert` timer
+   tampak lagi. **Pemula tetap menyembunyikan timer** (`style.css:108`) — jangan diubah (Task 5.3).
+5. Peta demo: tepat satu hotspot `input` (+ `jenis:"teks"`, `nilaiContoh` string), tepat satu hotspot
+   **non-input** `target: null`, `meta.targetLuarPeta.length === 1`, semua `goal` terjangkau (Task 5.5).
+
+### Task 5.1: Tautan freeroam di jalur publik — W1
+
+**Files:**
+- Modify: `server.mjs` (`cetakTautanPublik` ~131, HTML `/admin` ~119-123)
+- Test: `tests/check.mjs` (blok AUTH-1 ~344)
+
+**Interfaces:**
+- Produces: `barisTautanSlot(base, token, kode) -> string[]` (dua baris: pemula, "jelajah bebas"),
+  `daftarTautanHtml(base, tokenSesi) -> string` (HTML `<li>` per slot, tiga tautan).
+- Consumes: `publik.base`, `publik.tokenSesi` (Map token → kode).
+
+- [x] **Step 1: Tulis tes gagal.** Di `tests/check.mjs`: impor keduanya dari `../server.mjs`;
+  `assert.deepEqual(barisTautanSlot("https://x.trycloudflare.com", "abc", "P1"), ["P1: https://x.trycloudflare.com/?t=abc&mode=pemula", "P1 (jelajah bebas): https://x.trycloudflare.com/?t=abc&mode=freeroam"])`;
+  `assert.match(daftarTautanHtml("https://x.trycloudflare.com", new Map([["abc", "P1"]])), /mode=freeroam/)`;
+  dalam blok AUTH-1: body `/admin?t=<tokenAdmin>` memuat `mode=freeroam` untuk tiap slot.
+- [x] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL ("barisTautanSlot is not a function").
+- [x] **Step 3: Implementasi.** Dua fungsi diekspor; `cetakTautanPublik` memakai `barisTautanSlot`;
+  `<li>` di `/admin` memakai `daftarTautanHtml`; baris "Tautan sesi" tetap pemula + expert dan
+  ditambah `?mode=freeroam`. Tautan tanpa token tidak diubah selain penambahan itu.
+- [x] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Serahkan ke Planner** dengan bukti keluaran tes.
+
+### Task 5.2: `config.server.hasil` menentukan berkas hasil — W1
+
+**Files:**
+- Modify: `server.mjs` (`createServer` ~146, pemanggilan di main ~295-299)
+- Test: `tests/check.mjs`; Fixture: `tests/fixtures/config-hasil.json`
+
+**Interfaces:**
+- Produces: `pathHasil(config, bawaan) -> string` — absolut; `config.server.hasil` relatif terhadap akar repo.
+
+- [x] **Step 1: Tulis tes gagal.** `pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json")` berakhir `data/demo-results.json`; tanpa kunci `server` → `data/results.json`; nilai absolut ditolak `/relatif/i`.
+- [x] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL.
+- [x] **Step 3: Implementasi** `pathHasil` + `createServer` memakainya bila `resultsPath` tidak diberikan eksplisit; simulasi E2E di tes: server dengan `tests/fixtures/config-hasil.json`, POST `/api/state`, berkas muncul di dir temp.
+- [x] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Serahkan ke Planner** (kunci `server.hasil` di `demo/config.json` dikerjakan W2 di Task 5.5).
+
+### Task 5.3: Timer disembunyikan di jelajah bebas — W1
+
+**Files:**
+- Modify: `public/app.js` (`renderFreeroam` ~234, jalur tugas `renderTask`/`showStep`)
+- Test: `tests/check.mjs` (blok `RUN_BROWSER=1`)
+
+**Interfaces:**
+- Produces: `#timer` `hidden` saat `modeAktif() === "freeroam"`, tampak di `expert`. Mode `pemula`
+  tetap disembunyikan oleh CSS (`style.css:108`) — **jangan** ubah `style.css`.
+
+- [x] **Step 1: Tulis tes gagal** (peramban baru, `RUN_BROWSER=1`): `?mode=freeroam` → isi identitas →
+  `#timer` tak tampak sebelum **dan** sesudah "Mulai menjelajah"; lalu buka `/` `?mode=expert` dan
+  `#timer` tampak. (Bukan `pemula` — di pemula `#timer` memang `display:none` dan tetap begitu.)
+- [x] **Step 2: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → BLOKIR/GAGAL.
+- [x] **Step 3: Implementasi:** sembunyikan `#timer` di cabang freeroam, tampilkan di cabang expert.
+  Durasi tetap dihitung (`waktu_detik` tidak dikosongkan).
+- [x] **Step 4: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → `BROWSER OK`.
+- [x] **Step 5: Serahkan ke Planner.**
+
+### Task 5.4: Dokumen FigCraft demo + aset — W2
+
+**Files:**
+- Create: `demo/demo-futsal.figcraft`, `demo/frames/<id>.png` (7 berkas), `demo/demo-fig.json`
+- Delete: `demo/frames/01.png`, `demo/frames/02.png`, `demo/frames/03.png` (**hanya setelah** peta baru dibangun — Task 5.5 Step 4)
+
+**Interfaces:**
+- Produces: dump `PAGE` halaman 1 (`depth: 6`, bentuk dibuktikan spec §9) yang dibaca Task 5.5.
+
+- [x] **Step 1: `file.new`** → halaman 1 + halaman 2; **hapus frame bawaan** (`edit.delete`) supaya
+  tidak ada frame hantu di peta.
+- [x] **Step 2: Susun 6 frame alur + `07 Menu`** halaman 1 sesuai tabel spec §5.4 (nama unik,
+  tidak tumpang tindih, semua 1440×900 — overlay `07 Menu` = backdrop alpha penuh + kartu 600×400
+  di `x 420, y 250`). Tiap hotspot = rectangle bernama sesuai label ("CTA Cari Lapangan", "Menu",
+  "Kembali", "Catatan", dst.). Halaman 2: `08 Bantuan`.
+- [x] **Step 3: Interaksi** `proto.interaction.add` untuk setiap hotspot (`navigate`/`openOverlay`,
+  `dest` = id frame), **satu aksi per node**. Termasuk: item "Pembayaran" di `07 Menu` → `05`,
+  "Bantuan" di `07 Menu` → `08 Bantuan` (halaman 2), dan **"Catatan" loop-diri → `04`** (wajib,
+  supaya `cocok` bisa jadi input). Jangan beri interaksi pada gambar "Tutup" di overlay (klien punya
+  `#overlayClose`).
+- [x] **Step 4: Simpan + ekspor.** Probe prefix path dulu (`save_file` → `ls`), lalu
+  `save_file({ path: "wt-worker-2/demo/demo-futsal.figcraft" })` dan
+  `export({ ids: [<id frame>], format: "png", path: "wt-worker-2/demo/frames/<id>.png", scale: 1 })`
+  untuk **7 frame halaman 1 saja** (`08 Bantuan` jangan diekspor). Laporkan prefix final yang benar.
+- [x] **Step 5: Dump** `get_node({ id: <id halaman 1>, depth: 6 })` → `demo/demo-fig.json`.
+- [x] **Step 6: Verifikasi** dump punya 7 anak `FRAME`, nama unik, `07 Menu` punya 4 interaksi, ada
+  `interactions` dan `absoluteBounds`; **jangan** hapus placeholder dulu (lihat Task 5.5).
+- [x] **Step 7: Serahkan ke Planner.**
+
+### Task 5.5: Config demo, peta dibangun ulang, check-map — W2
+
+**Files:**
+- Modify: `demo/config.json`, `demo/prototype-map.json`, `tests/check-map.mjs` (B2 ~156-171)
+- Delete (langkah terakhir): `demo/frames/01.png`, `demo/frames/02.png`, `demo/frames/03.png`
+
+**Interfaces:**
+- Consumes: dump Task 5.4 + PNG hasil ekspor.
+
+**Urutan wajib (hindari jendela merah):** ekspor → config → build peta → ubah check-map → hapus
+placeholder → jalankan kedua suite.
+
+- [x] **Step 1: Sunting `demo/config.json`:** `sumber.halaman`; 5 `tugas.items` (T1 `01→02`,
+  T2 `01→05` lewat Menu → **Pembayaran**, T3 `02→01`, T4 `04→05` isi Catatan, T5 `05→01` Batal);
+  `aturanInput: [{ cocok: "catatan", label: "Catatan", jenis: "teks", nilaiContoh: "Tolong siapkan bola" }]`
+  (**tanpa** kunci `frame`); `aturanPeran` awalan `01`..`07`; `server.hasil: "data/demo-results.json"`.
+- [x] **Step 2: Bangun peta** `node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json`
+  lalu `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses (7 PNG, tak ada ekstra).
+- [x] **Step 3: Perbarui B2 `tests/check-map.mjs`:** `frames.length === 7`, `tasks.length === 5`,
+  tepat 1 `kind === "input"` (+ `jenis === "teks"` + `nilaiContoh` string), `meta.targetLuarPeta.length === 1`,
+  tepat satu hotspot `h.target === null && h.kind !== "input"`, tiap `goal` terjangkau BFS dari
+  `start` (BFS lokal ±15 baris, tanpa impor `public/*`), tiap hotspot di dalam `viewBox`.
+  Jangan mengunci koordinat persis.
+- [x] **Step 4: Hapus placeholder** `demo/frames/01.png`, `02.png`, `03.png` (setelah peta baru ada);
+  jalankan ulang `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses.
+- [x] **Step 5: Jalankan** `node tests/check-map.mjs` dan `node tests/check.mjs` → `OK` keduanya.
+- [x] **Step 6: Serahkan ke Planner.**
+
+### Task 5.6: Dokumentasi + asersi `agentsDoc` — Planner (setelah 5.1-5.5 digabung)
+
+**Files:** Modify `README.md`, `docs/PANDUAN-SETUP.md`, `docs/PANDUAN-SESI.md`, `AGENTS.md`, `tests/check.mjs`
+
+- [x] **Step 1: Isi dokumen** sesuai spec §5.5 (mode freeroam di README; demo + rebuild + berkas hasil
+  di PANDUAN-SETUP; §2/§7 PANDUAN-SESI; Q11 disederhanakan, Q12 `nilaiContoh`, **Q14 jelajah bebas**,
+  §5/§8.4 AGENTS.md).
+- [x] **Step 2: Perbarui asersi** `agentsDoc` (~261-264) agar cocok dengan teks baru.
+- [x] **Step 3: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 4: Commit** (Planner).
+
+### Task 5.7: Integrasi, verifikasi, status — Planner
+
+- [x] **Step 1: Worktree** `git worktree add ../wt-worker-1 -b worker/5-klien feat/fase-5` dan
+  `git worktree add ../wt-worker-2 -b worker/5-demo feat/fase-5`. (Selesai 2026-12-11.)
+- [x] **Step 2: Briefing pra-eksekusi** ke kedua worker (ORCHESTRATION.md §4) lewat panel yang
+  disediakan pemilik — `worker-klien` (`wM:pB`) dan `worker-demo` (`wM:pC`); kumpulkan kritik;
+  revisi rencana bila perlu; konfirmasi ke pemilik. (Terkirim 2026-12-11.)
+- [x] **Step 3: Dispatch** task ke masing-masing worker + poll berkala.
+- [x] **Step 4: Merge** `worker/5-klien` → `feat/fase-5`, verifikasi DoD, lalu `worker/5-demo`.
+- [x] **Step 5: Verifikasi mandiri** suite WSL + Windows, `RUN_BROWSER=1`, E2E Playwright MCP,
+  pemeriksaan konsol/network via Brave DevTools.
+- [x] **Step 6: Bersihkan** worktree + branch worker; perbarui `.ai/STATUS.md`; commit.
+
+## DoD Fase 5
+
+1. `OK check` + `OK check-map` hijau di WSL node v24.20.0 **dan** Windows `node.exe` v26.13.0.
+2. `RUN_BROWSER=1` hijau pada peramban baru, termasuk regresi "Mulai menjelajah" dan tes timer.
+3. `--public` (lewat `PUBLIC_BASE`, tanpa cloudflared) mencetak 5 slot × 2 tautan + 1 admin;
+   `/admin` memuat `mode=freeroam`.
+4. E2E peramban: `?mode=freeroam&t=<token>` terkunci ke kode slot, timer tak tampak, alur jelajah →
+   kuesioner → baris CSV `BEBAS` dengan `Mode_sesi=freeroam`; `?mode=expert` timer tampak;
+   T1-T5 demo bisa diselesaikan (kolom Catatan terisi); **0 error konsol, 0 respons ≥ 400**.
+5. Sesi demo menulis `data/demo-results.json`; `data/results.json` tidak berubah.
+6. Peta demo bisa diregenerasi: `build-map` dijalankan ulang dari `demo/demo-fig.json`
+   menghasilkan peta identik (selain stempel waktu).
+7. Empat dokumen diperbarui; tidak ada lagi kalimat yang menyebut demo "placeholder"; asersi
+   `agentsDoc` cocok.
+8. Diff tidak menyentuh `tools/tunnel.mjs`, gerbang `/admin`, mekanisme token, dan
+   `scripts/allow-port.ps1`.

@@ -119,7 +119,7 @@ export function renderAdmin(records, summary, port = 8080, publik = null) {
   let links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a></p>`;
   if (publik) {
     if (publik.base) {
-      const daftar = [...publik.tokenSesi.entries()].map(([token, kode]) => `<li>${escapeHtml(kode)}: <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=pemula`)}">pemula</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=expert`)}">expert</a></li>`).join("");
+      const daftar = [...publik.tokenSesi.entries()].map(([token, kode]) => `<li>${escapeHtml(kode)}: <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=pemula`)}">pemula</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=expert`)}">expert</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=freeroam`)}">jelajah bebas</a></li>`).join("");
       links = `<p>Penguji: <a href="${escapeHtml(`${publik.base}/admin?t=${publik.tokenAdmin}`)}">buka /admin</a></p><ul>${daftar}</ul><p>Catatan: tautan ini memuat token, jangan disebar.</p>`;
     } else {
       links = "<p>Menunggu URL tunnel...</p>";
@@ -128,10 +128,24 @@ export function renderAdmin(records, summary, port = 8080, publik = null) {
   return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
 }
 
+export function barisTautanSlot(base, token, kode) {
+  return [
+    `${kode}: ${base}/?t=${token}&mode=pemula`,
+    `${kode} (jelajah bebas): ${base}/?t=${token}&mode=freeroam`,
+  ];
+}
+export function daftarTautanHtml(base, tokenSesi) {
+  const items = [...tokenSesi.entries()].map(([token, kode]) => {
+    const t = encodeURIComponent(token);
+    return `<li>${escapeHtml(kode)}: <a href="${escapeHtml(`${base}/?t=${t}&mode=pemula`)}">pemula</a> · <a href="${escapeHtml(`${base}/?t=${t}&mode=expert`)}">expert</a> · <a href="${escapeHtml(`${base}/?t=${t}&mode=freeroam`)}">jelajah bebas</a></li>`;
+  }).join("");
+  return `<ul>${items}</ul>`;
+}
+
 function cetakTautanPublik(server, base) {
   const { tokenAdmin, tokenSesi } = server.publik;
   console.log("Tautan peserta (satu per peserta, jangan disebar bebas):");
-  for (const [token, kode] of tokenSesi) console.log(`  ${kode}: ${base}/?t=${token}&mode=pemula`);
+  for (const [token, kode] of tokenSesi) for (const baris of barisTautanSlot(base, token, kode)) console.log(`  ${baris}`);
   console.log(`Penguji: ${base}/admin?t=${tokenAdmin}`);
 }
 function cetakNotice() {
@@ -143,10 +157,17 @@ function cetakNotice() {
   console.log("     atau DNS probe (record tunnel belum matang); muat ulang setelahnya dan halaman akan terbuka.");
 }
 
-export function createServer({ resultsPath = path.join(ROOT, "data", "results.json"), prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080, publicMode = false } = {}) {
+export function pathHasil(config, bawaan) {
+  const hasil = config?.server?.hasil;
+  if (hasil === undefined) return path.resolve(ROOT, bawaan);
+  if (path.isAbsolute(hasil)) throw new Error(`config.server.hasil harus relatif, bukan absolut: "${hasil}"`);
+  return path.resolve(ROOT, hasil);
+}
+export function createServer({ resultsPath, prototypeDir = "public", configPath = "config.json", mapPath, dataDir, port = 8080, publicMode = false } = {}) {
   const configFile = path.resolve(ROOT, configPath);
   const prototypeRoot = path.resolve(ROOT, prototypeDir);
   const config = jsonFile(configFile, "config.json");
+  const resultsFile = path.resolve(resultsPath ?? pathHasil(config, "data/results.json"));
   if (config.publik && config.publik.sumber !== undefined && config.publik.sumber !== "cloudflared") throw new Error(`config.publik.sumber tidak dikenal: "${config.publik.sumber}". Hanya "cloudflared" yang didukung.`);
   const publik = { base: null, tokenAdmin: "", tokenSesi: new Map() };
   if (publicMode) {
@@ -162,7 +183,6 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
   if (!frames.length) throw new Error("Peta prototipe kosong: tidak ada frame.");
   if (!frames.some((frame) => (frame.hotspots || []).length)) throw new Error("Peta prototipe tidak memiliki hotspot.");
 
-  const resultsFile = path.resolve(resultsPath);
   const outputDir = path.resolve(dataDir || path.dirname(resultsFile));
   let writeChain = Promise.resolve();
   const readRecords = async () => {
@@ -279,7 +299,7 @@ export function createServer({ resultsPath = path.join(ROOT, "data", "results.js
       if (relative.startsWith("..") || path.isAbsolute(relative)) return sendJson(res, 404, { error: "Tidak ditemukan." });
       try {
         const bytes = await fs.readFile(filePath);
-        return send(res, 200, req.method === "HEAD" ? "" : bytes, MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream");
+        return send(res, 200, req.method === "HEAD" ? "" : bytes, MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream", { "cache-control": "no-cache" });
       } catch { return sendJson(res, 404, { error: "Tidak ditemukan." }); }
     })().catch((error) => {
       console.error("Handler error:", error);

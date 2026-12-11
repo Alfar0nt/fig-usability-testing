@@ -1,13 +1,30 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
-import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
-import { createServer, parseArgs, renderAdmin } from "../server.mjs";
+import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah, kartuAwal } from "../public/logic.js";
+import * as logic from "../public/logic.js";
+assert.deepEqual(logic.bagianTampil(3), [2, 3]);
+assert.deepEqual(logic.bagianTampil(2), [2]);
+assert.deepEqual(logic.bagianTampil(1), [1]);
+assert.deepEqual(logic.bagianTampil(4), [4]);
+import { createServer, parseArgs, renderAdmin, barisTautanSlot, daftarTautanHtml, pathHasil } from "../server.mjs";
 import { perintahManual } from "../tools/tunnel.mjs";
+
+// Fase 5.1: tautan freeroam di jalur publik (token sama, dua tautan per slot).
+assert.deepEqual(barisTautanSlot("https://x.trycloudflare.com", "abc", "P1"), [
+  "P1: https://x.trycloudflare.com/?t=abc&mode=pemula",
+  "P1 (jelajah bebas): https://x.trycloudflare.com/?t=abc&mode=freeroam",
+]);
+assert.match(daftarTautanHtml("https://x.trycloudflare.com", new Map([["abc", "P1"]])), /mode=freeroam/);
+
+// Fase 5.2: config.server.hasil menentukan berkas hasil (default data/results.json).
+assert.ok(pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json").endsWith(path.join("data", "demo-results.json")));
+assert.equal(pathHasil({}, "data/results.json"), path.resolve("data/results.json"));
+assert.throws(() => pathHasil({ server: { hasil: "/etc/passwd" } }, "data/results.json"), /relatif/i);
 
 const KONTEKS = { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "Mudah digunakan" }] };
 assert.equal(kategoriKlik(6), "target-kekecilan");
@@ -72,6 +89,18 @@ assert.equal(modeSesiSah("pemula"), "pemula");
 assert.equal(modeSesiSah("expert"), "expert");
 assert.equal(modeSesiSah("<script>"), null);
 assert.equal(modeSesiSah(undefined), null);
+// Fase 4: mode jelajah bebas.
+assert.equal(modeSesiSah("freeroam"), "freeroam");
+assert.equal(modeSesiSah("Bebas"), null);
+// Fase 4: rekaman BEBAS muncul di observation, tidak mengotori successRate.
+const SESI_BEBAS = [{ kode: "P1", tugas: [{ id: "BEBAS", status: "Bebas", waktu_detik: 42,
+  jumlah_langkah: 3, kesalahan_hambatan: [{ layar: "01 Awal", x: 1, y: 1, kategori_klik: "berdekatan" }],
+  jalur: [1, 2] }], kuesioner: { S1: 4 } }];
+const sumB = computeSummary(SESI_BEBAS, { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "x" }] });
+assert.ok(sumB.observation.some((row) => row.tugas === "BEBAS"));
+assert.equal(sumB.observation.find((row) => row.tugas === "BEBAS").waktu, 42);
+assert.equal(sumB.successRate.some((row) => row.tugas === "BEBAS"), false);
+assert.equal(sumB.distribusiKategori.berdekatan, 1);
 const KONTEKS_FU = { tasks: [{ id: "T1" }], kuesioner: [], followUp: [
   { kode: "FU1", jenis: "ya-tidak", pertanyaan: "Berhasil?" },
   { kode: "FU2", jenis: "skala", min: 1, max: 7, pertanyaan: "Sulit?" },
@@ -102,16 +131,96 @@ assert.doesNotMatch(cssSource, /\.skenario[^}]*display\s*:\s*none/i);
 assert.doesNotMatch(appSource, /fetch\(["']\/api\/submit["']/);
 assert.match(indexSource, /id=["']skenario["']/);
 
-// F2.3: panel instruksi mengapung + mode sesi + layar penuh.
-assert.match(indexSource, /id=["']instruksi["']/);
-assert.match(indexSource, /id=["']btnInstruksi["']/);
-assert.doesNotMatch(indexSource, /<header[^>]*class=["']topbar["'][\s\S]*?id=["']skenario["'][\s\S]*?<\/header>/);
+// F2.3: mode sesi + layar penuh.
 assert.match(appSource, /URLSearchParams/);
 assert.match(appSource, /requestFullscreen/);
 assert.match(appSource, /mode-pemula/);
-assert.match(appSource, /instruksiTerbuka = config\.tampilan\?\.ciutkanInstruksi !== true/);
 assert.match(appSource, /tersimpan\.nilai/);
-assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+// Fase 4: dock instruksi, tidak dikontrol config.
+assert.match(indexSource, /id=["']dockPil["']/);
+assert.match(indexSource, /id=["']btnDock["']/);
+assert.match(indexSource, /id=["']skenarioDock["']/);
+assert.doesNotMatch(indexSource, /id=["']instruksi["']/);
+assert.doesNotMatch(appSource, /instruksiTerbuka\s*=\s*config\./);
+assert.doesNotMatch(appSource, /ciutkanInstruksi/);
+assert.doesNotMatch(appSource, /session\.tampilan/);
+assert.match(appSource, /function renderDock\(\)/);
+assert.match(appSource, /dock\.hidden = !document\.body\.classList\.contains\("tugas-aktif"\) \|\| !task/);
+assert.match(appSource, /\$\("#btnDock"\)\.addEventListener\("click"/);
+assert.match(appSource, /event\.key !== "Escape"/);
+const startTaskSource = appSource.match(/function startTask\(\) \{([\s\S]*?)\n\}/)?.[1] || "";
+assert.doesNotMatch(startTaskSource, /dockTerbuka/);
+assert.match(appSource, /dockTerbuka \? "Sembunyikan instruksi" : "Tampilkan instruksi"/);
+assert.match(appSource, /tombol\.setAttribute\("aria-expanded", String\(dockTerbuka\)\)/);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /#dockPil\.tertutup #skenarioDock, #dockPil\.tertutup \.badge\s*\{[^}]*display\s*:\s*none/i);
+assert.match(cssSource, /#dockPil \.progress\s*\{[^}]*display\s*:\s*inline/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*right\s*:\s*1rem/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*left\s*:\s*auto/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*pointer-events\s*:\s*none/i);
+assert.match(cssSource, /#dockPil button\s*\{[^}]*pointer-events\s*:\s*auto/i);
+assert.doesNotMatch(cssSource, /#dockPil\.tertutup \.dock-isi\s*\{[^}]*display\s*:\s*none/i);
+// Fase 4: kolom teks terisi sekali klik, tanpa pengetikan.
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "sepatu" } }), "sepatu");
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "" } }), "");
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: {} }), "Contoh Kotak Cari");
+assert.equal(logic.nilaiContohUntuk({ name: "", input: {} }), "Contoh");
+assert.equal(logic.gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }], [{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }]).length, 1);
+assert.deepEqual(logic.gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "a" }], [{ nama: "Kota", terisi: true, panjang: 1, nilai: "b" }]).map((item) => item.nama), ["Cari", "Kota"]);
+assert.match(appSource, /hotspot-input/);
+assert.match(appSource, /srStatus/);
+assert.doesNotMatch(appSource, /jadwalkanCatatInput/);
+assert.match(cssSource, /\.lembar[^{}]*\{[^}]*width\s*:\s*[^;]*50vw/i);
+assert.match(cssSource, /\.lembar-terbuka[^{}]*#viewport[^{}]*\{[^}]*margin-left/i);
+assert.match(appSource, /bagianTampil\(3\)|bagianTampil\(step\)/);
+// Fase 4: freeroam boleh dipakai pada peta tanpa tugas.
+assert.equal(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "freeroam"), null);
+assert.match(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [{ id: 1 }], tasks: [] }, "expert"), /tugas/i);
+assert.match(logic.validasiPeta({ viewBox: { width: 1, height: 1 }, frames: [], tasks: [{ id: "T1" }] }, "expert"), /frame/i);
+assert.match(appSource, /Mulai menjelajah/);
+assert.match(appSource, /Selesai menjelajah/);
+assert.match(appSource, /["']BEBAS["']/);
+assert.doesNotMatch(appSource, /taskById\(active\.id\)\.goal/);
+// Fase 4: tombol "Lanjut ke Kuesioner" hanya muncul saat semua tugas selesai,
+// bukan karena sisa nilai session.ui.tugasSelesai (bug integrasi 2026-12-11).
+assert.match(appSource, /const semuaSelesai = statusKartu === "selesai"/);
+assert.doesNotMatch(appSource, /btnLanjutKuesioner"\)\.hidden = !session\.ui\.tugasSelesai/);
+assert.doesNotMatch(appSource, /if \(task && !session\.ui\.tugasSelesai\)/);
+// Fase 4: muat ulang sesi freeroam tanpa parameter mode tidak boleh mati total.
+assert.match(appSource, /if \(current && !task\) \{[\s\S]*?session\.ui\.tugasAktif\s*=\s*null[\s\S]*?return renderTask\(\)/);
+// Fase 4: dock disembunyikan selama mode jelajah bebas (spec §9).
+assert.match(appSource, /function renderDock\(\)[\s\S]*?modeAktif\(\) === "freeroam"/);
+assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
+assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);
+assert.match(cssSource, /@media \(max-width: 760px\)[\s\S]*?\.lembar \.progress\s*\{[^}]*display\s*:\s*block/i);
+const missionZ = Number(cssSource.match(/\.lembar\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+const followUpZ = Number(cssSource.match(/#followUpModal\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+assert.ok(followUpZ > missionZ, "follow-up must cover the mission sheet");
+// Fase 4: lembar misi menggantikan #startPrompt dan tombol Mulai di topbar.
+assert.match(indexSource, /id=["']kartuMisi["']/);
+assert.match(indexSource, /id=["']kartuMisiJudul["']/);
+assert.match(indexSource, /id=["']kartuMisiProgress["']/);
+const kartuMisiSource = indexSource.match(/<section id=["']kartuMisi["'][\s\S]*?<\/section>/)?.[0] || "";
+assert.match(kartuMisiSource, /id=["']btnMulai["']/);
+assert.match(kartuMisiSource, /id=["']btnLanjutKuesioner["']/);
+assert.match(indexSource, /id=["']skenario["']/);
+assert.doesNotMatch(indexSource, /id=["']startPrompt["']/);
+assert.doesNotMatch(appSource, /startPrompt/);
+assert.doesNotMatch(cssSource, /start-prompt/);
+assert.equal((indexSource.match(/id=["']btnMulai["']/g) || []).length, 1);
+assert.equal((indexSource.match(/id=["']btnLanjutKuesioner["']/g) || []).length, 1);
+const topbarSource = indexSource.match(/<header[^>]*class=["']topbar["'][\s\S]*?<\/header>/)?.[0] || "";
+assert.doesNotMatch(topbarSource, /id=["']btnMulai["']/);
+assert.equal(kartuAwal({ ui: { tugasAktif: { id: "T1" } } }, [{ id: "T1" }, { id: "T2" }]), "aktif");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [] }, [{ id: "T1" }]), "misi");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [{ id: "T1" }] }, [{ id: "T1" }]), "selesai");
+assert.match(appSource, /const semuaSelesai = statusKartu === "selesai";/);
+assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = !semuaSelesai/);
+assert.match(appSource, /if \(task && !semuaSelesai\) \$\("#btnLanjutKuesioner"\)\.hidden = true/);
+const lanjutHandler = appSource.match(/\$\("#btnLanjutKuesioner"\)\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/)?.[1] || "";
+assert.match(lanjutHandler, /tampilKartuMisi\("misi"\)/);
+assert.match(lanjutHandler, /tampilKartuMisi\("aktif"\)[\s\S]*renderQuestionnaire\(\)/);
 // Temuan demo: halaman tak bisa digulir (html/body `overflow: hidden`) sehingga tombol "Kirim"
 // dan tombol lanjut kuesioner jatuh di bawah lipatan dan tak bisa ditekan.
 assert.doesNotMatch(cssSource, /overflow-y\s*:\s*hidden/i);
@@ -154,7 +263,7 @@ assert.match(appSource, /session\.pengalaman = experience;[\s\S]*?terapkanMode\(
 
 // F2.6: ekspor & dokumen fase 2.
 const rootConfig = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
-for (const key of ["modeSesi", "tampilan", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
+for (const key of ["modeSesi", "aturanInput", "followUp"]) assert.ok(key in rootConfig, `config.json tanpa "${key}"`);
 const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
 assert.match(adminHtml, /\?mode=pemula/);
 assert.match(adminHtml, /\?mode=expert/);
@@ -169,6 +278,25 @@ const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8")
 assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
 assert.match(agentsDoc, /kolom input/i);
+// Fase 5: dokumen menyebut mode jelajah bebas, nilaiContoh, dan config.server.hasil.
+assert.match(agentsDoc, /jelajah bebas/i);
+assert.match(agentsDoc, /nilaiContoh/);
+assert.match(agentsDoc, /config\.server\.hasil/);
+
+// Fase 5: demo/config.json konsisten dengan demo/prototype-map.json.
+const demoConfig = JSON.parse(readFileSync(new URL("../demo/config.json", import.meta.url), "utf8"));
+const demoMapDoc = JSON.parse(readFileSync(new URL("../demo/prototype-map.json", import.meta.url), "utf8"));
+const namaFrameDemo = new Set(demoMapDoc.frames.map((f) => f.name));
+assert.equal(demoConfig.tugas.items.length, 5, "demo harus punya 5 tugas");
+for (const t of demoConfig.tugas.items) {
+  assert.ok(namaFrameDemo.has(t.start), `tugas demo ${t.id}: start "${t.start}" tidak ada di peta`);
+  assert.ok(namaFrameDemo.has(t.goal), `tugas demo ${t.id}: goal "${t.goal}" tidak ada di peta`);
+  assert.notEqual(t.start, t.goal);
+}
+assert.equal(demoConfig.aturanInput.length, 1, "demo harus punya tepat satu aturanInput");
+assert.ok(typeof demoConfig.aturanInput[0].cocok === "string");
+assert.ok(typeof demoConfig.aturanInput[0].nilaiContoh === "string");
+assert.ok(typeof demoConfig.server?.hasil === "string" && !demoConfig.server.hasil.startsWith("/"), "demo/config.json server.hasil harus path relatif");
 
 // F2.7: rekaman v1 (tanpa kolom fase 2) tetap terbaca; kolom baru kosong.
 const v1 = JSON.parse(readFileSync(new URL("./fixtures/results-lama.json", import.meta.url), "utf8"));
@@ -261,6 +389,9 @@ assert.equal((await fetch(`${pbase}/admin.csv?t=${pub.publik.tokenAdmin}`)).stat
 // token peserta TIDAK boleh membuka rute penguji
 const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")[0];
 assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
+pub.setPublicBase("https://uji.trycloudflare.com");
+const adminPub = await (await fetch(`${pbase}/admin?t=${pub.publik.tokenAdmin}`)).text();
+assert.match(adminPub, /mode=freeroam/);
 // non-publik: perilaku lama utuh
 assert.equal((await fetch(`${base}/admin`)).status, 200);
 
@@ -295,26 +426,45 @@ const kosongSumberConfig = path.join(dirPub, "config-kosong.json");
 await writeFile(kosongSumberConfig, JSON.stringify({ ...JSON.parse(readFileSync("tests/fixtures/config.json", "utf8")), publik: { ingin: true, sumber: "" } }), "utf8");
 assert.throws(() => createServer({ resultsPath: path.join(dirPub, "r3.json"), prototypeDir: "tests/fixtures", configPath: kosongSumberConfig, dataDir: dirPub }), /sumber/i);
 
+  // Fase 5.2: config.server.hasil mengarahkan berkas hasil (E2E), tanpa resultsPath eksplisit.
+  const srvHasil = createServer({ prototypeDir: "tests/fixtures", configPath: "tests/fixtures/config-hasil.json" });
+  srvHasil.listen(0, "127.0.0.1");
+  await once(srvHasil, "listening");
+  const baseHasil = `http://127.0.0.1:${srvHasil.address().port}`;
+  await fetch(`${baseHasil}/api/state`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kode: "P1", karakteristik: "X", pengalaman: "Pernah", mulai: "2026-12-11T00:00:00Z", tugas: [], kuesioner: { S1: 5 }, komentar: "" }) });
+  const hasilPath = path.resolve("data/uji-hasil-config.json");
+  assert.ok(existsSync(hasilPath), "berkas hasil uji harus tercipta sesuai config.server.hasil");
+  srvHasil.close();
+  await once(srvHasil, "close");
+
 } finally {
   srv.close();
   await once(srv, "close");
+  rmSync(path.resolve("data/uji-hasil-config.json"), { force: true });
 }
 
 // Verifikasi browser dihintakan secara eksplisit (RUN_BROWSER=1) karena CDP/Playwright
 // bergantung pada lingkungan eksternal dan tidak boleh memaksa tes unit gagal.
 let browserResult = "Browser dilewati (set RUN_BROWSER=1 untuk verifikasi CDP di 1366x768).";
 if (process.env.RUN_BROWSER === "1") {
+  let browser;
   try {
     const require = (await import("node:module")).createRequire(process.env.PLAYWRIGHT_CORE || "/home/frank/.npm/_npx/9833c18b2d85bc59/node_modules/playwright-core");
     const { chromium } = require("playwright-core");
-    const browser = await chromium.connectOverCDP(process.env.CDP_ENDPOINT || "http://127.0.0.1:9336");
+    browser = await chromium.connectOverCDP(process.env.CDP_ENDPOINT || "http://127.0.0.1:9336");
     const context = browser.contexts()[0] || await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    // Halaman yang tertinggal dari jalan sebelumnya (mis. setelah tes dihentikan) membuat
+    // halaman baru "tidak terlihat" di peramban headless, sehingga locator.fill menggantung.
+    for (const leftover of context.pages()) await leftover.close().catch(() => {});
     const page = await context.newPage();
+    // Layar penuh dimatikan hanya untuk tes: di peramban headless, halaman yang fullscreen
+    // membuat halaman lain di peramban sama "tidak terlihat" (CDP) sehingga tes menggantung.
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); });
     const errors = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("http://127.0.0.1:8091/", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:8099/", { waitUntil: "networkidle" });
     await page.locator("#kode").fill("P1");
     await page.locator("#karakteristik").fill("Fixture browser test");
     await page.locator('input[name="pengalaman"][value="Pernah"]').check();
@@ -323,13 +473,35 @@ if (process.env.RUN_BROWSER === "1") {
     const dims = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight, scenario: document.querySelector("#skenario").getBoundingClientRect().toJSON(), visible: !document.querySelector("#skenario").hidden, viewport: document.querySelector("#viewport").getBoundingClientRect().toJSON() }));
     assert.ok(await scenario.isVisible(), "teks skenario harus selalu terlihat");
     assert.ok(dims.scenario.width > 0 && dims.scenario.height > 0, "skenario tidak terpotong");
+    assert.ok(dims.viewport.left > dims.width * 0.45 && dims.viewport.width < dims.width, "stage terlihat di separuh kanan saat lembar terbuka");
     const styled = await page.evaluate(() => ({ overflowY: getComputedStyle(document.documentElement).overflowY, bodyOverflowY: getComputedStyle(document.body).overflowY }));
     assert.ok(!styled.overflowY.includes("scroll") && !styled.bodyOverflowY.includes("scroll"), `scrollbar aktif: ${JSON.stringify(styled)}`);
+    // Regresi 2026-12-11: sisa tugas dari mode expert (tugasAktif="T1") tidak boleh membuat
+    // "Mulai menjelajah" bail di startTask(), sebab kartu misi freeroam lalu tak pernah tutup
+    // dan #stage tetap inert -> peserta melihat lembar misi di dalam fullscreen.
+    await page.locator("#kartuMisi #btnMulai").click();
+    await page.goto("http://127.0.0.1:8099/?mode=freeroam", { waitUntil: "networkidle" });
+    await page.locator("#kartuMisi #btnMulai").waitFor({ state: "visible" });
+    await page.waitForTimeout(600);
+    const dbg = await page.evaluate(() => { const el = document.querySelector("#timer"); const sj = document.querySelector("#btnSelesaiJelajah"); let ms; try { ms = JSON.parse(localStorage.getItem("fig_usability_session_v1"))?.mode_sesi; } catch {}; return { hidden: el?.hidden, ha: el?.hasAttribute("hidden"), at: el ? Array.from(el.attributes).map(a => a.name) : null, oh: el?.outerHTML.slice(0, 120), sj: sj?.hidden, sjTxt: sj?.textContent, url: location.search, ms }; });
+    assert.equal(dbg.hidden, true, "timer tersembunyi pada kartu misi freeroam sebelum mulai (dbg: " + JSON.stringify(dbg) + ")");
+    await page.locator("#kartuMisi #btnMulai").click();
+    assert.equal(await page.evaluate(() => document.querySelector("#timer").hidden), true, "timer tersembunyi saat jelajah bebas aktif");
+    const freeroam = await page.evaluate(() => ({ misi: !document.querySelector("#kartuMisi").hidden, aktif: JSON.parse(localStorage.getItem("fig_usability_session_v1")).ui.tugasAktif?.id ?? null, inert: document.querySelector("#stage").inert, timerHidden: document.querySelector("#timer").hidden }));
+    assert.ok(!freeroam.misi, `kartu misi freeroam harus tertutup, dapat ${JSON.stringify(freeroam)}`);
+    assert.equal(freeroam.aktif, "BEBAS", `tugas aktif freeroam harus BEBAS, dapat ${freeroam.aktif}`);
+    assert.equal(freeroam.inert, false, "stage tidak boleh inert saat jelajah bebas");
+    assert.equal(freeroam.timerHidden, true, "timer tersembunyi saat jelajah bebas (evaluate)");
+    await page.goto("http://127.0.0.1:8099/?mode=expert", { waitUntil: "networkidle" });
+    await page.locator("#timer").waitFor({ state: "visible" });
+    assert.equal(await page.evaluate(() => document.querySelector("#timer").hidden), false, "timer tampak pada mode expert");
     assert.deepEqual(errors, [], `error browser: ${errors.join(" | ")}`);
     await page.close();
     browserResult = "BROWSER OK 1366x768; scenario visible; no scroll; console errors=0";
   } catch (error) {
     browserResult = `BLOKIR: CDP Browser gagal: ${error.message}`;
+  } finally {
+    await browser?.close().catch(() => {});
   }
 }
 console.log(browserResult);

@@ -1,4 +1,4 @@
-import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, jalurTerpendek, jalurCocok } from "./logic.js";
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, nilaiContohUntuk, gabungInput, bagianTampil, validasiPeta, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
@@ -11,7 +11,7 @@ let session;
 let remoteSessions = [];
 let highlighted = false;
 let scale = 1;
-let inputTimer = null;
+let dockTerbuka = true;
 
 const activeTask = () => session?.ui?.tugasAktif;
 const taskRecord = (id) => session?.tugas?.find((task) => task.id === id);
@@ -31,9 +31,22 @@ function headerToken() {
 }
 function showStep(step) {
   session.ui.step = step;
-  for (const element of steps) element.hidden = Number(element.dataset.step) !== step;
-  app.classList.toggle("testing", step === 2);
-  document.body.classList.toggle("tugas-aktif", step === 2);
+  for (const element of steps) element.hidden = !bagianTampil(step).includes(Number(element.dataset.step));
+  const testing = step === 2 || step === 3;
+  app.classList.toggle("testing", testing);
+  document.body.classList.toggle("tugas-aktif", testing);
+  document.body.classList.toggle("lembar-terbuka", step === 3);
+  if (step === 3) {
+    document.body.classList.add("is-running");
+    $("#stage").classList.add("is-locked");
+    $("#stage").inert = true;
+    $("#kartuMisi").hidden = true;
+    $("#dockPil").hidden = true;
+    $("#likert input")?.focus();
+  } else {
+    document.body.classList.remove("is-running");
+    $("#stage").inert = false;
+  }
   save();
 }
 function attemptNumber(code) {
@@ -66,25 +79,30 @@ function modeAktif() {
 function terapkanMode() {
   const mode = modeAktif();
   session.mode_sesi = mode;
-  if (!session.tampilan || typeof session.tampilan !== "object") session.tampilan = {};
-  if (typeof session.tampilan.instruksiTerbuka !== "boolean") session.tampilan.instruksiTerbuka = config?.tampilan?.ciutkanInstruksi !== true;
   document.body.classList.toggle("mode-pemula", mode === "pemula");
   if (mode === "pemula") {
     $("#btnBerhasil").textContent = "Sudah selesai";
     $("#btnGagal").textContent = "Lewati tugas";
   }
-  renderInstruksi();
+  renderDock();
   save();
 }
-function renderInstruksi() {
-  const aside = $("#instruksi");
-  if (!aside) return;
-  const buka = session?.tampilan?.instruksiTerbuka !== false;
-  aside.dataset.posisi = config?.tampilan?.posisiInstruksi || "kiri-bawah";
-  aside.classList.toggle("tertutup", !buka);
-  const tombol = $("#btnInstruksi");
-  tombol.textContent = buka ? "Sembunyikan instruksi" : "Tampilkan instruksi";
-  tombol.setAttribute("aria-expanded", String(buka));
+function renderDock() {
+  if (modeAktif() === "freeroam") {
+    $("#dockPil").hidden = true;
+    return;
+  }
+  const dock = $("#dockPil");
+  const task = activeTask() && taskById(activeTask().id);
+  dock.hidden = !document.body.classList.contains("tugas-aktif") || !task;
+  if (!task) return;
+  $("#skenarioDock").textContent = `${task.id} — ${task.skenario || ""}`;
+  $("#roleBadge").textContent = task.role || "";
+  $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  dock.classList.toggle("tertutup", !dockTerbuka);
+  const tombol = $("#btnDock");
+  tombol.textContent = dockTerbuka ? "Sembunyikan instruksi" : "Tampilkan instruksi";
+  tombol.setAttribute("aria-expanded", String(dockTerbuka));
 }
 function masukLayarPenuh() {
   try {
@@ -92,13 +110,21 @@ function masukLayarPenuh() {
     if (hasil && typeof hasil.catch === "function") hasil.catch(() => {});
   } catch { /* layar penuh opsional; kegagalan tidak menghentikan tugas */ }
 }
-function setLocked(locked) {  const stage = $("#stage");
+function setLocked(locked) {
+  const stage = $("#stage");
   stage.classList.toggle("is-locked", locked);
-  $("#startPrompt").hidden = !locked;
   document.body.classList.toggle("is-running", !locked);
-  $("#btnMulai").disabled = !locked || remainingTasks().length === 0;
   $("#btnBerhasil").disabled = locked;
   $("#btnGagal").disabled = locked;
+  updateScale();
+}
+function tampilKartuMisi(status) {
+  const terbuka = status === "misi" || status === "selesai";
+  $("#kartuMisi").hidden = !terbuka;
+  document.body.classList.toggle("lembar-terbuka", terbuka);
+  $("#stage").inert = terbuka;
+  document.querySelector(".topbar").inert = terbuka;
+  if (terbuka) (status === "selesai" ? $("#btnLanjutKuesioner") : $("#btnMulai")).focus();
   updateScale();
 }
 function formatTimer(milliseconds) {
@@ -166,7 +192,7 @@ function renderFrame() {
   renderInputs(frame);
   $("#hintFrame").hidden = true;
   $("#overlayWrap").hidden = !session.ui.overlayDari;
-  renderInstruksi();
+  renderDock();
   updateScale();
 }
 function renderInputs(frame) {
@@ -177,69 +203,101 @@ function renderInputs(frame) {
     const spec = hotspot.input || {};
     const jenis = spec.jenis || "teks";
     const identitas = spec.nama || hotspot.name || "";
-    const field = jenis === "teks" && Number(hotspot.h) > 48 ? document.createElement("textarea") : document.createElement("input");
-    if (field.tagName === "INPUT") field.type = { password: "password", email: "email", cari: "search" }[jenis] || "text";
+    const tersimpan = (activeTask()?.input || []).find((item) => item.nama === identitas && item.terisi);
+    const tampil = tersimpan ? (inputDisimpan(jenis) ? tersimpan.nilai ?? "" : nilaiContohUntuk(hotspot)) : "";
+    const field = document.createElement("button");
+    field.type = "button";
+    field.className = "hotspot-input";
     field.dataset.index = String(index);
-    field.setAttribute("aria-label", identitas || "Kolom input");
-    const tersimpan = (activeTask()?.input || []).find((item) => item.nama === identitas);
-    if (tersimpan && inputDisimpan(jenis)) field.value = tersimpan.nilai ?? "";
+    field.textContent = tampil;
+    field.setAttribute("aria-label", tersimpan ? `${identitas}: ${tampil || "terisi"} (terisi)` : `Isi kolom ${identitas}`);
     field.style.left = `${hotspot.x}px`;
     field.style.top = `${hotspot.y}px`;
     field.style.width = `${Math.max(1, hotspot.w)}px`;
     field.style.height = `${Math.max(1, hotspot.h)}px`;
-    field.addEventListener("input", jadwalkanCatatInput);
+    field.addEventListener("click", () => isiContoh(hotspot));
     layer.append(field);
   });
 }
-function catatInput() {
+function isiContoh(hotspot) {
   const active = activeTask();
   if (!active) return;
-  const frame = frameById(session.ui.frameId);
-  const baru = [];
-  const nama = new Set();
-  for (const field of $("#inputLayer").querySelectorAll("[data-index]")) {
-    const hotspot = frame.hotspots[Number(field.dataset.index)];
-    const spec = hotspot.input || {};
-    const jenis = spec.jenis || "teks";
-    const identitas = spec.nama || hotspot.name || "";
-    const teks = field.value;
-    const lama = (active.input || []).find((item) => item.nama === identitas);
-    nama.add(identitas);
-    baru.push(teks.length === 0 && lama?.terisi ? lama : { nama: identitas, jenis, terisi: teks.length > 0, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null });
+  const spec = hotspot.input || {};
+  const jenis = spec.jenis || "teks";
+  const identitas = spec.nama || hotspot.name || "";
+  const teks = nilaiContohUntuk(hotspot);
+  active.input = gabungInput(active.input || [], [{ nama: identitas, jenis, terisi: true, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null }]);
+  $("#srStatus").textContent = `${identitas}: contoh terisi.`;
+  save();
+  renderInputs(frameById(session.ui.frameId));
+}
+function renderFreeroam() {
+  $("#timer").setAttribute("hidden", "");
+  const current = activeTask()?.id === "BEBAS" ? activeTask() : null;
+  $("#chips").hidden = true;
+  $("#btnBerhasil").hidden = true;
+  $("#btnGagal").hidden = true;
+  $("#btnLanjutKuesioner").hidden = true;
+  $("#btnSelesaiJelajah").hidden = !current;
+  $("#btnSelesaiJelajah").textContent = "Selesai menjelajah";
+  $("#btnMulai").hidden = Boolean(current);
+  if (current) {
+    tampilKartuMisi("aktif");
+    renderFrame();
+    setLocked(false);
+    updateTimer();
+    save();
+    return;
   }
-  active.input = [...(active.input || []).filter((item) => !nama.has(item.nama)), ...baru];
+  if (!session.ui.frameId) session.ui.frameId = map.frames[0]?.id ?? null;
+  $("#kartuMisiProgress").textContent = "Tanpa tugas";
+  $("#kartuMisiJudul").textContent = "Jelajah bebas";
+  $("#skenario").textContent = `${config.deskripsi || ""} Jelajahi prototipe tanpa tugas. Klik apa saja.`.trim();
+  $("#kartuMisiMeta").textContent = "";
+  $("#btnMulai").textContent = "Mulai menjelajah";
+  renderFrame();
+  setLocked(true);
+  tampilKartuMisi("misi");
   save();
 }
-function jadwalkanCatatInput() {
-  clearTimeout(inputTimer);
-  const frameId = session.ui.frameId;
-  inputTimer = setTimeout(() => { if (session.ui.frameId === frameId) catatInput(); }, 300);
-}
 function renderTask() {
+  if (modeAktif() === "freeroam") return renderFreeroam();
+  $("#timer").removeAttribute("hidden");
   const current = activeTask();
-  const done = session.ui.tugasSelesai;
   const next = remainingTasks()[0];
+  const statusKartu = kartuAwal(session, map.tasks);
+  const semuaSelesai = statusKartu === "selesai";
+  $("#btnLanjutKuesioner").hidden = !semuaSelesai;
+  $("#btnLanjutKuesioner").inert = false;
   const task = current ? taskById(current.id) : next;
+  if (current && !task) {
+    session.ui.tugasAktif = null;
+    return renderTask();
+  }
+  if (task && !semuaSelesai) $("#btnLanjutKuesioner").hidden = true;
   if (!task) {
-    $("#skenario").textContent = "Semua tugas selesai. Lanjut ke kuesioner.";
-    $("#roleBadge").textContent = "";
-    $("#progress").textContent = `${map.tasks.length} tugas selesai`;
+    $("#kartuMisiProgress").textContent = "Semua tugas selesai";
+    $("#kartuMisiJudul").textContent = "Semua tugas selesai";
+    $("#skenario").textContent = "Lanjut ke kuesioner untuk menutup sesi.";
+    $("#kartuMisiMeta").textContent = "";
+    $("#btnMulai").hidden = true;
     $("#btnLanjutKuesioner").hidden = false;
     $("#btnLanjutKuesioner").textContent = "Lanjut ke Kuesioner";
-    $("#btnMulai").disabled = true;
     renderTaskStatus();
     renderFrame();
     setLocked(true);
+    tampilKartuMisi(statusKartu);
     return;
   }
-  $("#btnLanjutKuesioner").hidden = !done;
-  if (done) {
-    $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
-    $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
-  }
-  $("#skenario").textContent = `${task.id} — ${task.skenario}`;
-  $("#roleBadge").textContent = task.role || "";
-  $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  $("#btnMulai").hidden = false;
+  $("#btnLanjutKuesioner").hidden = Boolean(current) || !semuaSelesai;
+  $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
+  $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
+  $("#kartuMisiJudul").textContent = task.id;
+  $("#kartuMisiProgress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  $("#skenario").textContent = task.skenario || "";
+  $("#kartuMisiMeta").textContent = [task.indikator, task.batasan].filter(Boolean).join(" · ");
+  renderDock();
   if (!current) {
     session.ui.frameId = task.start;
     session.ui.overlayDari = null;
@@ -247,6 +305,7 @@ function renderTask() {
   renderTaskStatus();
   renderFrame();
   setLocked(!current);
+  tampilKartuMisi(statusKartu);
   updateTimer();
   save();
 }
@@ -294,12 +353,51 @@ function finishTask(status, via = "manual") {
   renderTask();
   bukaFollowUp(active.id);
 }
+function selesaiJelajah() {
+  const active = activeTask();
+  if (!active || active.id !== "BEBAS") return;
+  const record = {
+    id: "BEBAS", role: "-", status: "Bebas",
+    waktu_detik: Math.round((Date.now() - active.mulai_tugas) / 100) / 10,
+    jumlah_langkah: active.jumlah_langkah,
+    jumlah_kesalahan: active.jumlah_kesalahan,
+    jumlah_navigasi_buntu: active.jumlah_navigasi_buntu,
+    jumlah_klik_tanpa_data: active.jumlah_klik_tanpa_data,
+    kesalahan_hambatan: active.kesalahan_hambatan,
+    jalur: active.jalur,
+    kriteria_sukses: null,
+    input: active.input || [],
+  };
+  const index = session.tugas.findIndex((item) => item.id === "BEBAS");
+  if (index === -1) session.tugas.push(record);
+  else session.tugas.splice(index, 1, record);
+  session.ui.tugasAktif = null;
+  session.ui.tugasSelesai = null;
+  save();
+  renderQuestionnaire();
+  showStep(3);
+}
 function startTask() {
+  if (modeAktif() === "freeroam") {
+    // Sisa tugas dari mode expert/pemula tidak boleh memblokir jelajah bebas: dulu bail
+    // di sini, kartu misi freeroam tak pernah tutup dan #stage tetap inert sehingga
+    // peserta melihat lembar misi di dalam layar penuh.
+    if (activeTask()?.id === "BEBAS") return;
+    const awal = map.frames[0]?.id ?? null;
+    session.ui.frameId = awal;
+    session.ui.tugasSelesai = null;
+    session.ui.tugasAktif = {
+      id: "BEBAS", role: "-", mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
+      jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [awal],
+    };
+    renderTask();
+    return;
+  }
   if (activeTask()) return;
   const task = remainingTasks()[0];
   if (!task) return;
-  session.tampilan = session.tampilan || {};
-  session.tampilan.instruksiTerbuka = config.tampilan?.ciutkanInstruksi !== true;
+  tampilKartuMisi("aktif");
+  renderDock();
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
     id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
@@ -335,14 +433,13 @@ function clickHotspot(event) {
     return;
   }
   active.jumlah_langkah++;
-  clearTimeout(inputTimer);
-  catatInput();
   if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
   else session.ui.overlayDari = null;
   session.ui.frameId = hotspot.target;
   active.jalur.push(hotspot.target);
   renderTask();
-  if (Number(hotspot.target) === Number(taskById(active.id).goal)) finishTask("Berhasil", "goal");
+  const tugas = taskById(active.id);
+  if (tugas && Number(hotspot.target) === Number(tugas.goal)) finishTask("Berhasil", "goal");
 }
 function bukaFollowUp(taskId) {
   const items = config?.followUp || [];
@@ -395,6 +492,7 @@ function bukaFollowUp(taskId) {
   $("#followUpError").hidden = true;
   $("#btnLanjutKuesioner").disabled = true;
   $("#followUpModal").hidden = false;
+  $("#followUpBody").querySelector("input, textarea")?.focus();
   updateTombolFollowUp();
 }
 function semuaFollowUpWajibTerjawab() {
@@ -412,6 +510,7 @@ function updateTombolFollowUp() {
 function tutupFollowUp() {
   $("#followUpModal").hidden = true;
   $("#btnLanjutKuesioner").disabled = false;
+  if (!$("#kartuMisi").hidden) ($("#btnLanjutKuesioner").hidden ? $("#btnMulai") : $("#btnLanjutKuesioner")).focus();
 }
 function simpanFollowUp() {
   if (!$("#followUpModal").hidden && !semuaFollowUpWajibTerjawab()) {
@@ -528,13 +627,19 @@ function attachEvents() {
     renderTask();
   });
   $("#btnMulai").addEventListener("click", () => { masukLayarPenuh(); startTask(); });
-  $("#btnInstruksi").addEventListener("click", () => {
-    session.tampilan.instruksiTerbuka = session.tampilan.instruksiTerbuka === false;
-    renderInstruksi();
-    save();
+  $("#btnDock").addEventListener("click", () => {
+    dockTerbuka = !dockTerbuka;
+    renderDock();
   });
-  $("#btnBerhasil").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Berhasil"); });
-  $("#btnGagal").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Gagal"); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || $("#dockPil").hidden) return;
+    dockTerbuka = false;
+    renderDock();
+    $("#btnDock").focus();
+  });
+  $("#btnBerhasil").addEventListener("click", () => finishTask("Berhasil"));
+  $("#btnGagal").addEventListener("click", () => finishTask("Gagal"));
+  $("#btnSelesaiJelajah").addEventListener("click", selesaiJelajah);
   $("#hotspots").addEventListener("click", clickHotspot);
   $("#overlayClose").addEventListener("click", () => {
     if (!activeTask() || session.ui.overlayDari == null) return;
@@ -555,9 +660,11 @@ function attachEvents() {
   $("#btnLanjutKuesioner").addEventListener("click", () => {
     session.ui.tugasSelesai = null;
     if (remainingTasks().length) {
+      tampilKartuMisi("misi");
       renderTask();
       return;
     }
+    tampilKartuMisi("aktif");
     renderQuestionnaire();
     showStep(3);
   });
@@ -601,7 +708,8 @@ async function init() {
     [config, map] = await Promise.all([configResponse.json(), mapResponse.json()]);
     remoteSessions = (await stateResponse.json()).sessions || [];
     const whoami = await whoamiResponse.json().catch(() => ({}));
-    if (!map.viewBox || !Array.isArray(map.frames) || !Array.isArray(map.tasks) || !map.tasks.length) throw new Error("Peta prototipe belum lengkap.");
+    const masalahPeta = validasiPeta(map, modeAktif());
+    if (masalahPeta) throw new Error(masalahPeta);
     session = restoreSession(localStorage.getItem(STORAGE_KEY));
     if (!session) session = blankSession(`${config.partisipan?.prefixKode || "P"}1`);
     terapkanMode();

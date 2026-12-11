@@ -20,9 +20,8 @@
   },
   "modeSesi": "expert",
   "publik": { "ingin": false, "sumber": "cloudflared" },
-  "tampilan": { "posisiInstruksi": "kiri-bawah", "ciutkanInstruksi": false },
   "aturanInput": [
-    { "cocok": "nama", "jenis": "teks", "label": "Nama" },
+    { "cocok": "nama", "jenis": "teks", "label": "Nama", "nilaiContoh": "Joko" },
     { "frame": "02 Daftar", "label": "Kode pos", "jenis": "teks", "x": 420, "y": 610, "w": 320, "h": 44 }
   ],
   "followUp": [

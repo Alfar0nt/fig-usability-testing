@@ -17,6 +17,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .badge, .progress, .timer { white-space: nowrap; font-size: .88rem; }
 .badge { padding: .12rem .5rem; border-radius: 1rem; background: #ffffff20; }
 .chips { display: flex; gap: .25rem; }
+.chips[hidden] { display: none; }
 .chips span { min-width: 1.8rem; padding: .1rem .3rem; border-radius: .3rem; background: #ffffff1a; text-align: center; font-size: .78rem; }
 .chips span[data-status="Berhasil"] { background: #176448; }
 .chips span[data-status="Gagal"] { background: #9d312b; }
@@ -42,10 +43,10 @@ details { margin: .75rem 0; }
 .show-hotspots .hotspot { outline: 2px solid #00a86b; background: #00d08432; }
 .stage.is-locked .hotspots { pointer-events: none; }
 #inputLayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-#inputLayer input, #inputLayer textarea { position: absolute; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; resize: none; pointer-events: auto; }
-#inputLayer input:focus-visible, #inputLayer textarea:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
+#inputLayer .hotspot-input { position: absolute; min-height: 0; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; text-align: left; overflow: hidden; pointer-events: auto; }
+#inputLayer .hotspot-input:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
 .stage.is-locked #inputLayer { display: none; }
-#followUpModal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #14233b80; }
+#followUpModal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #14233b80; }
 #followUpModal[hidden] { display: none; }
 .modal-card { width: min(34rem, 92vw); max-height: 88vh; overflow: auto; padding: 1.1rem 1.25rem; border-radius: .7rem; background: white; box-shadow: 0 10px 40px #15223866; }
 .modal-card h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
@@ -56,8 +57,6 @@ details { margin: .75rem 0; }
 .fu-skala { display: flex; flex-wrap: wrap; gap: .5rem; }
 .fu-skala label { display: inline-flex; align-items: center; gap: .2rem; }
 .fu-item textarea { width: 100%; }
-.start-prompt { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: .8rem 1.1rem; border-radius: .6rem; background: white; box-shadow: 0 4px 20px #0004; font-weight: 700; text-align: center; }
-.stage.is-locked .start-prompt:not([hidden]) { display: block; }
 .overlay-wrap { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 .overlay-close { position: absolute; top: 1rem; right: 1rem; pointer-events: auto; }
 .hint-frame { margin: .5rem 0; color: #42526a; }
@@ -97,17 +96,25 @@ body.is-running .task-actions button { min-height: 30px; padding: .25rem .5rem; 
   .taskstatus { width: 100%; flex-wrap: wrap; }
 }
 
-/* F2.3: panel instruksi mengapung (task position + collapse milik Maze). */
-#instruksi { position: fixed; z-index: 6; max-width: 22rem; padding: .6rem .8rem; border-radius: .6rem; background: #14233bee; color: white; box-shadow: 0 6px 24px #1522384d; font-size: .9rem; }
-#instruksi[data-posisi="kiri-bawah"] { left: 1rem; bottom: 1rem; }
-#instruksi[data-posisi="kanan-bawah"] { right: 1rem; bottom: 1rem; }
-#instruksi[data-posisi="kiri-atas"] { left: 1rem; top: 1rem; }
-#instruksi[data-posisi="kanan-atas"] { right: 1rem; top: 1rem; }
-#instruksi button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: #14233b; }
-#instruksi .skenario { margin: .45rem 0 0; white-space: normal; overflow: visible; text-overflow: clip; font-weight: 600; }
-#instruksi .meta-instruksi { display: flex; gap: .4rem; margin: .3rem 0 0; }
-#instruksi.tertutup .isi-instruksi { display: none; }
-body:not(.tugas-aktif) #instruksi { display: none; }
+#dockPil { position: fixed; z-index: 6; right: 1rem; left: auto; bottom: 1rem; max-width: 24rem; padding: .6rem .8rem; border-radius: .6rem; background: #14233bee; color: white; box-shadow: 0 6px 24px #1522384d; font-size: .9rem; pointer-events: none; }
+#dockPil[hidden] { display: none; }
+#dockPil button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: #14233b; pointer-events: auto; }
+#dockPil #skenarioDock { margin: .45rem 0 0; white-space: normal; font-weight: 600; }
+#dockPil .meta-instruksi { display: flex; gap: .4rem; margin: .3rem 0 0; }
+#dockPil.tertutup #skenarioDock, #dockPil.tertutup .badge { display: none; }
+#dockPil .progress { display: inline; }
 
 /* F2.3: mode pemula -- chrome uji disembunyikan; pengukuran tetap jalan penuh. */
 body.mode-pemula #timer, body.mode-pemula #chips, body.mode-pemula #btnSorot { display: none; }
+.lembar { position: fixed; z-index: 30; inset: 0 auto 0 0; width: min(max(320px, 50vw), 100vw); max-width: none; margin: 0; overflow: auto; padding: 1.5rem; border: 0; border-radius: 0; background: white; box-shadow: 0 8px 30px #15223840; }
+.modal-card.lembar { max-height: none; }
+body.lembar-terbuka #viewport { width: calc(100% - min(max(320px, 50vw), 100vw)); }
+@media (max-width: 760px) { .lembar .progress { display: block; } }
+#kartuMisi { display: flex; flex-direction: column; }
+#kartuMisi[hidden] { display: none; }
+#kartuMisi h2 { margin: 1rem 0 .5rem; }
+#kartuMisi .skenario { white-space: normal; overflow: visible; text-overflow: clip; }
+#kartuMisiMeta { color: #59677a; }
+.lembar-aksi { display: flex; justify-content: flex-end; gap: .5rem; margin-top: auto; padding-top: 2rem; }
+body.lembar-terbuka #viewport { margin-left: min(max(320px, 50vw), 100vw); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

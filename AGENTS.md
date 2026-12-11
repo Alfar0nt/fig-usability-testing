@@ -51,22 +51,33 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
 8. **Kuesioner:** pakai 7 pernyataan baku di `templates/kuisioner.json`? Atau mau
    **ubah / tambah / hapus**? Terapkan ke `config.kuesioner.items`.
 9. **Port server** (default 8080; ubah lewat env `PORT`, bukan `config.json`) dan berkas hasil
-   (default `data/results.json`).
+   (default `data/results.json`). Bila pengguna ingin berkas hasil lain, tulis path **relatif**
+   ke `config.server.hasil` (mis. `"data/demo-results.json"`); jangan path absolut.
 10. **Mode sesi default** — `pemula` (chrome uji disembunyikan; pengukuran tetap penuh) atau
     `expert` (timer & sorot tampil)? Tulis ke `config.modeSesi`. Bila kunci ini **tidak diisi**,
     harness memakai `expert` sebagai **fallback terakhir**; `?mode=` menimpa per sesi. Untuk
     peserta awam, `pemula` biasanya lebih disarankan — pastikan kamu memilihnya, jangan
     mengandalkan default.
-11. **Posisi panel instruksi** — `kiri-bawah` / `kanan-bawah` / `kiri-atas` / `kanan-atas`,
-    dan ciutkan otomatis saat tugas mulai? Tulis ke `config.tampilan`
-    (`posisiInstruksi`, `ciutkanInstruksi`).
-12. **Kolom input di prototipe** — nama kolom mana yang bisa diisi peserta (cocokkan ke nama
-    hotspot, atau tentukan koordinat manual)? Tulis ke `config.aturanInput`.
+11. **Posisi panel instruksi** — tidak perlu diatur: tata letaknya baku (dock mengikuti viewport,
+    ciut saat tugas mulai). Jangan menulis `config.tampilan`; kunci itu sudah pensiun dan
+    diabaikan.
+12. **Kolom input di prototipe** — nama kolom mana yang bisa diisi peserta? Tulis ke
+    `config.aturanInput`. Dua bentuk: `{ cocok: "<potongan nama layer>", label, jenis,
+    nilaiContoh }` (disarankan — `build-map` mencocokkan nama hotspot, gagal keras kalau tak
+    ketemu; hotspot-nya harus punya interaksi) atau koordinat manual `{ frame, x, y, w, h,
+    label, jenis }`. `nilaiContoh` mengisi tombol "Isi contoh"; nilai `jenis: "password"` tidak
+    pernah direkam.
 13. **Akses publik?** — apakah peserta akan mengerjakan dari internet (laptop berbeda jaringan,
     tanpa kamu dampingi), atau cukup satu Wi-Fi/LAN saja? Ini **tidak** menyalakan apa pun
     sendiri; tulis jawabannya ke `config.publik` (`{ "ingin": <bool>, "sumber": "cloudflared" }`)
     dan ikuti §8 di bawah. Bila peserta didampingi atau semua di ruangan yang sama, jawab
     `ingin: false` — jalur publik menambah risiko yang tidak perlu.
+14. **Mode jelajah bebas?** — tanyakan apakah peserta boleh mendapat tautan `?mode=freeroam`
+    (jelajah prototipe tanpa tugas dan tanpa timer; durasi tetap direkam sebagai baris `BEBAS`).
+    Jawabannya **tidak** disimpan sebagai kunci config: tautan itu selalu dicetak di jalur
+    publik dan di `/admin`. Pertanyaan ini hanya memastikan kamu tahu tautannya ada dan
+    memutuskan apakah akan membagikannya. Bila tidak, tautan tetap ada — tandai "jangan
+    dibagikan" di ringkasan akhir.
 
 ## 2. Ekspor frame + bangun peta
 
@@ -117,7 +128,8 @@ Tunjukkan ke pengguna:
 - `http://<ip-lan>:<port>/` untuk partisipan,
 - `http://<ip-lan>:<port>/admin` untuk penguji.
 
-Tautan mode sesi ada di `/admin`: `?mode=pemula` dan `?mode=expert`. Bagikan tautan `pemula`
+Tautan mode sesi ada di `/admin`: `?mode=pemula`, `?mode=expert`, dan `?mode=freeroam` (jelajah
+bebas — tanpa tugas/timer; durasi tetap direkam). Bagikan tautan `pemula`
 ke peserta yang perlu tampilan bersih; angka utama tetap digabung lintas mode, pemisahan
 dilakukan di spreadsheet lewat kolom `Mode_sesi`. Tanpa `?mode=` dan tanpa `config.modeSesi`,
 mode yang dipakai adalah **`expert`**.
@@ -160,8 +172,9 @@ Satu laptop jadi tuan rumah; internet hanya jalur masuknya. Tidak ada VPS.
 1. **Cek biner** — `cloudflared --version`. Di WSL, biner Windows bisa dipanggil lewat path
    absolut: `/mnt/c/Program Files (x86)/cloudflared/cloudflared.exe`. Kalau belum ada, tawarkan
    `winget install --id Cloudflare.cloudflared` (Windows) dan **jangan** memasang tanpa izin.
-2. **Jalankan** — `node server.mjs --public`. Terminal mencetak satu tautan per slot peserta
-   (`?t=<token>&mode=pemula`) dan satu tautan penguji. Salin apa adanya.
+2. **Jalankan** — `node server.mjs --public`. Terminal mencetak **dua** tautan per slot peserta
+   (`?t=<token>&mode=pemula` dan `?t=<token>&mode=freeroam`, token sama) plus satu tautan
+   penguji. Salin apa adanya, dan bagikan tautan freeroam hanya bila diminta.
 3. **Nilai kesiapan** — buka tautan peserta dari perangkat lain (bukan localhost). Kolom kode
    harus terisi dan terkunci sesuai slot. Kalau gagal, lihat
    `docs/PANDUAN-SETUP.md` bagian "Akses publik (opsional)".
@@ -169,7 +182,9 @@ Satu laptop jadi tuan rumah; internet hanya jalur masuknya. Tidak ada VPS.
    tunnel berperilaku berbeda dari LAN. Bila pengguna belum punya prototipe nyata dan hanya ingin
    mencoba jalurnya, pakai `node server.mjs --public --prototype-dir demo --config demo/config.json`
    (lihat resep lengkapnya, termasuk cara menguji tanpa internet, di
-   `docs/PANDUAN-SETUP.md` bagian "Akses publik (opsional)").
+   `docs/PANDUAN-SETUP.md` bagian "Akses publik (opsional)"). Folder `demo/` memuat prototipe
+   contoh FutsalKu (6 frame + 1 overlay dari FigCraft) dan hasilnya masuk ke
+   `data/demo-results.json` (lihat `demo/config.json`).
 5. **Domain sendiri (named tunnel)** — hanya bila diminta: `cloudflared tunnel login`,
    `cloudflared tunnel create <nama>`, `cloudflared tunnel route dns <nama> <sub.domainmu>`,
    lalu `cloudflared tunnel run --url http://localhost:8080 <nama>`.

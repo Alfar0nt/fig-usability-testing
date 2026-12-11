@@ -1,0 +1,1298 @@
+{
+ "children": [
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 0,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 0,
+      "y": 0
+     },
+     "id": 4,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 34,
+      "width": 113,
+      "x": 32,
+      "y": 26
+     },
+     "id": 5,
+     "name": "Merek",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 68,
+      "width": 595,
+      "x": 120,
+      "y": 200
+     },
+     "id": 6,
+     "name": "Judul Hero",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 436,
+      "x": 120,
+      "y": 290
+     },
+     "id": 7,
+     "name": "Subjudul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 320,
+      "x": 120,
+      "y": 560
+     },
+     "id": 8,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 12,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "CTA Cari Lapangan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 29,
+      "width": 165,
+      "x": 160,
+      "y": 575
+     },
+     "id": 9,
+     "name": "Teks CTA",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 40,
+      "width": 96,
+      "x": 1320,
+      "y": 24
+     },
+     "id": 10,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "background": null,
+         "close_on_outside": true,
+         "dest": 79,
+         "position": "center",
+         "type": "openOverlay"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Menu",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 19,
+      "width": 43,
+      "x": 1338,
+      "y": 34
+     },
+     "id": 11,
+     "name": "Teks Menu",
+     "type": "TEXT"
+    }
+   ],
+   "id": 3,
+   "name": "01 Beranda",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 1500,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 1500,
+      "y": 0
+     },
+     "id": 14,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 160,
+      "x": 1620,
+      "y": 112
+     },
+     "id": 15,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 3,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kembali",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 68,
+      "x": 1640,
+      "y": 124
+     },
+     "id": 16,
+     "name": "Teks Kembali",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 44,
+      "width": 248,
+      "x": 1820,
+      "y": 112
+     },
+     "id": 17,
+     "name": "Judul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 44,
+      "width": 300,
+      "x": 1620,
+      "y": 180
+     },
+     "id": 18,
+     "name": "Filter Lokasi",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 113,
+      "x": 1636,
+      "y": 192
+     },
+     "id": 19,
+     "name": "Teks Filter",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 300,
+      "width": 360,
+      "x": 1620,
+      "y": 260
+     },
+     "id": 20,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 13,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kartu Lapangan 1",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 34,
+      "width": 158,
+      "x": 1644,
+      "y": 292
+     },
+     "id": 21,
+     "name": "Nama Lapangan 1",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 145,
+      "x": 1644,
+      "y": 340
+     },
+     "id": 22,
+     "name": "Harga 1",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 73,
+      "x": 1644,
+      "y": 480
+     },
+     "id": 23,
+     "name": "Status 1",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 300,
+      "width": 360,
+      "x": 2040,
+      "y": 260
+     },
+     "id": 24,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 13,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kartu Lapangan 2",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 34,
+      "width": 157,
+      "x": 2064,
+      "y": 292
+     },
+     "id": 25,
+     "name": "Nama Lapangan 2",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 153,
+      "x": 2064,
+      "y": 340
+     },
+     "id": 26,
+     "name": "Harga 2",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 73,
+      "x": 2064,
+      "y": 480
+     },
+     "id": 27,
+     "name": "Status 2",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 300,
+      "width": 360,
+      "x": 2460,
+      "y": 260
+     },
+     "id": 28,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 13,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kartu Lapangan 3",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 34,
+      "width": 160,
+      "x": 2484,
+      "y": 292
+     },
+     "id": 29,
+     "name": "Nama Lapangan 3",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 152,
+      "x": 2484,
+      "y": 340
+     },
+     "id": 30,
+     "name": "Harga 3",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 73,
+      "x": 2484,
+      "y": 480
+     },
+     "id": 31,
+     "name": "Status 3",
+     "type": "TEXT"
+    }
+   ],
+   "id": 12,
+   "name": "02 Cari Lapangan",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 3000,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 3000,
+      "y": 0
+     },
+     "id": 32,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 160,
+      "x": 3120,
+      "y": 112
+     },
+     "id": 33,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 12,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kembali",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 68,
+      "x": 3140,
+      "y": 124
+     },
+     "id": 34,
+     "name": "Teks Kembali",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 44,
+      "width": 310,
+      "x": 3320,
+      "y": 112
+     },
+     "id": 35,
+     "name": "Judul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 320,
+      "width": 600,
+      "x": 3120,
+      "y": 230
+     },
+     "id": 36,
+     "name": "Foto Lapangan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 39,
+      "width": 231,
+      "x": 3760,
+      "y": 240
+     },
+     "id": 37,
+     "name": "Harga Detail",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 210,
+      "x": 3760,
+      "y": 300
+     },
+     "id": 38,
+     "name": "Jadwal",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 281,
+      "x": 3760,
+      "y": 340
+     },
+     "id": 39,
+     "name": "Fasilitas",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 320,
+      "x": 3120,
+      "y": 700
+     },
+     "id": 40,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 42,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Booking",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 29,
+      "width": 93,
+      "x": 3180,
+      "y": 715
+     },
+     "id": 41,
+     "name": "Teks Booking",
+     "type": "TEXT"
+    }
+   ],
+   "id": 13,
+   "name": "03 Detail Lapangan",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 4500,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 4500,
+      "y": 0
+     },
+     "id": 45,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 160,
+      "x": 4620,
+      "y": 112
+     },
+     "id": 46,
+     "name": "Kembali",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 68,
+      "x": 4640,
+      "y": 124
+     },
+     "id": 47,
+     "name": "Teks Kembali",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 44,
+      "width": 236,
+      "x": 4820,
+      "y": 112
+     },
+     "id": 48,
+     "name": "Judul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 19,
+      "width": 45,
+      "x": 4620,
+      "y": 214
+     },
+     "id": 49,
+     "name": "Label Nama",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 600,
+      "x": 4620,
+      "y": 240
+     },
+     "id": 50,
+     "name": "Field Nama",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 123,
+      "x": 4636,
+      "y": 254
+     },
+     "id": 51,
+     "name": "Isi Nama",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 19,
+      "width": 61,
+      "x": 4620,
+      "y": 304
+     },
+     "id": 52,
+     "name": "Label Tanggal",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 600,
+      "x": 4620,
+      "y": 330
+     },
+     "id": 53,
+     "name": "Field Tanggal",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 161,
+      "x": 4636,
+      "y": 344
+     },
+     "id": 54,
+     "name": "Isi Tanggal",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 19,
+      "width": 33,
+      "x": 4620,
+      "y": 394
+     },
+     "id": 55,
+     "name": "Label Jam",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 600,
+      "x": 4620,
+      "y": 420
+     },
+     "id": 56,
+     "name": "Field Jam",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 114,
+      "x": 4636,
+      "y": 434
+     },
+     "id": 57,
+     "name": "Isi Jam",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 19,
+      "width": 59,
+      "x": 4620,
+      "y": 534
+     },
+     "id": 58,
+     "name": "Label Catatan",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 120,
+      "width": 600,
+      "x": 4620,
+      "y": 560
+     },
+     "id": 59,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 42,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Catatan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 22,
+      "width": 265,
+      "x": 4636,
+      "y": 574
+     },
+     "id": 60,
+     "name": "Placeholder Catatan",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 420,
+      "x": 4620,
+      "y": 720
+     },
+     "id": 61,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 43,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Lanjut ke Pembayaran",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 231,
+      "x": 4660,
+      "y": 735
+     },
+     "id": 62,
+     "name": "Teks Lanjut",
+     "type": "TEXT"
+    }
+   ],
+   "id": 42,
+   "name": "04 Form Booking",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 6000,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 6000,
+      "y": 0
+     },
+     "id": 63,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 237,
+      "x": 6120,
+      "y": 140
+     },
+     "id": 64,
+     "name": "Judul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 260,
+      "width": 600,
+      "x": 6120,
+      "y": 220
+     },
+     "id": 65,
+     "name": "Ringkasan Pesanan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 58,
+      "width": 387,
+      "x": 6152,
+      "y": 250
+     },
+     "id": 66,
+     "name": "Teks Ringkasan",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 216,
+      "x": 6120,
+      "y": 512
+     },
+     "id": 67,
+     "name": "Metode",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 320,
+      "x": 6120,
+      "y": 760
+     },
+     "id": 68,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 44,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Bayar",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 29,
+      "width": 65,
+      "x": 6190,
+      "y": 775
+     },
+     "id": 69,
+     "name": "Teks Bayar",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 48,
+      "width": 200,
+      "x": 6480,
+      "y": 760
+     },
+     "id": 70,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 3,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Batal",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 24,
+      "width": 48,
+      "x": 6520,
+      "y": 772
+     },
+     "id": 71,
+     "name": "Teks Batal",
+     "type": "TEXT"
+    }
+   ],
+   "id": 43,
+   "name": "05 Pembayaran",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 7500,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 88,
+      "width": 1440,
+      "x": 7500,
+      "y": 0
+     },
+     "id": 72,
+     "name": "Header",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 58,
+      "width": 381,
+      "x": 7820,
+      "y": 220
+     },
+     "id": 73,
+     "name": "Judul",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 31,
+      "width": 374,
+      "x": 7820,
+      "y": 300
+     },
+     "id": 74,
+     "name": "Kode Booking",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 200,
+      "width": 600,
+      "x": 7820,
+      "y": 380
+     },
+     "id": 75,
+     "name": "Ringkasan Konfirmasi",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 81,
+      "width": 280,
+      "x": 7852,
+      "y": 410
+     },
+     "id": 76,
+     "name": "Teks Konfirmasi",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 360,
+      "x": 7820,
+      "y": 760
+     },
+     "id": 77,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 3,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Kembali ke Beranda",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 207,
+      "x": 7856,
+      "y": 775
+     },
+     "id": 78,
+     "name": "Teks Kembali Beranda",
+     "type": "TEXT"
+    }
+   ],
+   "id": 44,
+   "name": "06 Konfirmasi",
+   "type": "FRAME"
+  },
+  {
+   "absoluteBounds": {
+    "height": 900,
+    "width": 1440,
+    "x": 9000,
+    "y": 0
+   },
+   "children": [
+    {
+     "absoluteBounds": {
+      "height": 900,
+      "width": 1440,
+      "x": 9000,
+      "y": 0
+     },
+     "id": 80,
+     "name": "Backdrop",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 400,
+      "width": 600,
+      "x": 9420,
+      "y": 250
+     },
+     "id": 81,
+     "name": "Kartu Menu",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 39,
+      "width": 86,
+      "x": 9460,
+      "y": 272
+     },
+     "id": 82,
+     "name": "Judul Menu",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 520,
+      "x": 9460,
+      "y": 320
+     },
+     "id": 83,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 3,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Beranda",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 87,
+      "x": 9484,
+      "y": 338
+     },
+     "id": 84,
+     "name": "Teks Beranda",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 520,
+      "x": 9460,
+      "y": 400
+     },
+     "id": 85,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 12,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Lapangan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 103,
+      "x": 9484,
+      "y": 418
+     },
+     "id": 86,
+     "name": "Teks Lapangan",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 520,
+      "x": 9460,
+      "y": 480
+     },
+     "id": 87,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 43,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Pembayaran",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 131,
+      "x": 9484,
+      "y": 498
+     },
+     "id": 88,
+     "name": "Teks Pembayaran",
+     "type": "TEXT"
+    },
+    {
+     "absoluteBounds": {
+      "height": 64,
+      "width": 520,
+      "x": 9460,
+      "y": 560
+     },
+     "id": 89,
+     "interactions": [
+      {
+       "actions": [
+        {
+         "dest": 91,
+         "type": "navigate"
+        }
+       ],
+       "duration_ms": 300,
+       "easing": "easeOut",
+       "transition": {
+        "type": "instant"
+       },
+       "trigger": {
+        "type": "onClick"
+       }
+      }
+     ],
+     "name": "Bantuan",
+     "type": "RECTANGLE"
+    },
+    {
+     "absoluteBounds": {
+      "height": 27,
+      "width": 86,
+      "x": 9484,
+      "y": 578
+     },
+     "id": 90,
+     "name": "Teks Bantuan",
+     "type": "TEXT"
+    }
+   ],
+   "id": 79,
+   "name": "07 Menu",
+   "type": "FRAME"
+  }
+ ],
+ "id": 2,
+ "name": "Demo Futsal",
+ "type": "PAGE"
+}

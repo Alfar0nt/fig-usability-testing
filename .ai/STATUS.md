@@ -182,3 +182,131 @@ di-push** — push menunggu keputusan pemilik.
 | 10. WSL + Windows | Suite lulus di WSL (`node v24.20.0`) dan Windows-native (`node.exe v26.13.0`) |
 | Tambahan: token salah tidak menimpa cookie | `?t=salah` → nilai cookie `fut_t` identik sebelum/sesudah |
 | Tambahan: peserta tanpa token | Pesan "Tautan ini tidak lengkap atau sudah tidak berlaku. Minta tautan baru ke penguji." tampil, submit nonaktif, tanpa throw |
+
+---
+
+## FASE 4 — Tampilan Maze, input auto-isi, jelajah bebas (2026-12-11, `feat/tampilan-maze`)
+
+Spec: `docs/specs/2026-12-11-tampilan-maze-design.md` · Rencana: `.ai/IMPLEMENTATION-PLAN.md` Fase 4
+· Referensi visual: `.playwright-mcp/maze*.png` (di luar repo)
+
+Keputusan pemilik (2026-12-11): **1 worker**. Tanpa worktree — satu branch di checkout yang sama
+(`LESSONS.md` §8). Briefing pra-eksekusi dan review dijalankan di panel herdr terpisah.
+
+### Worker 1 — tampilan Maze (`feat/tampilan-maze`)
+
+| Task | Status | Bukti |
+|---|---|---|
+| 4.1 `logic.js`: `freeroam` + baris `BEBAS` | selesai | `91285d7`; `OK check` / `OK check-map` |
+| 4.2 `build-map.mjs`: `nilaiContoh` | selesai | `8b7ce9d`; bentuk lama `{nama,jenis}` tak berubah |
+| 4.3 Lembar misi per tugas | selesai | `a10c946`; `#btnMulai` pindah ke lembar, `#startPrompt` + topbar dibersihkan |
+| 4.4 Dock instruksi tidak menutup sendiri | selesai | `588a873`; bug Fase 2 (poin 6) mati |
+| 4.5 Kolom teks terisi sekali klik | selesai | `6017c38`; tombol tetap aktif, klik ulang idempoten |
+| 4.6 Lembar kiri follow-up + kuesioner | selesai | `ebb7efe`; `bagianTampil(3) = [2,3]`, fokus ke radio |
+| 4.7 `?mode=freeroam` | selesai | `d7d0caa` + `b188ca4` (pulih muat ulang + dock disembunyikan) |
+| 4.8 Config + asersi + verifikasi peramban | selesai | `3a6e0aa`; `tampilan` pensiun, `nilaiContoh` masuk config |
+
+Laporan worker: `/tmp/opencode/fut/laporan-fase4.md` (8 blok, satu per task).
+
+Briefing pra-eksekusi (ORCHESTRATION.md §4): dikirim ke panel herdr `worker-maze` 2026-12-11.
+Vonis reviewer: **perlu revisi**. 16 temuan diterima semua; rencana direvisi (lihat tabel
+disposisi di `.ai/IMPLEMENTATION-PLAN.md`). Yang paling berdampak: `setLocked()` masih menyentuh
+`#startPrompt`, `clickHotspot` memakai `taskById(BEBAS).goal`, `frameId` freeroam `null`, dan
+asersi `AGENTS.md` yang tak boleh disentuh worker.
+
+### Planner — Fase 4
+
+Verifikasi mandiri 2026-12-11 (bukan percaya laporan worker). Semua lewat peramban nyata
+(Playwright MCP + Chromium `/usr/bin/chromium` headless, `node server.mjs --demo --port 8099`),
+skrip: `.playwright-mcp/f4-*.png`.
+
+| Butir DoD | Bukti |
+|---|---|
+| 1 Lembar misi per tugas | `#kartuMisi` 640×720 (50% dari 1280) di `x=0`; `#btnMulai` di dalamnya; `#startPrompt` null; `stage` mulai `x=656` lebar 608 |
+| 2 Dock tidak menutup sendiri | Mulai → `#dockPil` 338×101 terbuka; "Sembunyikan" → 172×70; "Tampilkan" → 338×101. `config.tampilan` tak dibaca |
+| 3 Kolom auto-isi | Klik → `Kotak Cari: sepatu (terisi)`, `#srStatus` terisi, klik ulang tetap 1 entri, tombol aktif; rekaman `{terisi:true, nilai}` masuk `session.tugas` |
+| 4 Lembar kiri 50% | Follow-up: kartu 640×720 `x=0`, backdrop `inset:0`, `#stage` `inert`, fokus radio FU1. Kuesioner: `[data-step=3]` 640×720 tapi `[data-step=2]` tetap tampil, `#stage` `inert` |
+| 5 Freeroam | `?mode=freeroam` → kartu "Jelajah bebas"/"Tanpa tugas"; "Mulai menjelajah" → `tugasAktif.id="BEBAS"`; "Selesai menjelajah" → kuesioner (tanpa follow-up); CSV baris `P3,BEBAS,Bebas,,7.7,1,...freeroam` |
+| 6 Muat ulang | Sebelum Mulai → lembar misi T1; di tengah tugas → misi sembunyi, dock hidup, `stage` tak `inert`, `tugasAktif="T1"`; semua tugas selesai → "Semua tugas selesai" + hanya "Lanjut ke Kuesioner" |
+| 7 Suite | `OK check` / `OK check-map` di WSL node v24.20.0 **dan** Windows `node.exe` v26.13.0 |
+| 8 Peramban nyata | 10 butir Task 4.8 lulus; **0 error console, 0 respons ≥ 400** |
+| 9 Dependency/gerbang | Diff branch tak menyentuh `server.mjs`, `tools/tunnel.mjs`, `/admin`, `AGENTS.md`, `docs/*`, `README.md` |
+| 10 Dokumen | Planner, dikerjakan setelah bagian ini |
+
+**Cacat yang ditemukan Planner saat verifikasi (tidak tertangkap suite, tidak tertangkap review
+difftop-down) — dua perbaikan integrasi:**
+
+1. **Pentinge (sudah diperbaiki, `f61d07f`)** — `renderTask()` memakai `session.ui.tugasSelesai`
+   (id tugas yang baru selesai) sebagai penanda "semua tugas selesai". Setelah follow-up T1
+   ditutup, tombol `#btnLanjutKuesioner` (teks "Lanjut") **tampil di lembar misi T2–T5**, dan
+   fokus mendarat di sana. Predikat kini `kartuAwal(...) === "selesai"`. Dua asersi tes yang
+   mengunci perilaku keliru itu diganti.
+2. **Minor (sudah diperbaiki, `5313424`)** — `demo/config.json` sudah punya `nilaiContoh: "sepatu"`
+   tapi `demo/prototype-map.json` belum dibangun ulang, jadi kolom contoh jatuh ke fallback
+   "Contoh Kotak Cari". `nilaiContoh` disisipkan ke peta demo.
+
+Observasi (di luar lingkup Fase 4, ada juga di `master`): setelah kuesioner dikirim, muat ulang
+memutar kuesioner lagi karena `ui.step` yang ter-POST masih 3. Perilaku lama, tidak diperbaiki di
+sini.
+
+---
+
+## FASE 5 — Demo berisi prototipe FigCraft, tautan freeroam publik, timer jelajah bebas (2026-12-11, `feat/fase-5`)
+
+Spec: `docs/specs/2026-12-11-demo-fig-freeroam-publik-design.md` · Rencana: `.ai/IMPLEMENTATION-PLAN.md` Fase 5
+
+Keputusan pemilik (2026-12-11): **2 worker + git worktree**; Planner commit setelah DoD terverifikasi;
+dokumentasi (`README.md`, `docs/*`, `AGENTS.md`) hanya Planner.
+
+| Pemilik | Branch | Worktree | Panel | Berkas |
+|---|---|---|---|---|
+| Worker 1 | `worker/5-klien` | `../wt-worker-1` | `worker-klien` (`wM:pB`) | `server.mjs`, `public/app.js`, `tests/check.mjs` |
+| Worker 2 | `worker/5-demo` | `../wt-worker-2` | `worker-demo` (`wM:pC`) | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` |
+| Planner | `feat/fase-5` | checkout ini | `wM:p6` | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, integrasi |
+
+### Worker 1 — klien & jalur publik (`worker/5-klien`)
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.1 Tautan freeroam di jalur publik | selesai | `barisTautanSlot`/`daftarTautanHtml` diekspor; `--public` cetak 2 tautan/slot; `/admin` memuat `mode=freeroam`. `OK check` |
+| 5.2 `config.server.hasil` menentukan berkas hasil | selesai | `pathHasil`; E2E POST → `data/uji-hasil-config.json`; absolut ditolak. `OK check` |
+| 5.3 Timer disembunyikan di jelajah bebas | selesai | `#timer` hidden di freeroam, tampak di expert; `RUN_BROWSER=1` → `BROWSER OK` |
+| — dock instruksi tak memblokir hotspot (temuan E2E) | selesai | `#dockPil` kanan-bawah + `pointer-events:none`/`button:auto`; `OK check` |
+
+### Worker 2 — demo FigCraft (`worker/5-demo`)
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.4 Dokumen FigCraft demo + aset | selesai | `demo/demo-futsal.figcraft`; 7 PNG 1440×900; `demo/demo-fig.json`. `export-frames` → 7 frame, 7 PNG |
+| 5.5 Config demo, peta dibangun ulang, check-map | selesai | `demo/config.json` (5 tugas, `cocok:"catatan"`, `server.hasil`); peta 7 frame/17 hotspot/1 input/1 buntu; B2 diperkuat. `OK check-map` |
+
+### Planner — Fase 5
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.6 Dokumentasi + asersi `agentsDoc` | selesai | README, PANDUAN-SETUP, PANDUAN-SESI, AGENTS (Q9/Q11/Q12/Q14, §5, §8.2/§8.4); asersi `agentsDoc` + demo konsisten. `OK check` |
+| 5.7 Integrasi, verifikasi, status | selesai | lihat blok verifikasi di bawah |
+
+### Verifikasi integrasi Fase 5 (Planner, 2026-12-12)
+
+- Suite WSL (`node v24.20.0`): `OK check` + `OK check-map`; `RUN_BROWSER=1` → `BROWSER OK 1366x768; console errors=0`.
+- Suite Windows (`node.exe v26.13.0`): `OK check` + `OK check-map`.
+- `--public` (PUBLIC_BASE, tanpa cloudflared): 5 slot × 2 tautan (pemula + jelajah bebas, token sama) + 1 admin.
+- E2E Playwright (demo, `--mode=expert`): T1–T5 semua `Berhasil`, `jalur_cocok: true` (T2 lewat overlay), T4 `Catatan="Tolong siapkan bola"`, 0 error konsol, 0 respons ≥ 400; CSV mock: `Mode_sesi=expert`, `Input_nilai=Catatan=Tolong siapkan bola`.
+- E2E Playwright (demo, `--mode=freeroam`): `#timer` `display:none` sebelum & sesudah "Mulai menjelajah"; baris `BEBAS` `Mode_sesi=freeroam`, `waktu_detik` terisi; 0 error.
+- `build-map` dijalankan ulang dari `demo/demo-fig.json` → peta identik selain `generated`.
+- Sesi demo menulis `data/demo-results.json`; `data/results.json` tidak berubah.
+- Temuan yang diperbaiki saat integrasi: (1) tes browser W1 klik `#btnMulai` dua kali; (2) E2E 5.2 menghapus `data/demo-results.json` → dipindah ke `data/uji-hasil-config.json`; (3) dock instruksi menutupi hotspot kiri-bawah (lihat baris W1); (4) asersi `pathHasil` tak portabel Windows (`/` vs `\`) → `path.join`.
+
+Commit Fase 5 di `feat/fase-5`: `c652500` fix freeroam · `c5b1bc1` docs Fase 4 · `aece20c` desain Fase 5 · `99ebbd6`/`e032bd3`/`e45614f` rencana · `6418861`+`cb0d291` W1 · `cc50648`+`d8ff6c6` W2 · `e7e7b06` docs · `345fa91` dock. Tidak ada push.
+
+Briefing pra-eksekusi (ORCHESTRATION.md §4): terkirim 2026-12-11 ke `worker-klien` (`wM:pB`) dan
+`worker-demo` (`wM:pC`); kritik masuk 2026-12-11/12.
+Vonis reviewer: **rencana dieksekusi setelah 5 koreksi** — (1) dump demo pindah ke `demo/demo-fig.json`
+(`tools/raw/*` di-ignore); (2) overlay `07 Menu` jadi frame 1440×900 + kartu 600×400 (klien memaksa
+`#frameImg` selebar `viewBox`); (3) "Catatan" wajib ber-interaksi loop-diri ke `04` agar `cocok` bisa
+jadi input; (4) T2 memakai tautan "Pembayaran" baru di `07 Menu` → `05` (rute terpendek lewat overlay,
+`jalur_cocok` jujur); (5) tes 5.3 membandingkan freeroam vs **expert**, bukan pemula (CSS Fase 4
+menyembunyikan timer di pemula). Tambahan: `depth: 6`, hapus frame bawaan `file.new`, B2 diperkuat
+(`targetLuarPeta === 1`, `target === null` non-input, keterjangkauan BFS), urutan 5.4→5.5 diatur agar
+tak ada jendela PNG hilang.

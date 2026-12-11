@@ -102,6 +102,26 @@ export function inputDisimpan(jenis) {
   return String(jenis ?? "").toLowerCase() !== "password";
 }
 
+export function bagianTampil(step) {
+  return step === 3 ? [2, 3] : [step];
+}
+
+export function validasiPeta(map, mode) {
+  if (!map?.viewBox || !Array.isArray(map.frames) || !map.frames.length) return "Peta prototipe belum lengkap: frame tidak ada.";
+  if (!Array.isArray(map.tasks) || (!map.tasks.length && mode !== "freeroam")) return "Peta belum punya daftar tugas.";
+  return null;
+}
+
+export function nilaiContohUntuk(hotspot) {
+  const input = hotspot?.input || {};
+  return Object.hasOwn(input, "nilaiContoh") ? input.nilaiContoh : `Contoh ${hotspot?.name}`.trim();
+}
+
+export function gabungInput(lama, baru) {
+  const namaBaru = new Set(baru.map((item) => item.nama));
+  return [...lama.filter((item) => !namaBaru.has(item.nama)), ...baru];
+}
+
 export function jalurTerpendek(map, dariId, keId) {
   const frames = map?.frames || [];
   const byId = new Map(frames.map((frame) => [String(frame.id), frame]));
@@ -137,7 +157,12 @@ export function jalurCocok(jalur, diharapkan) {
 
 export function modeSesiSah(nilai) {
   const teks = normalisasiNama(nilai);
-  return teks === "pemula" || teks === "expert" ? teks : null;
+  return teks === "pemula" || teks === "expert" || teks === "freeroam" ? teks : null;
+}
+
+export function kartuAwal(session, tasks) {
+  if (session?.ui?.tugasAktif) return "aktif";
+  return (tasks || []).every((task) => (session?.tugas || []).some((record) => record.id === task.id)) ? "selesai" : "misi";
 }
 
 export function ringkasFollowUp(records, followUp) {
@@ -234,7 +259,8 @@ export function computeSummary(input, konteks) {
     taskData.set(id, { records, succeeded, failed, times: times.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), steps: steps.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), rate });
   }
 
-  for (const session of sessions) for (const id of taskIds) {
+  const semuaIds = [...new Set([...taskIds, ...sessions.flatMap((session) => (session.tugas || []).map((task) => task.id))])];
+  for (const session of sessions) for (const id of semuaIds) {
     const task = (session.tugas || []).find((item) => item.id === id);
     if (!task) continue;
     const groups = new Map();

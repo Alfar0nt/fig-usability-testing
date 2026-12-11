@@ -142,6 +142,10 @@ Ingin melihat antarmukanya tanpa prototipe nyata? Pakai mode demo:
 node server.mjs --demo
 ```
 
+Mode demo memuat prototipe contoh **6 frame + 1 overlay** (FutsalKu) yang disusun di FigCraft dan
+petanya dibangun dengan `tools/build-map.mjs` — bukan gambar placeholder. Hasil demo ditulis ke
+`data/demo-results.json`, terpisah dari `data/results.json`. Jangan pakai datanya untuk laporan.
+
 Bila partisipan di laptop lain tidak bisa membuka (hanya `localhost` yang jalan), buka firewall:
 
 ```powershell
@@ -152,7 +156,8 @@ powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
 
 ## Tangkapan layar
 
-Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, 3 frame placeholder).
+Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, prototipe contoh FutsalKu
+6 frame + 1 overlay yang disusun di FigCraft).
 
 | Langkah 1 — identitas | Langkah 2 — tugas |
 |---|---|
@@ -184,7 +189,7 @@ Tiga jalur, pilih satu:
 |---|---|
 | **Dipandu agen** (disarankan) | Kamu punya Figma/FigCraft dan MCP Figma/FigCraft sudah terpasang. Agen mengekspor frame, membangun peta hotspot, dan menyusun tugas. |
 | **Manual** | MCP tidak ada atau tidak mengekspos interaksi. Kamu mengekspor PNG dan menyusun `public/prototype-map.json` sendiri. |
-| **Demo** | Ingin melihat antarmuka dulu. `node server.mjs --demo`. Jangan pakai datanya untuk laporan. |
+| **Demo** | Ingin melihat antarmuka dulu. `node server.mjs --demo` — prototipe contoh 6 frame + 1 overlay dari FigCraft, peta dibangun ulang lewat `tools/build-map.mjs`. Hasil demo ke `data/demo-results.json`. Jangan pakai datanya untuk laporan. |
 
 Alur sesi:
 
@@ -220,7 +225,11 @@ Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
 | Tautan | Untuk siapa |
 |---|---|
 | `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (default `P1`–`P5`) |
+| `https://<acak>.trycloudflare.com/?t=<token>&mode=freeroam` | slot yang sama, **jelajah bebas** (tanpa tugas/timer — untuk pilot) |
 | `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
+
+Terminal mencetak **dua** tautan per slot (pemula + jelajah bebas, token sama), dan `/admin`
+menampilkannya juga.
 
 Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
 sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
@@ -265,10 +274,12 @@ Setiap klik yang tidak mengenai hotspot dicatat dengan `jarak_hotspot_px` dan `k
 
 ### Mode sesi & pertanyaan lanjutan
 
-Dua mode disediakan lewat tautan di `/admin`: `?mode=pemula` (timer, chip progres, dan tombol
-sorot disembunyikan; pengukuran tetap penuh) dan `?mode=expert` (semua chrome uji tampil).
-Mode default diatur `config.modeSesi`; `?mode=` menimpa per sesi, dan pilihan tercatat di kolom
-`Mode_sesi` pada CSV. Bila `config.modeSesi` tidak diisi, mode yang dipakai adalah `expert`.
+Tiga mode disediakan lewat tautan di `/admin`: `?mode=pemula` (timer, chip progres, dan tombol
+sorot disembunyikan; pengukuran tetap penuh), `?mode=expert` (semua chrome uji tampil), dan
+`?mode=freeroam` (**jelajah bebas**: tanpa tugas, tanpa timer — durasi tetap direkam, tanpa
+pertanyaan lanjutan; cocok untuk pilot atau eksplorasi prototipe sebelum tugas). Mode default
+diatur `config.modeSesi`; `?mode=` menimpa per sesi, dan pilihan tercatat di kolom `Mode_sesi`
+pada CSV. Bila `config.modeSesi` tidak diisi, mode yang dipakai adalah `expert`.
 Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
 (ya-tidak, skala, pilihan, teks) yang muncul otomatis saat tugas selesai.
 
