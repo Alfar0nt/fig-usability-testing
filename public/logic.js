@@ -137,7 +137,7 @@ export function jalurCocok(jalur, diharapkan) {
 
 export function modeSesiSah(nilai) {
   const teks = normalisasiNama(nilai);
-  return teks === "pemula" || teks === "expert" ? teks : null;
+  return teks === "pemula" || teks === "expert" || teks === "freeroam" ? teks : null;
 }
 
 export function ringkasFollowUp(records, followUp) {
@@ -234,7 +234,8 @@ export function computeSummary(input, konteks) {
     taskData.set(id, { records, succeeded, failed, times: times.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), steps: steps.filter((n) => n != null && n !== "" && Number.isFinite(Number(n))).map(Number), rate });
   }
 
-  for (const session of sessions) for (const id of taskIds) {
+  const semuaIds = [...new Set([...taskIds, ...sessions.flatMap((session) => (session.tugas || []).map((task) => task.id))])];
+  for (const session of sessions) for (const id of semuaIds) {
     const task = (session.tugas || []).find((item) => item.id === id);
     if (!task) continue;
     const groups = new Map();

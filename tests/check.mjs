@@ -72,6 +72,18 @@ assert.equal(modeSesiSah("pemula"), "pemula");
 assert.equal(modeSesiSah("expert"), "expert");
 assert.equal(modeSesiSah("<script>"), null);
 assert.equal(modeSesiSah(undefined), null);
+// Fase 4: mode jelajah bebas.
+assert.equal(modeSesiSah("freeroam"), "freeroam");
+assert.equal(modeSesiSah("Bebas"), null);
+// Fase 4: rekaman BEBAS muncul di observation, tidak mengotori successRate.
+const SESI_BEBAS = [{ kode: "P1", tugas: [{ id: "BEBAS", status: "Bebas", waktu_detik: 42,
+  jumlah_langkah: 3, kesalahan_hambatan: [{ layar: "01 Awal", x: 1, y: 1, kategori_klik: "berdekatan" }],
+  jalur: [1, 2] }], kuesioner: { S1: 4 } }];
+const sumB = computeSummary(SESI_BEBAS, { tasks: [{ id: "T1" }], kuesioner: [{ kode: "S1", pernyataan: "x" }] });
+assert.ok(sumB.observation.some((row) => row.tugas === "BEBAS"));
+assert.equal(sumB.observation.find((row) => row.tugas === "BEBAS").waktu, 42);
+assert.equal(sumB.successRate.some((row) => row.tugas === "BEBAS"), false);
+assert.equal(sumB.distribusiKategori.berdekatan, 1);
 const KONTEKS_FU = { tasks: [{ id: "T1" }], kuesioner: [], followUp: [
   { kode: "FU1", jenis: "ya-tidak", pertanyaan: "Berhasil?" },
   { kode: "FU2", jenis: "skala", min: 1, max: 7, pertanyaan: "Sulit?" },
