@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile, mkdir, copyFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
-import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah } from "../public/logic.js";
+import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah, kartuAwal } from "../public/logic.js";
 import { createServer, parseArgs, renderAdmin } from "../server.mjs";
 import { perintahManual } from "../tools/tunnel.mjs";
 
@@ -124,6 +124,37 @@ assert.match(appSource, /mode-pemula/);
 assert.match(appSource, /instruksiTerbuka = config\.tampilan\?\.ciutkanInstruksi !== true/);
 assert.match(appSource, /tersimpan\.nilai/);
 assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
+assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);
+assert.match(cssSource, /@media \(max-width: 760px\)[\s\S]*?\.lembar \.progress\s*\{[^}]*display\s*:\s*block/i);
+const missionZ = Number(cssSource.match(/\.lembar\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+const followUpZ = Number(cssSource.match(/#followUpModal\s*\{[^}]*z-index:\s*(\d+)/)?.[1]);
+assert.ok(followUpZ > missionZ, "follow-up must cover the mission sheet");
+// Fase 4: lembar misi menggantikan #startPrompt dan tombol Mulai di topbar.
+assert.match(indexSource, /id=["']kartuMisi["']/);
+assert.match(indexSource, /id=["']kartuMisiJudul["']/);
+assert.match(indexSource, /id=["']kartuMisiProgress["']/);
+const kartuMisiSource = indexSource.match(/<section id=["']kartuMisi["'][\s\S]*?<\/section>/)?.[0] || "";
+assert.match(kartuMisiSource, /id=["']btnMulai["']/);
+assert.match(kartuMisiSource, /id=["']btnLanjutKuesioner["']/);
+assert.match(indexSource, /id=["']skenario["']/);
+assert.doesNotMatch(indexSource, /id=["']startPrompt["']/);
+assert.doesNotMatch(appSource, /startPrompt/);
+assert.doesNotMatch(cssSource, /start-prompt/);
+assert.equal((indexSource.match(/id=["']btnMulai["']/g) || []).length, 1);
+assert.equal((indexSource.match(/id=["']btnLanjutKuesioner["']/g) || []).length, 1);
+const topbarSource = indexSource.match(/<header[^>]*class=["']topbar["'][\s\S]*?<\/header>/)?.[0] || "";
+assert.doesNotMatch(topbarSource, /id=["']btnMulai["']/);
+assert.equal(kartuAwal({ ui: { tugasAktif: { id: "T1" } } }, [{ id: "T1" }, { id: "T2" }]), "aktif");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [] }, [{ id: "T1" }]), "misi");
+assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [{ id: "T1" }] }, [{ id: "T1" }]), "selesai");
+assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = !session\.ui\.tugasSelesai/);
+assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = true/);
+assert.match(appSource, /if \(task && !session\.ui\.tugasSelesai\) \$\("#btnLanjutKuesioner"\)\.hidden = true/);
+const lanjutHandler = appSource.match(/\$\("#btnLanjutKuesioner"\)\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/)?.[1] || "";
+assert.match(lanjutHandler, /tampilKartuMisi\("misi"\)/);
+assert.match(lanjutHandler, /tampilKartuMisi\("aktif"\)[\s\S]*renderQuestionnaire\(\)/);
 // Temuan demo: halaman tak bisa digulir (html/body `overflow: hidden`) sehingga tombol "Kirim"
 // dan tombol lanjut kuesioner jatuh di bawah lipatan dan tak bisa ditekan.
 assert.doesNotMatch(cssSource, /overflow-y\s*:\s*hidden/i);

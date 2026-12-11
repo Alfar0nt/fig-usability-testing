@@ -45,7 +45,7 @@ details { margin: .75rem 0; }
 #inputLayer input, #inputLayer textarea { position: absolute; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; resize: none; pointer-events: auto; }
 #inputLayer input:focus-visible, #inputLayer textarea:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
 .stage.is-locked #inputLayer { display: none; }
-#followUpModal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #14233b80; }
+#followUpModal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #14233b80; }
 #followUpModal[hidden] { display: none; }
 .modal-card { width: min(34rem, 92vw); max-height: 88vh; overflow: auto; padding: 1.1rem 1.25rem; border-radius: .7rem; background: white; box-shadow: 0 10px 40px #15223866; }
 .modal-card h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
@@ -56,8 +56,6 @@ details { margin: .75rem 0; }
 .fu-skala { display: flex; flex-wrap: wrap; gap: .5rem; }
 .fu-skala label { display: inline-flex; align-items: center; gap: .2rem; }
 .fu-item textarea { width: 100%; }
-.start-prompt { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: .8rem 1.1rem; border-radius: .6rem; background: white; box-shadow: 0 4px 20px #0004; font-weight: 700; text-align: center; }
-.stage.is-locked .start-prompt:not([hidden]) { display: block; }
 .overlay-wrap { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 .overlay-close { position: absolute; top: 1rem; right: 1rem; pointer-events: auto; }
 .hint-frame { margin: .5rem 0; color: #42526a; }
@@ -111,3 +109,15 @@ body:not(.tugas-aktif) #instruksi { display: none; }
 
 /* F2.3: mode pemula -- chrome uji disembunyikan; pengukuran tetap jalan penuh. */
 body.mode-pemula #timer, body.mode-pemula #chips, body.mode-pemula #btnSorot { display: none; }
+.lembar { position: fixed; z-index: 30; inset: 0 auto 0 0; width: min(max(320px, 50vw), 100vw); overflow: auto; padding: 1.5rem; background: white; box-shadow: 0 8px 30px #15223840; }
+body.lembar-terbuka #viewport { width: calc(100% - min(max(320px, 50vw), 100vw)); }
+@media (max-width: 760px) { .lembar .progress { display: block; } }
+#kartuMisi { display: flex; flex-direction: column; }
+body.lembar-terbuka #instruksi { display: none; }
+#kartuMisi[hidden] { display: none; }
+#kartuMisi h2 { margin: 1rem 0 .5rem; }
+#kartuMisi .skenario { white-space: normal; overflow: visible; text-overflow: clip; }
+#kartuMisiMeta { color: #59677a; }
+.lembar-aksi { display: flex; justify-content: flex-end; gap: .5rem; margin-top: auto; padding-top: 2rem; }
+body.lembar-terbuka #viewport { margin-left: min(max(320px, 50vw), 100vw); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

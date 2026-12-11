@@ -20,21 +20,30 @@
     <div class="topbar-line2">
       <p id="staticHint" class="static-hint"></p>
       <div class="task-actions">
-        <button id="btnMulai" type="button" class="primary">Mulai Tugas</button>
         <button id="btnBerhasil" type="button">Tugas Berhasil</button>
         <button id="btnGagal" type="button">Gagal</button>
-        <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
         <ul id="taskstatus" class="taskstatus" aria-label="Status tugas"></ul>
       </div>
     </div>
   </header>
+  <section id="kartuMisi" class="lembar" role="dialog" aria-modal="true" aria-labelledby="kartuMisiJudul" hidden>
+    <p id="kartuMisiProgress" class="progress"></p>
+    <h2 id="kartuMisiJudul"></h2>
+    <p id="skenario" class="skenario">Menyiapkan tugas…</p>
+    <p id="kartuMisiMeta" class="meta-instruksi"></p>
+    <div class="lembar-aksi">
+      <button id="btnMulai" type="button" class="primary">Mulai</button>
+      <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
+    </div>
+  </section>
   <aside id="instruksi" class="instruksi" data-posisi="kiri-bawah" aria-label="Instruksi tugas">
     <button id="btnInstruksi" type="button" class="ghost" aria-expanded="true">Sembunyikan instruksi</button>
     <div class="isi-instruksi">
-      <p id="skenario" class="skenario">Menyiapkan tugas…</p>
+      <p class="skenario"></p>
       <p class="meta-instruksi"><span id="roleBadge" class="badge"></span><span id="progress" class="progress"></span></p>
     </div>
   </aside>
+  <p id="srStatus" role="status" class="sr-only"></p>
   <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>
   <main id="app">
     <section data-step="1" class="panel">
@@ -66,7 +75,6 @@
           <img id="frameImg" alt="" draggable="false">
           <div id="hotspots" class="hotspots"></div>
           <div id="inputLayer" class="input-layer"></div>
-          <div id="startPrompt" class="start-prompt" hidden>Tekan “Mulai Tugas” untuk memulai</div>
           <div id="overlayWrap" class="overlay-wrap" hidden>
             <button id="overlayClose" type="button" class="overlay-close">Tutup overlay</button>
           </div>

@@ -140,6 +140,11 @@ export function modeSesiSah(nilai) {
   return teks === "pemula" || teks === "expert" || teks === "freeroam" ? teks : null;
 }
 
+export function kartuAwal(session, tasks) {
+  if (session?.ui?.tugasAktif) return "aktif";
+  return (tasks || []).every((task) => (session?.tugas || []).some((record) => record.id === task.id)) ? "selesai" : "misi";
+}
+
 export function ringkasFollowUp(records, followUp) {
   const ringkas = {};
   const tugas = (Array.isArray(records) ? records : []).flatMap((session) => session.tugas || []);

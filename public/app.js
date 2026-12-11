@@ -1,4 +1,4 @@
-import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, jalurTerpendek, jalurCocok } from "./logic.js";
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
@@ -92,13 +92,21 @@ function masukLayarPenuh() {
     if (hasil && typeof hasil.catch === "function") hasil.catch(() => {});
   } catch { /* layar penuh opsional; kegagalan tidak menghentikan tugas */ }
 }
-function setLocked(locked) {  const stage = $("#stage");
+function setLocked(locked) {
+  const stage = $("#stage");
   stage.classList.toggle("is-locked", locked);
-  $("#startPrompt").hidden = !locked;
   document.body.classList.toggle("is-running", !locked);
-  $("#btnMulai").disabled = !locked || remainingTasks().length === 0;
   $("#btnBerhasil").disabled = locked;
   $("#btnGagal").disabled = locked;
+  updateScale();
+}
+function tampilKartuMisi(status) {
+  const terbuka = status === "misi" || status === "selesai";
+  $("#kartuMisi").hidden = !terbuka;
+  document.body.classList.toggle("lembar-terbuka", terbuka);
+  $("#stage").inert = terbuka;
+  document.querySelector(".topbar").inert = terbuka;
+  if (terbuka) (status === "selesai" ? $("#btnLanjutKuesioner") : $("#btnMulai")).focus();
   updateScale();
 }
 function formatTimer(milliseconds) {
@@ -217,27 +225,35 @@ function jadwalkanCatatInput() {
 }
 function renderTask() {
   const current = activeTask();
-  const done = session.ui.tugasSelesai;
   const next = remainingTasks()[0];
+  const statusKartu = kartuAwal(session, map.tasks);
+  $("#btnLanjutKuesioner").hidden = !session.ui.tugasSelesai;
+  $("#btnLanjutKuesioner").inert = false;
   const task = current ? taskById(current.id) : next;
+  if (task && !session.ui.tugasSelesai) $("#btnLanjutKuesioner").hidden = true;
   if (!task) {
-    $("#skenario").textContent = "Semua tugas selesai. Lanjut ke kuesioner.";
-    $("#roleBadge").textContent = "";
-    $("#progress").textContent = `${map.tasks.length} tugas selesai`;
+    $("#kartuMisiProgress").textContent = "Semua tugas selesai";
+    $("#kartuMisiJudul").textContent = "Semua tugas selesai";
+    $("#skenario").textContent = "Lanjut ke kuesioner untuk menutup sesi.";
+    $("#kartuMisiMeta").textContent = "";
+    $("#btnMulai").hidden = true;
     $("#btnLanjutKuesioner").hidden = false;
     $("#btnLanjutKuesioner").textContent = "Lanjut ke Kuesioner";
-    $("#btnMulai").disabled = true;
     renderTaskStatus();
     renderFrame();
     setLocked(true);
+    tampilKartuMisi(statusKartu);
     return;
   }
-  $("#btnLanjutKuesioner").hidden = !done;
-  if (done) {
-    $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
-    $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
-  }
-  $("#skenario").textContent = `${task.id} — ${task.skenario}`;
+  $("#btnMulai").hidden = false;
+  $("#btnLanjutKuesioner").hidden = Boolean(current) || !session.ui.tugasSelesai;
+  $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
+  $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
+  $("#kartuMisiJudul").textContent = task.id;
+  $("#kartuMisiProgress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  $("#skenario").textContent = task.skenario || "";
+  $("#kartuMisiMeta").textContent = [task.indikator, task.batasan].filter(Boolean).join(" · ");
+  $("#instruksi .skenario").textContent = `${task.id} — ${task.skenario || ""}`;
   $("#roleBadge").textContent = task.role || "";
   $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
   if (!current) {
@@ -247,6 +263,7 @@ function renderTask() {
   renderTaskStatus();
   renderFrame();
   setLocked(!current);
+  tampilKartuMisi(statusKartu);
   updateTimer();
   save();
 }
@@ -300,6 +317,8 @@ function startTask() {
   if (!task) return;
   session.tampilan = session.tampilan || {};
   session.tampilan.instruksiTerbuka = config.tampilan?.ciutkanInstruksi !== true;
+  tampilKartuMisi("aktif");
+  renderInstruksi();
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
     id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
@@ -555,9 +574,11 @@ function attachEvents() {
   $("#btnLanjutKuesioner").addEventListener("click", () => {
     session.ui.tugasSelesai = null;
     if (remainingTasks().length) {
+      tampilKartuMisi("misi");
       renderTask();
       return;
     }
+    tampilKartuMisi("aktif");
     renderQuestionnaire();
     showStep(3);
   });
