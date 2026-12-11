@@ -43,7 +43,7 @@ menulis ke `data/results.json` yang sama dengan sesi nyata.
 
 | | Cara | Nilai tukar | Putusan |
 |---|---|---|---|
-| A | Susun prototipe di FigCraft lewat MCP, ekspor PNG 1440×900 per frame, simpan dump page ke `tools/raw/demo-fig.json`, bangun `demo/prototype-map.json` dengan `build-map.mjs` | Peta demo jadi hasil ekspor nyata dan tervalidasi `build-map` (hotspot di luar viewBox, `start === goal`, frame/hotspot nol). Nama + id frame berubah → `tugas.items`, `aturanInput`, `aturanPeran` wajib disesuaikan | **Dipilih** |
+| A | Susun prototipe di FigCraft lewat MCP, ekspor PNG 1440×900 per frame, simpan dump page ke `demo/demo-fig.json`, bangun `demo/prototype-map.json` dengan `build-map.mjs` | Peta demo jadi hasil ekspor nyata dan tervalidasi `build-map` (hotspot di luar viewBox, `start === goal`, frame/hotspot nol). Nama + id frame berubah → `tugas.items`, `aturanInput`, `aturanPeran` wajib disesuaikan | **Dipilih** |
 | B | Gambar frame realistis, peta tetap manual | Cepat, tetapi melanggar alasan permintaan ("project fig yang asli") dan tetap tak bisa dibangun ulang | Ditolak |
 | C | Pakai berkas Figma publik/community | Butuh `fileKey` + akses akun, lisensi tidak jelas, rapuh terhadap perubahan berkas orang lain | Ditolak |
 
@@ -72,14 +72,22 @@ tautan tetap dicetak tetapi ditandai "jangan dibagikan" di ringkasan akhir setup
 ### 5.3 Timer di jelajah bebas
 
 - `updateTimer()` dan/atau `renderFreeroam()` menyembunyikan `#timer` selama `modeAktif() ===
-  "freeroam"`; `#timer` kembali normal di mode pemula/expert.
+  "freeroam"`; `#timer` tampak kembali di mode **expert**.
+- Mode **pemula** memang menyembunyikan `#timer` lewat CSS (`style.css:108`
+  `body.mode-pemula #timer{display:none}`, terassert di `tests/check.mjs:218`) — itu desain Fase 4
+  dan **tidak diubah**. Jadi tes membandingkan freeroam (sembunyi) vs expert (tampak), bukan pemula.
 - Durasi tetap dihitung dan tetap terekam (`waktu_detik`) supaya data BEBAS tetap bisa dianalisis;
   hanya tampilannya yang hilang.
 - `#chips` dan `#btnSorot` tidak diubah.
 
 ### 5.4 Demo berisi prototipe FigCraft nyata
 
-**Alur 6 frame + 1 overlay** (semua 1440×900, halaman baru di dokumen FigCraft):
+**Alur 6 frame + 1 frame overlay** (semua **1440×900**, halaman baru di dokumen FigCraft):
+
+> **Overlay = frame biasa 1440×900.** Klien memaksa `#frameImg` selebar `viewBox` (`public/app.js:164-165`),
+> jadi PNG overlay 600×400 akan diregangkan dan hotspot-nya meleset. Overlay `07 Menu` dibuat
+> **1440×900** dengan backdrop gelap semi-transparan (alpha) penuh + kartu 600×400 di tengah
+> (`x 420, y 250`); hotspot diletakkan di dalam kartu.
 
 | Frame | Isi | Interaksi |
 |---|---|---|
@@ -89,37 +97,56 @@ tautan tetap dicetak tetapi ditandai "jangan dibagikan" di ringkasan akhir setup
 | `04 Form Booking` | form: nama, tanggal, jam, **kolom isi "Catatan"**, tombol "Lanjut ke Pembayaran" | Lanjut → `05`; "Kembali" → `03` |
 | `05 Pembayaran` | ringkasan pesanan, metode bayar, tombol "Bayar" | Bayar → `06`; "Batal" → `01` |
 | `06 Konfirmasi` | kode booking, ringkasan, "Kembali ke Beranda" | → `01` |
-| `07 Menu` (overlay) | tautan Beranda / Lapangan / Bantuan + "Tutup" | Beranda → `01`; Tutup → kembali ke `01` |
+| `07 Menu` (overlay 1440×900, kartu 600×400) | tautan Beranda / Lapangan / **Pembayaran** / Bantuan | Beranda → `01`; Lapangan → `02`; **Pembayaran → `05`**; Bantuan → `08 Bantuan` (halaman 2) |
+
+**Tombol "Tutup" overlay tidak diberi interaksi.** Klien sudah menyediakan `#overlayClose`
+(`public/app.js:642-645`) yang mengembalikan ke frame asal; memberi `navigate` pada gambar "Tutup"
+akan menjadi navigasi kedua yang salah saat overlay dibuka dari frame selain `01`.
 
 `demo/config.json` disesuaikan:
 
 - `sumber`: `{ jenis: "figcraft", link: "demo", halaman: "Demo Futsal" }` (link bukan URL; demo lokal).
 - `tugas.items`: 5 tugas memakai nama frame baru —
   T1 `01 Beranda → 02 Cari Lapangan` (CTA), T2 `01 Beranda → 05 Pembayaran` (lewat overlay Menu →
-  Lapangan, memaksa satu overlay), T3 `02 Cari Lapangan → 01 Beranda` (kembali), T4
-  `04 Form Booking → 05 Pembayaran` (isi kolom Catatan dulu), T5 `05 Pembayaran → 01 Beranda` (Batal).
-  Indikator + batasan ditulis ulang agar bisa dinilai.
-- `aturanInput`: satu kolom `{ frame: "04 Form Booking", label: "Catatan", jenis: "teks",
-  nilaiContoh: "Tolong siapkan bola" }` dengan koordinat sama seperti hotspot di FigCraft.
+  **Pembayaran**; rute terpendek 01→07→05 = lewat overlay, jadi `jalur_cocok` jujur), T3
+  `02 Cari Lapangan → 01 Beranda` (kembali), T4 `04 Form Booking → 05 Pembayaran` (isi kolom
+  Catatan dulu — hanya di teks skenario/indikator, tidak ada validasi otomatis), T5
+  `05 Pembayaran → 01 Beranda` (Batal). Indikator + batasan ditulis ulang agar bisa dinilai.
+- `aturanInput`: satu entri **`cocok`** tanpa kunci `frame`:
+  `[{ cocok: "catatan", label: "Catatan", jenis: "teks", nilaiContoh: "Tolong siapkan bola" }]`.
+  `build-map` hanya mengubah hotspot yang **sudah punya interaksi** menjadi `input`, dan entri
+  `cocok` yang tidak terpakai **melempar error**. Karena itu kotak "Catatan" di FigCraft wajib
+  diberi satu interaksi `navigate` **ke frame `04` sendiri** (loop; target dibuang saat dikonversi
+  jadi input, jadi BFS tidak terpengaruh). Pastikan tidak ada layer lain yang namanya memuat
+  "catatan" di frame mana pun (pencocokan substring, case-insensitive).
 - `aturanPeran`: awalan 2 digit → `01`..`07` = `customer`; `peran: ["customer"]`.
 - `viewBox` tetap `1440×900`; `followUp` dan `kuesioner` tidak berubah.
 
 **Aset + peta:** ekspor tiap frame 1440 px → `demo/frames/<nodeId>.png`; dump halaman FigCraft →
-`tools/raw/demo-fig.json`; bangun ulang
-`node tools/build-map.mjs --config demo/config.json --raw tools/raw/demo-fig.json --out demo/prototype-map.json`.
+`demo/demo-fig.json`; bangun ulang
+`node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json`.
 `build-map` menolak peta rusak; bila gagal, perbaiki dokumen FigCraft, bukan menambal peta.
+
+> **Dump diletakkan di `demo/`, bukan `tools/raw/`.** `.gitignore:10` memuat `tools/raw/*`
+> (hanya `.gitkeep` dikecualikan), jadi dump di sana tidak akan ikut ter-commit dan clone bersih
+> tidak bisa rebuild. `demo/**` milik Worker 2 dan ikut ter-commit.
 
 **Batasan path FigCraft (terbukti di spike):** tool FigCraft hanya menerima path **relatif terhadap
 akar workspace** (`/mnt/d/Kuliah UPNVJT/Semester 3/Interaksi Manusia Komputer`), dan path absolut
-(`/tmp/...`, `/mnt/d/...`) gagal dengan `os error 3`. Jadi: simpan dokumen dengan
-`save_file({ path: "fig-usability-testing/demo/demo-futsal.figcraft" })` dan ekspor PNG dengan
-`export({ ids: [<id frame>], format: "png", path: "fig-usability-testing/demo/frames/<id>.png", scale: 1 })`.
+(`/tmp/...`, `/mnt/d/...`) gagal dengan `os error 3`. Karena worker menjalankan FigCraft dari panel
+yang cwd-nya akar workspace, prefix yang diharapkan adalah `wt-worker-2/demo/...`; **wajib diprobe**
+(`save_file` lalu `ls`) dan laporan memakai prefix yang benar-benar mendarat di dalam worktree.
 
 **Hotspot navigasi buntu wajib ada.** `tests/check-map.mjs` B2 menjamin peta demo punya minimal satu
 hotspot `target: null` (bahan metrik "navigasi buntu"). Caranya: letakkan frame `08 Bantuan` di
 **halaman kedua** dokumen FigCraft dan tautkan item "Bantuan" di overlay `07 Menu` ke sana. Halaman 1
 saja yang di-dump, sehingga `dest` itu berada di luar peta → `target: null` + tercatat di
 `meta.targetLuarPeta`. Peta demo harus tetap punya **tepat satu** hotspot `input`.
+
+**Dump wajib `depth: 6`.** `get_node` dipanggil dengan `depth: 6` supaya hotspot yang bersarang
+dalam `GROUP` tetap tertangkap; sebelum build, hitung jumlah hotspot per frame dari dump dan
+pastikan `07 Menu` punya 4 interaksi. `adaptFigcraft` tidak menyaring `:`, tetapi id FigCraft berupa
+angka, jadi tak ada nama berkas ilegal di Windows — tetap dicatat di laporan.
 
 **Berkas hasil demo terpisah:** `createServer()` membaca `config.server.hasil` (kunci yang selama
 ini mati) sebagai `resultsPath`, default `data/results.json`; `demo/config.json` diisi
@@ -134,7 +161,7 @@ ini mati) sebagai `resultsPath`, default `data/results.json`; `demo/config.json`
 | `docs/PANDUAN-SESI.md` | §2 checklist: kapan memakai `?mode=freeroam` (pilot/eksplorasi), timer disembunyikan, durasi tetap terekam; §7 varian publik |
 | `AGENTS.md` | Q11 disederhanakan (kunci `tampilan` pensiun), Q12 menyebut `nilaiContoh`, **Q14 mode jelajah bebas**, §5 tautan freeroam, §8.4 resep demo memakai berkas hasil demo |
 | `tests/check.mjs` | asersi `agentsDoc` disesuaikan (mis. `/jelajah bebas/i`), asersi baru untuk tautan freeroam di konsol/admin, timer freeroam, `demo/config.json` konsisten dengan peta |
-| `tests/check-map.mjs` | B2: jumlah frame demo 3 → 7; jumlah tugas tetap 5; invarian (overlay, ≥1 `target: null`, tepat 1 `input`) tidak berubah |
+| `tests/check-map.mjs` | B2: jumlah frame demo 3 → 7; tugas tetap 5; invarian diperkuat — tepat 1 `input` (+ `jenis:"teks"`, `nilaiContoh` string), `meta.targetLuarPeta.length === 1`, tepat satu hotspot **non-input** ber-`target === null`, tiap `goal` terjangkau BFS dari `start` (BFS lokal ±15 baris), tiap hotspot di dalam `viewBox` |
 
 **Kepemilikan berkas (aturan repo `AGENTS.md` §5 + `ORCHESTRATION.md` §7):** worker **tidak boleh**
 menyentuh `README.md`, `docs/*`, `AGENTS.md`, `.ai/*`. Semua itu Planner. Worker memegang
@@ -150,21 +177,26 @@ worker selesai digabung**, bukan paralel.
 3. `config.server.hasil` **dihidupkan** alih-alih membuat flag baru; demo menulis
    `data/demo-results.json`.
 4. Nama frame memakai awalan 2 digit (`01`..`07`) supaya `aturanPeran` yang ada tetap berlaku.
-5. Overlay `07 Menu` diperlukan agar satu tugas memaksa pemakaian overlay (syarat pembuatan tugas
-   otomatis di `AGENTS.md` §3).
+5. Overlay `07 Menu` (frame 1440×900 + kartu 600×400) memuat tautan **Pembayaran → `05`**; dengan
+   begitu rute terpendek T2 (`01 → 07 → 05`) memang lewat overlay, sehingga satu tugas memakai
+   overlay (syarat `AGENTS.md` §3) **dan** `jalur_cocok` tidak menghukum peserta yang menurut.
 6. Prototipe dibuat di dokumen FigCraft baru dan **disimpan** (`demo/demo-futsal.figcraft`, path
    relatif) supaya peta bisa dibangun ulang tanpa menyusun ulang desain.
 7. `aturanInput` memakai mode **`cocok` (cocokkan nama layer)**, bukan koordinat manual, supaya
    tidak ada angka yang disalin tangan dan `build-map` gagal keras kalau namanya tidak ketemu.
+   Kotak "Catatan" diberi interaksi loop-diri ke frame `04` karena `build-map` hanya mengubah
+   hotspot ber-interaksi menjadi `input`.
 8. `08 Bantuan` diletakkan di halaman kedua supaya hotspot buntu muncul tanpa menambah frame di peta.
-9. `check-map.mjs` B2 **diperbarui jumlahnya**, invariannya (overlay, 1 input, ≥1 buntu, 5 tugas)
-   dipertahankan — kalau desain demo melanggar invarian itu, yang salah desainnya, bukan tesnya.
+9. `check-map.mjs` B2 **diperbarui jumlahnya dan diperkuat invariannya** — kalau desain demo
+   melanggar invarian itu, yang salah desainnya, bukan tesnya.
 10. Verifikasi Windows (`node.exe`) tetap masuk DoD worker (path biner sudah dipakai di Fase 4), dan
     Planner mengulangnya saat integrasi.
+11. Dump mentah disimpan di `demo/demo-fig.json` (bukan `tools/raw/`) karena `tools/raw/*` di-ignore.
 
 ## 9. Hasil spike (2026-12-11, sebelum rencana dikunci)
 
-Spike di dokumen FigCraft sekali pakai membuktikan seluruh jalur item 4:
+Spike di dokumen FigCraft sekali pakai membuktikan seluruh jalur item 4 (pada build ini dipakai
+`depth: 6`; spike memakai `depth: 3` yang cukup untuk hotspot anak langsung):
 
 - `get_node({ id: <id halaman>, depth: 3 })` mengembalikan `PAGE` → anak `FRAME` dengan
   `absoluteBounds`; interaksi anak berupa
@@ -190,8 +222,8 @@ sudah dihapus.
 3. Peramban nyata (Playwright MCP): `?mode=freeroam&t=<token>` terkunci ke kode slot, timer tidak
    tampak, kartu "Jelajah bebas" → "Mulai menjelajah" → jelajah → "Selesai menjelajah" → kuesioner
    → baris CSV `BEBAS` dengan `Mode_sesi=freeroam`; 0 error konsol, 0 respons ≥ 400.
-4. `?mode=pemula` di demo: timer tampak lagi, T1–T5 bisa diselesaikan dengan kolom Catatan terisi.
-5. `build-map` dijalankan ulang dari `tools/raw/demo-fig.json` menghasilkan peta yang identik
+4. `?mode=expert` di demo: timer tampak lagi; T1–T5 bisa diselesaikan dengan kolom Catatan terisi.
+5. `build-map` dijalankan ulang dari `demo/demo-fig.json` menghasilkan peta yang identik
    (atau perbedaan hanya pada field waktu) — bukti demo bisa diregenerasi.
 6. Sesi demo menulis `data/demo-results.json`, bukan `data/results.json`.
 7. Dokumen: tidak ada lagi kalimat yang menyebut demo "placeholder"; empat berkas di §5.5 diperbarui.
@@ -201,8 +233,12 @@ sudah dihapus.
 | Risiko | Mitigasi |
 |---|---|
 | Id frame FigCraft tidak stabil antar sesi → `demo/frames/<id>.png` berubah nama | Simpan dokumen `.figcraft` dan raw dump; jalankan `export-frames.mjs` untuk verifikasi kelengkapan |
-| Path FigCraft absolut tidak dikenali (terbukti `os error 3`) | Semua `save_file`/`export` memakai path relatif ke akar workspace; Planner memverifikasi berkas benar-benar mendarat di `demo/` |
-| `aturanInput` "Catatan" tidak ketemu karena nama layer beda | Mode `cocok` gagal keras (`tidak cocok ke hotspot mana pun`) — perbaiki nama layer di FigCraft |
+| Path FigCraft absolut tidak dikenali (terbukti `os error 3`) | Semua `save_file`/`export` memakai path relatif ke akar workspace (`wt-worker-2/demo/...`); probe `save_file`+`ls` lebih dulu; Planner memverifikasi berkas mendarat di `demo/` |
+| PNG overlay 600×400 diregangkan klien (`#frameImg` = `viewBox`) → hotspot meleset | Overlay dibuat frame penuh 1440×900 + kartu 600×400; hotspot di dalam kartu |
+| Kotak "Catatan" tak ber-interaksi → `build-map` melempar `cocok: catatan tidak cocok` | Beri rectangle "Catatan" interaksi `navigate` loop-diri ke frame `04`; buang kunci `frame` dari entri `cocok`, tambah `label` |
+| `aturanInput` "Catatan" tidak ketemu karena nama layer beda | Mode `cocok` gagal keras — perbaiki nama layer di FigCraft |
+| Hotspot bersarang (`GROUP`) hilang saat dump | `get_node` `depth: 6`; hitung hotspot per frame dari dump sebelum build |
 | `build-map` menolak peta baru (nama ganda, `start === goal`, hotspot nol) | Perbaiki dokumen FigCraft, jangan menambal peta |
+| `file.new` menyisakan frame kosong → peta punya frame hantu → `frames.length === 7` gagal | Hapus frame bawaan (`edit.delete`) sebelum menyusun 7 frame |
 | Asersi `agentsDoc`/teks di `tests/check.mjs` mengunci kalimat lama | Planner mengubah `AGENTS.md` + asersinya dalam satu langkah setelah kedua worker digabung; tes merah sesaat lalu hijau |
 | Peta demo baru memaksa nama tugas baru di data lama (`data/results.json` baris T1–T5 lama) | Data demo dipisah ke `data/demo-results.json`; data lama tidak diubah |

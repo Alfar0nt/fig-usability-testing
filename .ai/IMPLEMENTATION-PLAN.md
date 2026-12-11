@@ -1383,7 +1383,7 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 | Pemilik | Berkas | Branch / worktree | Panel herdr |
 |---|---|---|---|
 | W1 | `server.mjs`, `public/app.js`, `tests/check.mjs` | `worker/5-klien` di `../wt-worker-1` | `worker-klien` (`wM:pB`) |
-| W2 | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` | `worker/5-demo` di `../wt-worker-2` | `worker-demo` (`wM:pC`) |
+| W2 | `demo/**` (termasuk `demo/demo-fig.json`), `tests/check-map.mjs` | `worker/5-demo` di `../wt-worker-2` | `worker-demo` (`wM:pC`) |
 | Planner | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, `LESSONS.md`, integrasi, commit | `feat/fase-5` | `wM:p6` |
 
 `demo/config.json` milik W2 walau kuncinya dipakai W1. Worker tidak menyentuh `.ai/*`, `docs/*`,
@@ -1401,14 +1401,22 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 - Panel worker cwd-nya **akar workspace**, bukan worktree. Tiap worker wajib `cd` ke worktree-nya
   lebih dulu, dan karena itu path relatif FigCraft milik W2 berawalan `wt-worker-2/`.
 - Panel worker disediakan pemilik (`wM:pB` = W1, `wM:pC` = W2); Planner tidak membuat panel baru.
+- **Dump demo di `demo/demo-fig.json`, bukan `tools/raw/`** (`.gitignore:10` mengabaikan `tools/raw/*`).
+- **Overlay `07 Menu` = frame 1440×900** (backdrop alpha + kartu 600×400) karena klien memaksa
+  `#frameImg` selebar `viewBox` (`public/app.js:164-165`); PNG 600×400 akan melar dan hotspot meleset.
+- **"Catatan" wajib ber-interaksi** (loop-diri → frame `04`): `build-map` hanya mengubah hotspot
+  ber-`interactions` menjadi `input`, dan entri `cocok` yang tak terpakai melempar error.
+- **`get_node` `depth: 6`;** hapus frame bawaan `file.new`; jangan ekspor `08 Bantuan` ke `demo/frames/`.
 
 ## Review Focus
 
 1. `--public` tanpa cloudflared (`PUBLIC_BASE` kosong): tak ada tautan tercetak; teks "Menunggu URL tunnel..." tetap (Task 5.1).
 2. `?mode=<tak dikenal>`: jatuh ke mode default, **bukan** freeroam — asersi lama `modeSesiSah("ngawur") === null` dipertahankan (Task 5.1).
 3. Config tanpa kunci `server.hasil`: tetap menulis `data/results.json` (Task 5.2).
-4. Baris `BEBAS`: `#timer` tersembunyi tetapi `waktu_detik` tetap terisi (Task 5.3).
-5. Peta demo: tepat satu hotspot `input`, minimal satu `target: null`, minimal satu `overlay` (Task 5.5).
+4. Baris `BEBAS`: `#timer` tersembunyi tetapi `waktu_detik` tetap terisi; di `?mode=expert` timer
+   tampak lagi. **Pemula tetap menyembunyikan timer** (`style.css:108`) — jangan diubah (Task 5.3).
+5. Peta demo: tepat satu hotspot `input` (+ `jenis:"teks"`, `nilaiContoh` string), tepat satu hotspot
+   **non-input** `target: null`, `meta.targetLuarPeta.length === 1`, semua `goal` terjangkau (Task 5.5).
 
 ### Task 5.1: Tautan freeroam di jalur publik — W1
 
@@ -1454,13 +1462,14 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 - Test: `tests/check.mjs` (blok `RUN_BROWSER=1`)
 
 **Interfaces:**
-- Produces: `#timer` `hidden` saat `modeAktif() === "freeroam"`, tampak lagi di `pemula`/`expert`.
+- Produces: `#timer` `hidden` saat `modeAktif() === "freeroam"`, tampak di `expert`. Mode `pemula`
+  tetap disembunyikan oleh CSS (`style.css:108`) — **jangan** ubah `style.css`.
 
 - [ ] **Step 1: Tulis tes gagal** (peramban baru, `RUN_BROWSER=1`): `?mode=freeroam` → isi identitas →
-  `#timer` tak tampak sebelum **dan** sesudah "Mulai menjelajah"; lalu buka `/` `?mode=pemula` dan
-  `#timer` tampak.
+  `#timer` tak tampak sebelum **dan** sesudah "Mulai menjelajah"; lalu buka `/` `?mode=expert` dan
+  `#timer` tampak. (Bukan `pemula` — di pemula `#timer` memang `display:none` dan tetap begitu.)
 - [ ] **Step 2: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → BLOKIR/GAGAL.
-- [ ] **Step 3: Implementasi:** sembunyikan `#timer` di cabang freeroam, tampilkan di cabang lain.
+- [ ] **Step 3: Implementasi:** sembunyikan `#timer` di cabang freeroam, tampilkan di cabang expert.
   Durasi tetap dihitung (`waktu_detik` tidak dikosongkan).
 - [ ] **Step 4: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → `BROWSER OK`.
 - [ ] **Step 5: Serahkan ke Planner.**
@@ -1468,42 +1477,57 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 ### Task 5.4: Dokumen FigCraft demo + aset — W2
 
 **Files:**
-- Create: `demo/demo-futsal.figcraft`, `demo/frames/<id>.png` (7 berkas), `tools/raw/demo-fig.json`
-- Delete: `demo/frames/01.png`, `demo/frames/02.png`, `demo/frames/03.png`
+- Create: `demo/demo-futsal.figcraft`, `demo/frames/<id>.png` (7 berkas), `demo/demo-fig.json`
+- Delete: `demo/frames/01.png`, `demo/frames/02.png`, `demo/frames/03.png` (**hanya setelah** peta baru dibangun — Task 5.5 Step 4)
 
 **Interfaces:**
-- Produces: dump `PAGE` halaman 1 (bentuknya dibuktikan spec §9) yang dibaca Task 5.5.
+- Produces: dump `PAGE` halaman 1 (`depth: 6`, bentuk dibuktikan spec §9) yang dibaca Task 5.5.
 
-- [ ] **Step 1: `file.new`** → halaman 1 + halaman 2.
-- [ ] **Step 2: Susun 7 frame** halaman 1 sesuai tabel spec §5.4 (nama unik, tidak tumpang tindih,
-  1440×900, overlay 600×400): tiap hotspot = rectangle bernama sesuai label ("CTA Cari Lapangan",
-  "Menu", "Kembali", dst.). Halaman 2: `08 Bantuan`.
+- [ ] **Step 1: `file.new`** → halaman 1 + halaman 2; **hapus frame bawaan** (`edit.delete`) supaya
+  tidak ada frame hantu di peta.
+- [ ] **Step 2: Susun 6 frame alur + `07 Menu`** halaman 1 sesuai tabel spec §5.4 (nama unik,
+  tidak tumpang tindih, semua 1440×900 — overlay `07 Menu` = backdrop alpha penuh + kartu 600×400
+  di `x 420, y 250`). Tiap hotspot = rectangle bernama sesuai label ("CTA Cari Lapangan", "Menu",
+  "Kembali", "Catatan", dst.). Halaman 2: `08 Bantuan`.
 - [ ] **Step 3: Interaksi** `proto.interaction.add` untuk setiap hotspot (`navigate`/`openOverlay`,
-  `dest` = id frame), termasuk item "Bantuan" di overlay `07 Menu` → `08 Bantuan` (halaman 2).
-- [ ] **Step 4: Simpan + ekspor** `save_file({ path: "fig-usability-testing/demo/demo-futsal.figcraft" })`
-  dan `export({ ids: [<id frame>], format: "png", path: "fig-usability-testing/demo/frames/<id>.png", scale: 1 })`.
-  Catat prefix path yang **benar-benar** mendarat di dalam worktree; kalau prefix berbeda, pakai yang benar.
-- [ ] **Step 5: Dump** `get_node({ id: <id halaman 1>, depth: 3 })` → `tools/raw/demo-fig.json`;
-  hapus tiga PNG placeholder.
-- [ ] **Step 6: Verifikasi** dump punya 7 anak `FRAME`, nama unik, ada `interactions` dan `absoluteBounds`.
+  `dest` = id frame), **satu aksi per node**. Termasuk: item "Pembayaran" di `07 Menu` → `05`,
+  "Bantuan" di `07 Menu` → `08 Bantuan` (halaman 2), dan **"Catatan" loop-diri → `04`** (wajib,
+  supaya `cocok` bisa jadi input). Jangan beri interaksi pada gambar "Tutup" di overlay (klien punya
+  `#overlayClose`).
+- [ ] **Step 4: Simpan + ekspor.** Probe prefix path dulu (`save_file` → `ls`), lalu
+  `save_file({ path: "wt-worker-2/demo/demo-futsal.figcraft" })` dan
+  `export({ ids: [<id frame>], format: "png", path: "wt-worker-2/demo/frames/<id>.png", scale: 1 })`
+  untuk **7 frame halaman 1 saja** (`08 Bantuan` jangan diekspor). Laporkan prefix final yang benar.
+- [ ] **Step 5: Dump** `get_node({ id: <id halaman 1>, depth: 6 })` → `demo/demo-fig.json`.
+- [ ] **Step 6: Verifikasi** dump punya 7 anak `FRAME`, nama unik, `07 Menu` punya 4 interaksi, ada
+  `interactions` dan `absoluteBounds`; **jangan** hapus placeholder dulu (lihat Task 5.5).
 - [ ] **Step 7: Serahkan ke Planner.**
 
 ### Task 5.5: Config demo, peta dibangun ulang, check-map — W2
 
 **Files:**
 - Modify: `demo/config.json`, `demo/prototype-map.json`, `tests/check-map.mjs` (B2 ~156-171)
+- Delete (langkah terakhir): `demo/frames/01.png`, `demo/frames/02.png`, `demo/frames/03.png`
 
 **Interfaces:**
 - Consumes: dump Task 5.4 + PNG hasil ekspor.
 
-- [ ] **Step 1: Tulis tes gagal.** B2: `demoMap.frames.length === 7`, `tasks.length === 5`,
-  invarian tetap (≥1 `overlay`, ≥1 `target === null`, tepat 1 `kind === "input"`).
-- [ ] **Step 2: Jalankan** `node tests/check-map.mjs` → GAGAL (peta masih 3 frame).
-- [ ] **Step 3: Sunting `demo/config.json`:** `sumber.halaman`, 5 `tugas.items` dengan nama frame baru
-  (T2 lewat overlay, T4 mengisi kolom dulu), `aturanInput: [{ frame: "04 Form Booking", cocok: "Catatan", jenis: "teks", nilaiContoh: "Tolong siapkan bola" }]`,
-  `aturanPeran` awalan `01`..`07`, `server.hasil: "data/demo-results.json"`.
-- [ ] **Step 4: Bangun peta** `node tools/build-map.mjs --config demo/config.json --raw tools/raw/demo-fig.json --out demo/prototype-map.json`
-  lalu `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses.
+**Urutan wajib (hindari jendela merah):** ekspor → config → build peta → ubah check-map → hapus
+placeholder → jalankan kedua suite.
+
+- [ ] **Step 1: Sunting `demo/config.json`:** `sumber.halaman`; 5 `tugas.items` (T1 `01→02`,
+  T2 `01→05` lewat Menu → **Pembayaran**, T3 `02→01`, T4 `04→05` isi Catatan, T5 `05→01` Batal);
+  `aturanInput: [{ cocok: "catatan", label: "Catatan", jenis: "teks", nilaiContoh: "Tolong siapkan bola" }]`
+  (**tanpa** kunci `frame`); `aturanPeran` awalan `01`..`07`; `server.hasil: "data/demo-results.json"`.
+- [ ] **Step 2: Bangun peta** `node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json`
+  lalu `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses (7 PNG, tak ada ekstra).
+- [ ] **Step 3: Perbarui B2 `tests/check-map.mjs`:** `frames.length === 7`, `tasks.length === 5`,
+  tepat 1 `kind === "input"` (+ `jenis === "teks"` + `nilaiContoh` string), `meta.targetLuarPeta.length === 1`,
+  tepat satu hotspot `h.target === null && h.kind !== "input"`, tiap `goal` terjangkau BFS dari
+  `start` (BFS lokal ±15 baris, tanpa impor `public/*`), tiap hotspot di dalam `viewBox`.
+  Jangan mengunci koordinat persis.
+- [ ] **Step 4: Hapus placeholder** `demo/frames/01.png`, `02.png`, `03.png` (setelah peta baru ada);
+  jalankan ulang `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses.
 - [ ] **Step 5: Jalankan** `node tests/check-map.mjs` dan `node tests/check.mjs` → `OK` keduanya.
 - [ ] **Step 6: Serahkan ke Planner.**
 
@@ -1538,10 +1562,10 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 3. `--public` (lewat `PUBLIC_BASE`, tanpa cloudflared) mencetak 5 slot × 2 tautan + 1 admin;
    `/admin` memuat `mode=freeroam`.
 4. E2E peramban: `?mode=freeroam&t=<token>` terkunci ke kode slot, timer tak tampak, alur jelajah →
-   kuesioner → baris CSV `BEBAS` dengan `Mode_sesi=freeroam`; `?mode=pemula` timer tampak kembali;
+   kuesioner → baris CSV `BEBAS` dengan `Mode_sesi=freeroam`; `?mode=expert` timer tampak;
    T1-T5 demo bisa diselesaikan (kolom Catatan terisi); **0 error konsol, 0 respons ≥ 400**.
 5. Sesi demo menulis `data/demo-results.json`; `data/results.json` tidak berubah.
-6. Peta demo bisa diregenerasi: `build-map` dijalankan ulang dari `tools/raw/demo-fig.json`
+6. Peta demo bisa diregenerasi: `build-map` dijalankan ulang dari `demo/demo-fig.json`
    menghasilkan peta identik (selain stempel waktu).
 7. Empat dokumen diperbarui; tidak ada lagi kalimat yang menyebut demo "placeholder"; asersi
    `agentsDoc` cocok.

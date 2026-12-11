@@ -286,5 +286,13 @@ dokumentasi (`README.md`, `docs/*`, `AGENTS.md`) hanya Planner.
 | 5.6 Dokumentasi + asersi `agentsDoc` | belum | — |
 | 5.7 Integrasi, verifikasi, status | belum | — |
 
-Briefing pra-eksekusi (ORCHESTRATION.md §4): —
-Vonis reviewer: —
+Briefing pra-eksekusi (ORCHESTRATION.md §4): terkirim 2026-12-11 ke `worker-klien` (`wM:pB`) dan
+`worker-demo` (`wM:pC`); kritik masuk 2026-12-11/12.
+Vonis reviewer: **rencana dieksekusi setelah 5 koreksi** — (1) dump demo pindah ke `demo/demo-fig.json`
+(`tools/raw/*` di-ignore); (2) overlay `07 Menu` jadi frame 1440×900 + kartu 600×400 (klien memaksa
+`#frameImg` selebar `viewBox`); (3) "Catatan" wajib ber-interaksi loop-diri ke `04` agar `cocok` bisa
+jadi input; (4) T2 memakai tautan "Pembayaran" baru di `07 Menu` → `05` (rute terpendek lewat overlay,
+`jalur_cocok` jujur); (5) tes 5.3 membandingkan freeroam vs **expert**, bukan pemula (CSS Fase 4
+menyembunyikan timer di pemula). Tambahan: `depth: 6`, hapus frame bawaan `file.new`, B2 diperkuat
+(`targetLuarPeta === 1`, `target === null` non-input, keterjangkauan BFS), urutan 5.4→5.5 diatur agar
+tak ada jendela PNG hilang.
