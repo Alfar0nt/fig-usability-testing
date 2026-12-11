@@ -114,16 +114,31 @@ assert.doesNotMatch(cssSource, /\.skenario[^}]*display\s*:\s*none/i);
 assert.doesNotMatch(appSource, /fetch\(["']\/api\/submit["']/);
 assert.match(indexSource, /id=["']skenario["']/);
 
-// F2.3: panel instruksi mengapung + mode sesi + layar penuh.
-assert.match(indexSource, /id=["']instruksi["']/);
-assert.match(indexSource, /id=["']btnInstruksi["']/);
-assert.doesNotMatch(indexSource, /<header[^>]*class=["']topbar["'][\s\S]*?id=["']skenario["'][\s\S]*?<\/header>/);
+// F2.3: mode sesi + layar penuh.
 assert.match(appSource, /URLSearchParams/);
 assert.match(appSource, /requestFullscreen/);
 assert.match(appSource, /mode-pemula/);
-assert.match(appSource, /instruksiTerbuka = config\.tampilan\?\.ciutkanInstruksi !== true/);
 assert.match(appSource, /tersimpan\.nilai/);
-assert.match(cssSource, /#instruksi[^{]*\{[^}]*position\s*:\s*fixed/i);
+// Fase 4: dock instruksi, tidak dikontrol config.
+assert.match(indexSource, /id=["']dockPil["']/);
+assert.match(indexSource, /id=["']btnDock["']/);
+assert.match(indexSource, /id=["']skenarioDock["']/);
+assert.doesNotMatch(indexSource, /id=["']instruksi["']/);
+assert.doesNotMatch(appSource, /instruksiTerbuka\s*=\s*config\./);
+assert.doesNotMatch(appSource, /ciutkanInstruksi/);
+assert.doesNotMatch(appSource, /session\.tampilan/);
+assert.match(appSource, /function renderDock\(\)/);
+assert.match(appSource, /dock\.hidden = !document\.body\.classList\.contains\("tugas-aktif"\) \|\| !task/);
+assert.match(appSource, /\$\("#btnDock"\)\.addEventListener\("click"/);
+assert.match(appSource, /event\.key !== "Escape"/);
+const startTaskSource = appSource.match(/function startTask\(\) \{([\s\S]*?)\n\}/)?.[1] || "";
+assert.doesNotMatch(startTaskSource, /dockTerbuka/);
+assert.match(appSource, /dockTerbuka \? "Sembunyikan instruksi" : "Tampilkan instruksi"/);
+assert.match(appSource, /tombol\.setAttribute\("aria-expanded", String\(dockTerbuka\)\)/);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*position\s*:\s*fixed/i);
+assert.match(cssSource, /#dockPil\.tertutup #skenarioDock, #dockPil\.tertutup \.badge\s*\{[^}]*display\s*:\s*none/i);
+assert.match(cssSource, /#dockPil \.progress\s*\{[^}]*display\s*:\s*inline/i);
+assert.doesNotMatch(cssSource, /#dockPil\.tertutup \.dock-isi\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);

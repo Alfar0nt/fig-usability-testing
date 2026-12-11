@@ -95,17 +95,13 @@ body.is-running .task-actions button { min-height: 30px; padding: .25rem .5rem; 
   .taskstatus { width: 100%; flex-wrap: wrap; }
 }
 
-/* F2.3: panel instruksi mengapung (task position + collapse milik Maze). */
-#instruksi { position: fixed; z-index: 6; max-width: 22rem; padding: .6rem .8rem; border-radius: .6rem; background: #14233bee; color: white; box-shadow: 0 6px 24px #1522384d; font-size: .9rem; }
-#instruksi[data-posisi="kiri-bawah"] { left: 1rem; bottom: 1rem; }
-#instruksi[data-posisi="kanan-bawah"] { right: 1rem; bottom: 1rem; }
-#instruksi[data-posisi="kiri-atas"] { left: 1rem; top: 1rem; }
-#instruksi[data-posisi="kanan-atas"] { right: 1rem; top: 1rem; }
-#instruksi button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: #14233b; }
-#instruksi .skenario { margin: .45rem 0 0; white-space: normal; overflow: visible; text-overflow: clip; font-weight: 600; }
-#instruksi .meta-instruksi { display: flex; gap: .4rem; margin: .3rem 0 0; }
-#instruksi.tertutup .isi-instruksi { display: none; }
-body:not(.tugas-aktif) #instruksi { display: none; }
+#dockPil { position: fixed; z-index: 6; left: 1rem; bottom: 1rem; max-width: 24rem; padding: .6rem .8rem; border-radius: .6rem; background: #14233bee; color: white; box-shadow: 0 6px 24px #1522384d; font-size: .9rem; }
+#dockPil[hidden] { display: none; }
+#dockPil button { min-height: 26px; padding: .15rem .45rem; font-size: .85rem; color: #14233b; }
+#dockPil #skenarioDock { margin: .45rem 0 0; white-space: normal; font-weight: 600; }
+#dockPil .meta-instruksi { display: flex; gap: .4rem; margin: .3rem 0 0; }
+#dockPil.tertutup #skenarioDock, #dockPil.tertutup .badge { display: none; }
+#dockPil .progress { display: inline; }
 
 /* F2.3: mode pemula -- chrome uji disembunyikan; pengukuran tetap jalan penuh. */
 body.mode-pemula #timer, body.mode-pemula #chips, body.mode-pemula #btnSorot { display: none; }
@@ -113,7 +109,6 @@ body.mode-pemula #timer, body.mode-pemula #chips, body.mode-pemula #btnSorot { d
 body.lembar-terbuka #viewport { width: calc(100% - min(max(320px, 50vw), 100vw)); }
 @media (max-width: 760px) { .lembar .progress { display: block; } }
 #kartuMisi { display: flex; flex-direction: column; }
-body.lembar-terbuka #instruksi { display: none; }
 #kartuMisi[hidden] { display: none; }
 #kartuMisi h2 { margin: 1rem 0 .5rem; }
 #kartuMisi .skenario { white-space: normal; overflow: visible; text-overflow: clip; }

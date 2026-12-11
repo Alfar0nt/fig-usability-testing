@@ -36,12 +36,12 @@
       <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
     </div>
   </section>
-  <aside id="instruksi" class="instruksi" data-posisi="kiri-bawah" aria-label="Instruksi tugas">
-    <button id="btnInstruksi" type="button" class="ghost" aria-expanded="true">Sembunyikan instruksi</button>
-    <div class="isi-instruksi">
-      <p class="skenario"></p>
+  <aside id="dockPil" class="dock" aria-label="Instruksi tugas" hidden>
+    <div class="dock-isi">
+      <p id="skenarioDock" class="skenario"></p>
       <p class="meta-instruksi"><span id="roleBadge" class="badge"></span><span id="progress" class="progress"></span></p>
     </div>
+    <div class="dock-aksi"><button id="btnDock" type="button" class="ghost" aria-expanded="true">Sembunyikan instruksi</button></div>
   </aside>
   <p id="srStatus" role="status" class="sr-only"></p>
   <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>

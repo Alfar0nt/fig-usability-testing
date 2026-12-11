@@ -12,6 +12,7 @@ let remoteSessions = [];
 let highlighted = false;
 let scale = 1;
 let inputTimer = null;
+let dockTerbuka = true;
 
 const activeTask = () => session?.ui?.tugasAktif;
 const taskRecord = (id) => session?.tugas?.find((task) => task.id === id);
@@ -66,25 +67,26 @@ function modeAktif() {
 function terapkanMode() {
   const mode = modeAktif();
   session.mode_sesi = mode;
-  if (!session.tampilan || typeof session.tampilan !== "object") session.tampilan = {};
-  if (typeof session.tampilan.instruksiTerbuka !== "boolean") session.tampilan.instruksiTerbuka = config?.tampilan?.ciutkanInstruksi !== true;
   document.body.classList.toggle("mode-pemula", mode === "pemula");
   if (mode === "pemula") {
     $("#btnBerhasil").textContent = "Sudah selesai";
     $("#btnGagal").textContent = "Lewati tugas";
   }
-  renderInstruksi();
+  renderDock();
   save();
 }
-function renderInstruksi() {
-  const aside = $("#instruksi");
-  if (!aside) return;
-  const buka = session?.tampilan?.instruksiTerbuka !== false;
-  aside.dataset.posisi = config?.tampilan?.posisiInstruksi || "kiri-bawah";
-  aside.classList.toggle("tertutup", !buka);
-  const tombol = $("#btnInstruksi");
-  tombol.textContent = buka ? "Sembunyikan instruksi" : "Tampilkan instruksi";
-  tombol.setAttribute("aria-expanded", String(buka));
+function renderDock() {
+  const dock = $("#dockPil");
+  const task = activeTask() && taskById(activeTask().id);
+  dock.hidden = !document.body.classList.contains("tugas-aktif") || !task;
+  if (!task) return;
+  $("#skenarioDock").textContent = `${task.id} — ${task.skenario || ""}`;
+  $("#roleBadge").textContent = task.role || "";
+  $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  dock.classList.toggle("tertutup", !dockTerbuka);
+  const tombol = $("#btnDock");
+  tombol.textContent = dockTerbuka ? "Sembunyikan instruksi" : "Tampilkan instruksi";
+  tombol.setAttribute("aria-expanded", String(dockTerbuka));
 }
 function masukLayarPenuh() {
   try {
@@ -174,7 +176,7 @@ function renderFrame() {
   renderInputs(frame);
   $("#hintFrame").hidden = true;
   $("#overlayWrap").hidden = !session.ui.overlayDari;
-  renderInstruksi();
+  renderDock();
   updateScale();
 }
 function renderInputs(frame) {
@@ -253,9 +255,7 @@ function renderTask() {
   $("#kartuMisiProgress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
   $("#skenario").textContent = task.skenario || "";
   $("#kartuMisiMeta").textContent = [task.indikator, task.batasan].filter(Boolean).join(" · ");
-  $("#instruksi .skenario").textContent = `${task.id} — ${task.skenario || ""}`;
-  $("#roleBadge").textContent = task.role || "";
-  $("#progress").textContent = `Tugas ${map.tasks.findIndex((item) => item.id === task.id) + 1} dari ${map.tasks.length}`;
+  renderDock();
   if (!current) {
     session.ui.frameId = task.start;
     session.ui.overlayDari = null;
@@ -315,10 +315,8 @@ function startTask() {
   if (activeTask()) return;
   const task = remainingTasks()[0];
   if (!task) return;
-  session.tampilan = session.tampilan || {};
-  session.tampilan.instruksiTerbuka = config.tampilan?.ciutkanInstruksi !== true;
   tampilKartuMisi("aktif");
-  renderInstruksi();
+  renderDock();
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
     id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
@@ -547,10 +545,15 @@ function attachEvents() {
     renderTask();
   });
   $("#btnMulai").addEventListener("click", () => { masukLayarPenuh(); startTask(); });
-  $("#btnInstruksi").addEventListener("click", () => {
-    session.tampilan.instruksiTerbuka = session.tampilan.instruksiTerbuka === false;
-    renderInstruksi();
-    save();
+  $("#btnDock").addEventListener("click", () => {
+    dockTerbuka = !dockTerbuka;
+    renderDock();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || $("#dockPil").hidden) return;
+    dockTerbuka = false;
+    renderDock();
+    $("#btnDock").focus();
   });
   $("#btnBerhasil").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Berhasil"); });
   $("#btnGagal").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Gagal"); });
