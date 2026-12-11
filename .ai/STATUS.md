@@ -258,11 +258,11 @@ Spec: `docs/specs/2026-12-11-demo-fig-freeroam-publik-design.md` · Rencana: `.a
 Keputusan pemilik (2026-12-11): **2 worker + git worktree**; Planner commit setelah DoD terverifikasi;
 dokumentasi (`README.md`, `docs/*`, `AGENTS.md`) hanya Planner.
 
-| Pemilik | Branch | Worktree | Berkas |
-|---|---|---|---|
-| Worker 1 | `worker/5-klien` | `../wt-worker-1` | `server.mjs`, `public/app.js`, `tests/check.mjs` |
-| Worker 2 | `worker/5-demo` | `../wt-worker-2` | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` |
-| Planner | `feat/fase-5` | checkout ini | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, integrasi |
+| Pemilik | Branch | Worktree | Panel | Berkas |
+|---|---|---|---|---|
+| Worker 1 | `worker/5-klien` | `../wt-worker-1` | `worker-klien` (`wM:pB`) | `server.mjs`, `public/app.js`, `tests/check.mjs` |
+| Worker 2 | `worker/5-demo` | `../wt-worker-2` | `worker-demo` (`wM:pC`) | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` |
+| Planner | `feat/fase-5` | checkout ini | `wM:p6` | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, integrasi |
 
 ### Worker 1 — klien & jalur publik (`worker/5-klien`)
 

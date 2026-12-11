@@ -1380,11 +1380,11 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 
 ## Kepemilikan berkas (mengikat, ORCHESTRATION.md §3/§5)
 
-| Pemilik | Berkas | Branch / worktree |
-|---|---|---|
-| W1 | `server.mjs`, `public/app.js`, `tests/check.mjs` | `worker/5-klien` di `../wt-worker-1` |
-| W2 | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` | `worker/5-demo` di `../wt-worker-2` |
-| Planner | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, `LESSONS.md`, integrasi, commit | `feat/fase-5` |
+| Pemilik | Berkas | Branch / worktree | Panel herdr |
+|---|---|---|---|
+| W1 | `server.mjs`, `public/app.js`, `tests/check.mjs` | `worker/5-klien` di `../wt-worker-1` | `worker-klien` (`wM:pB`) |
+| W2 | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` | `worker/5-demo` di `../wt-worker-2` | `worker-demo` (`wM:pC`) |
+| Planner | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, `LESSONS.md`, integrasi, commit | `feat/fase-5` | `wM:p6` |
 
 `demo/config.json` milik W2 walau kuncinya dipakai W1. Worker tidak menyentuh `.ai/*`, `docs/*`,
 `README.md`, `AGENTS.md`.
@@ -1398,6 +1398,9 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 - Nol dependency npm; Node ≥ 20; wajib jalan di WSL **dan** Windows.
 - Satu worktree hanya bergantung pada berkas miliknya; tes yang butuh artefak worker lain memakai
   fixture sendiri (`tests/fixtures/` sudah ada).
+- Panel worker cwd-nya **akar workspace**, bukan worktree. Tiap worker wajib `cd` ke worktree-nya
+  lebih dulu, dan karena itu path relatif FigCraft milik W2 berawalan `wt-worker-2/`.
+- Panel worker disediakan pemilik (`wM:pB` = W1, `wM:pC` = W2); Planner tidak membuat panel baru.
 
 ## Review Focus
 
@@ -1518,9 +1521,10 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 ### Task 5.7: Integrasi, verifikasi, status — Planner
 
 - [ ] **Step 1: Worktree** `git worktree add ../wt-worker-1 -b worker/5-klien feat/fase-5` dan
-  `git worktree add ../wt-worker-2 -b worker/5-demo feat/fase-5`.
-- [ ] **Step 2: Briefing pra-eksekusi** ke kedua worker (ORCHESTRATION.md §4); kumpulkan kritik;
-  revisi rencana bila perlu; konfirmasi ke pemilik.
+  `git worktree add ../wt-worker-2 -b worker/5-demo feat/fase-5`. (Selesai 2026-12-11.)
+- [ ] **Step 2: Briefing pra-eksekusi** ke kedua worker (ORCHESTRATION.md §4) lewat panel yang
+  disediakan pemilik — `worker-klien` (`wM:pB`) dan `worker-demo` (`wM:pC`); kumpulkan kritik;
+  revisi rencana bila perlu; konfirmasi ke pemilik. (Terkirim 2026-12-11.)
 - [ ] **Step 3: Dispatch** task ke masing-masing worker + poll berkala.
 - [ ] **Step 4: Merge** `worker/5-klien` → `feat/fase-5`, verifikasi DoD, lalu `worker/5-demo`.
 - [ ] **Step 5: Verifikasi mandiri** suite WSL + Windows, `RUN_BROWSER=1`, E2E Playwright MCP,
