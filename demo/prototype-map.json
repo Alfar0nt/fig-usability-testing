@@ -76,7 +76,8 @@
           "tipe": "input",
           "input": {
             "nama": "Kotak Cari",
-            "jenis": "cari"
+            "jenis": "cari",
+            "nilaiContoh": "sepatu"
           }
         }
       ]
