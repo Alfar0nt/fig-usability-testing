@@ -264,14 +264,15 @@ function renderTask() {
   const current = activeTask();
   const next = remainingTasks()[0];
   const statusKartu = kartuAwal(session, map.tasks);
-  $("#btnLanjutKuesioner").hidden = !session.ui.tugasSelesai;
+  const semuaSelesai = statusKartu === "selesai";
+  $("#btnLanjutKuesioner").hidden = !semuaSelesai;
   $("#btnLanjutKuesioner").inert = false;
   const task = current ? taskById(current.id) : next;
   if (current && !task) {
     session.ui.tugasAktif = null;
     return renderTask();
   }
-  if (task && !session.ui.tugasSelesai) $("#btnLanjutKuesioner").hidden = true;
+  if (task && !semuaSelesai) $("#btnLanjutKuesioner").hidden = true;
   if (!task) {
     $("#kartuMisiProgress").textContent = "Semua tugas selesai";
     $("#kartuMisiJudul").textContent = "Semua tugas selesai";
@@ -287,7 +288,7 @@ function renderTask() {
     return;
   }
   $("#btnMulai").hidden = false;
-  $("#btnLanjutKuesioner").hidden = Boolean(current) || !session.ui.tugasSelesai;
+  $("#btnLanjutKuesioner").hidden = Boolean(current) || !semuaSelesai;
   $("#btnLanjutKuesioner").textContent = next ? "Lanjut" : "Lanjut ke Kuesioner";
   $("#btnLanjutKuesioner").title = next ? "Lanjut ke tugas berikutnya" : "";
   $("#kartuMisiJudul").textContent = task.id;
@@ -503,7 +504,7 @@ function updateTombolFollowUp() {
 function tutupFollowUp() {
   $("#followUpModal").hidden = true;
   $("#btnLanjutKuesioner").disabled = false;
-  $("#btnLanjutKuesioner").focus();
+  if (!$("#kartuMisi").hidden) ($("#btnLanjutKuesioner").hidden ? $("#btnMulai") : $("#btnLanjutKuesioner")).focus();
 }
 function simpanFollowUp() {
   if (!$("#followUpModal").hidden && !semuaFollowUpWajibTerjawab()) {

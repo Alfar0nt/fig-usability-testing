@@ -165,6 +165,11 @@ assert.match(appSource, /Mulai menjelajah/);
 assert.match(appSource, /Selesai menjelajah/);
 assert.match(appSource, /["']BEBAS["']/);
 assert.doesNotMatch(appSource, /taskById\(active\.id\)\.goal/);
+// Fase 4: tombol "Lanjut ke Kuesioner" hanya muncul saat semua tugas selesai,
+// bukan karena sisa nilai session.ui.tugasSelesai (bug integrasi 2026-12-11).
+assert.match(appSource, /const semuaSelesai = statusKartu === "selesai"/);
+assert.doesNotMatch(appSource, /btnLanjutKuesioner"\)\.hidden = !session\.ui\.tugasSelesai/);
+assert.doesNotMatch(appSource, /if \(task && !session\.ui\.tugasSelesai\)/);
 // Fase 4: muat ulang sesi freeroam tanpa parameter mode tidak boleh mati total.
 assert.match(appSource, /if \(current && !task\) \{[\s\S]*?session\.ui\.tugasAktif\s*=\s*null[\s\S]*?return renderTask\(\)/);
 // Fase 4: dock disembunyikan selama mode jelajah bebas (spec §9).
@@ -194,9 +199,9 @@ assert.doesNotMatch(topbarSource, /id=["']btnMulai["']/);
 assert.equal(kartuAwal({ ui: { tugasAktif: { id: "T1" } } }, [{ id: "T1" }, { id: "T2" }]), "aktif");
 assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [] }, [{ id: "T1" }]), "misi");
 assert.equal(kartuAwal({ ui: { tugasAktif: null }, tugas: [{ id: "T1" }] }, [{ id: "T1" }]), "selesai");
-assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = !session\.ui\.tugasSelesai/);
-assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = true/);
-assert.match(appSource, /if \(task && !session\.ui\.tugasSelesai\) \$\("#btnLanjutKuesioner"\)\.hidden = true/);
+assert.match(appSource, /const semuaSelesai = statusKartu === "selesai";/);
+assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = !semuaSelesai/);
+assert.match(appSource, /if \(task && !semuaSelesai\) \$\("#btnLanjutKuesioner"\)\.hidden = true/);
 const lanjutHandler = appSource.match(/\$\("#btnLanjutKuesioner"\)\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/)?.[1] || "";
 assert.match(lanjutHandler, /tampilKartuMisi\("misi"\)/);
 assert.match(lanjutHandler, /tampilKartuMisi\("aktif"\)[\s\S]*renderQuestionnaire\(\)/);
