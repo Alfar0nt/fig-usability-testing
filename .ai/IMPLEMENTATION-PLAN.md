@@ -1429,16 +1429,16 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
   `daftarTautanHtml(base, tokenSesi) -> string` (HTML `<li>` per slot, tiga tautan).
 - Consumes: `publik.base`, `publik.tokenSesi` (Map token → kode).
 
-- [ ] **Step 1: Tulis tes gagal.** Di `tests/check.mjs`: impor keduanya dari `../server.mjs`;
+- [x] **Step 1: Tulis tes gagal.** Di `tests/check.mjs`: impor keduanya dari `../server.mjs`;
   `assert.deepEqual(barisTautanSlot("https://x.trycloudflare.com", "abc", "P1"), ["P1: https://x.trycloudflare.com/?t=abc&mode=pemula", "P1 (jelajah bebas): https://x.trycloudflare.com/?t=abc&mode=freeroam"])`;
   `assert.match(daftarTautanHtml("https://x.trycloudflare.com", new Map([["abc", "P1"]])), /mode=freeroam/)`;
   dalam blok AUTH-1: body `/admin?t=<tokenAdmin>` memuat `mode=freeroam` untuk tiap slot.
-- [ ] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL ("barisTautanSlot is not a function").
-- [ ] **Step 3: Implementasi.** Dua fungsi diekspor; `cetakTautanPublik` memakai `barisTautanSlot`;
+- [x] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL ("barisTautanSlot is not a function").
+- [x] **Step 3: Implementasi.** Dua fungsi diekspor; `cetakTautanPublik` memakai `barisTautanSlot`;
   `<li>` di `/admin` memakai `daftarTautanHtml`; baris "Tautan sesi" tetap pemula + expert dan
   ditambah `?mode=freeroam`. Tautan tanpa token tidak diubah selain penambahan itu.
-- [ ] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
-- [ ] **Step 5: Serahkan ke Planner** dengan bukti keluaran tes.
+- [x] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Serahkan ke Planner** dengan bukti keluaran tes.
 
 ### Task 5.2: `config.server.hasil` menentukan berkas hasil — W1
 
@@ -1449,11 +1449,11 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 **Interfaces:**
 - Produces: `pathHasil(config, bawaan) -> string` — absolut; `config.server.hasil` relatif terhadap akar repo.
 
-- [ ] **Step 1: Tulis tes gagal.** `pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json")` berakhir `data/demo-results.json`; tanpa kunci `server` → `data/results.json`; nilai absolut ditolak `/relatif/i`.
-- [ ] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL.
-- [ ] **Step 3: Implementasi** `pathHasil` + `createServer` memakainya bila `resultsPath` tidak diberikan eksplisit; simulasi E2E di tes: server dengan `tests/fixtures/config-hasil.json`, POST `/api/state`, berkas muncul di dir temp.
-- [ ] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
-- [ ] **Step 5: Serahkan ke Planner** (kunci `server.hasil` di `demo/config.json` dikerjakan W2 di Task 5.5).
+- [x] **Step 1: Tulis tes gagal.** `pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json")` berakhir `data/demo-results.json`; tanpa kunci `server` → `data/results.json`; nilai absolut ditolak `/relatif/i`.
+- [x] **Step 2: Jalankan** `node tests/check.mjs` → GAGAL.
+- [x] **Step 3: Implementasi** `pathHasil` + `createServer` memakainya bila `resultsPath` tidak diberikan eksplisit; simulasi E2E di tes: server dengan `tests/fixtures/config-hasil.json`, POST `/api/state`, berkas muncul di dir temp.
+- [x] **Step 4: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Serahkan ke Planner** (kunci `server.hasil` di `demo/config.json` dikerjakan W2 di Task 5.5).
 
 ### Task 5.3: Timer disembunyikan di jelajah bebas — W1
 
@@ -1465,14 +1465,14 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 - Produces: `#timer` `hidden` saat `modeAktif() === "freeroam"`, tampak di `expert`. Mode `pemula`
   tetap disembunyikan oleh CSS (`style.css:108`) — **jangan** ubah `style.css`.
 
-- [ ] **Step 1: Tulis tes gagal** (peramban baru, `RUN_BROWSER=1`): `?mode=freeroam` → isi identitas →
+- [x] **Step 1: Tulis tes gagal** (peramban baru, `RUN_BROWSER=1`): `?mode=freeroam` → isi identitas →
   `#timer` tak tampak sebelum **dan** sesudah "Mulai menjelajah"; lalu buka `/` `?mode=expert` dan
   `#timer` tampak. (Bukan `pemula` — di pemula `#timer` memang `display:none` dan tetap begitu.)
-- [ ] **Step 2: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → BLOKIR/GAGAL.
-- [ ] **Step 3: Implementasi:** sembunyikan `#timer` di cabang freeroam, tampilkan di cabang expert.
+- [x] **Step 2: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → BLOKIR/GAGAL.
+- [x] **Step 3: Implementasi:** sembunyikan `#timer` di cabang freeroam, tampilkan di cabang expert.
   Durasi tetap dihitung (`waktu_detik` tidak dikosongkan).
-- [ ] **Step 4: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → `BROWSER OK`.
-- [ ] **Step 5: Serahkan ke Planner.**
+- [x] **Step 4: Jalankan** `RUN_BROWSER=1 node tests/check.mjs` → `BROWSER OK`.
+- [x] **Step 5: Serahkan ke Planner.**
 
 ### Task 5.4: Dokumen FigCraft demo + aset — W2
 
@@ -1483,25 +1483,25 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 **Interfaces:**
 - Produces: dump `PAGE` halaman 1 (`depth: 6`, bentuk dibuktikan spec §9) yang dibaca Task 5.5.
 
-- [ ] **Step 1: `file.new`** → halaman 1 + halaman 2; **hapus frame bawaan** (`edit.delete`) supaya
+- [x] **Step 1: `file.new`** → halaman 1 + halaman 2; **hapus frame bawaan** (`edit.delete`) supaya
   tidak ada frame hantu di peta.
-- [ ] **Step 2: Susun 6 frame alur + `07 Menu`** halaman 1 sesuai tabel spec §5.4 (nama unik,
+- [x] **Step 2: Susun 6 frame alur + `07 Menu`** halaman 1 sesuai tabel spec §5.4 (nama unik,
   tidak tumpang tindih, semua 1440×900 — overlay `07 Menu` = backdrop alpha penuh + kartu 600×400
   di `x 420, y 250`). Tiap hotspot = rectangle bernama sesuai label ("CTA Cari Lapangan", "Menu",
   "Kembali", "Catatan", dst.). Halaman 2: `08 Bantuan`.
-- [ ] **Step 3: Interaksi** `proto.interaction.add` untuk setiap hotspot (`navigate`/`openOverlay`,
+- [x] **Step 3: Interaksi** `proto.interaction.add` untuk setiap hotspot (`navigate`/`openOverlay`,
   `dest` = id frame), **satu aksi per node**. Termasuk: item "Pembayaran" di `07 Menu` → `05`,
   "Bantuan" di `07 Menu` → `08 Bantuan` (halaman 2), dan **"Catatan" loop-diri → `04`** (wajib,
   supaya `cocok` bisa jadi input). Jangan beri interaksi pada gambar "Tutup" di overlay (klien punya
   `#overlayClose`).
-- [ ] **Step 4: Simpan + ekspor.** Probe prefix path dulu (`save_file` → `ls`), lalu
+- [x] **Step 4: Simpan + ekspor.** Probe prefix path dulu (`save_file` → `ls`), lalu
   `save_file({ path: "wt-worker-2/demo/demo-futsal.figcraft" })` dan
   `export({ ids: [<id frame>], format: "png", path: "wt-worker-2/demo/frames/<id>.png", scale: 1 })`
   untuk **7 frame halaman 1 saja** (`08 Bantuan` jangan diekspor). Laporkan prefix final yang benar.
-- [ ] **Step 5: Dump** `get_node({ id: <id halaman 1>, depth: 6 })` → `demo/demo-fig.json`.
-- [ ] **Step 6: Verifikasi** dump punya 7 anak `FRAME`, nama unik, `07 Menu` punya 4 interaksi, ada
+- [x] **Step 5: Dump** `get_node({ id: <id halaman 1>, depth: 6 })` → `demo/demo-fig.json`.
+- [x] **Step 6: Verifikasi** dump punya 7 anak `FRAME`, nama unik, `07 Menu` punya 4 interaksi, ada
   `interactions` dan `absoluteBounds`; **jangan** hapus placeholder dulu (lihat Task 5.5).
-- [ ] **Step 7: Serahkan ke Planner.**
+- [x] **Step 7: Serahkan ke Planner.**
 
 ### Task 5.5: Config demo, peta dibangun ulang, check-map — W2
 
@@ -1515,45 +1515,45 @@ terverifikasi; dokumentasi (README/PANDUAN/AGENTS) hanya Planner.
 **Urutan wajib (hindari jendela merah):** ekspor → config → build peta → ubah check-map → hapus
 placeholder → jalankan kedua suite.
 
-- [ ] **Step 1: Sunting `demo/config.json`:** `sumber.halaman`; 5 `tugas.items` (T1 `01→02`,
+- [x] **Step 1: Sunting `demo/config.json`:** `sumber.halaman`; 5 `tugas.items` (T1 `01→02`,
   T2 `01→05` lewat Menu → **Pembayaran**, T3 `02→01`, T4 `04→05` isi Catatan, T5 `05→01` Batal);
   `aturanInput: [{ cocok: "catatan", label: "Catatan", jenis: "teks", nilaiContoh: "Tolong siapkan bola" }]`
   (**tanpa** kunci `frame`); `aturanPeran` awalan `01`..`07`; `server.hasil: "data/demo-results.json"`.
-- [ ] **Step 2: Bangun peta** `node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json`
+- [x] **Step 2: Bangun peta** `node tools/build-map.mjs --config demo/config.json --raw demo/demo-fig.json --out demo/prototype-map.json`
   lalu `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses (7 PNG, tak ada ekstra).
-- [ ] **Step 3: Perbarui B2 `tests/check-map.mjs`:** `frames.length === 7`, `tasks.length === 5`,
+- [x] **Step 3: Perbarui B2 `tests/check-map.mjs`:** `frames.length === 7`, `tasks.length === 5`,
   tepat 1 `kind === "input"` (+ `jenis === "teks"` + `nilaiContoh` string), `meta.targetLuarPeta.length === 1`,
   tepat satu hotspot `h.target === null && h.kind !== "input"`, tiap `goal` terjangkau BFS dari
   `start` (BFS lokal ±15 baris, tanpa impor `public/*`), tiap hotspot di dalam `viewBox`.
   Jangan mengunci koordinat persis.
-- [ ] **Step 4: Hapus placeholder** `demo/frames/01.png`, `02.png`, `03.png` (setelah peta baru ada);
+- [x] **Step 4: Hapus placeholder** `demo/frames/01.png`, `02.png`, `03.png` (setelah peta baru ada);
   jalankan ulang `node tools/export-frames.mjs --map demo/prototype-map.json` → sukses.
-- [ ] **Step 5: Jalankan** `node tests/check-map.mjs` dan `node tests/check.mjs` → `OK` keduanya.
-- [ ] **Step 6: Serahkan ke Planner.**
+- [x] **Step 5: Jalankan** `node tests/check-map.mjs` dan `node tests/check.mjs` → `OK` keduanya.
+- [x] **Step 6: Serahkan ke Planner.**
 
 ### Task 5.6: Dokumentasi + asersi `agentsDoc` — Planner (setelah 5.1-5.5 digabung)
 
 **Files:** Modify `README.md`, `docs/PANDUAN-SETUP.md`, `docs/PANDUAN-SESI.md`, `AGENTS.md`, `tests/check.mjs`
 
-- [ ] **Step 1: Isi dokumen** sesuai spec §5.5 (mode freeroam di README; demo + rebuild + berkas hasil
+- [x] **Step 1: Isi dokumen** sesuai spec §5.5 (mode freeroam di README; demo + rebuild + berkas hasil
   di PANDUAN-SETUP; §2/§7 PANDUAN-SESI; Q11 disederhanakan, Q12 `nilaiContoh`, **Q14 jelajah bebas**,
   §5/§8.4 AGENTS.md).
-- [ ] **Step 2: Perbarui asersi** `agentsDoc` (~261-264) agar cocok dengan teks baru.
-- [ ] **Step 3: Jalankan** `node tests/check.mjs` → `OK check`.
-- [ ] **Step 4: Commit** (Planner).
+- [x] **Step 2: Perbarui asersi** `agentsDoc` (~261-264) agar cocok dengan teks baru.
+- [x] **Step 3: Jalankan** `node tests/check.mjs` → `OK check`.
+- [x] **Step 4: Commit** (Planner).
 
 ### Task 5.7: Integrasi, verifikasi, status — Planner
 
-- [ ] **Step 1: Worktree** `git worktree add ../wt-worker-1 -b worker/5-klien feat/fase-5` dan
+- [x] **Step 1: Worktree** `git worktree add ../wt-worker-1 -b worker/5-klien feat/fase-5` dan
   `git worktree add ../wt-worker-2 -b worker/5-demo feat/fase-5`. (Selesai 2026-12-11.)
-- [ ] **Step 2: Briefing pra-eksekusi** ke kedua worker (ORCHESTRATION.md §4) lewat panel yang
+- [x] **Step 2: Briefing pra-eksekusi** ke kedua worker (ORCHESTRATION.md §4) lewat panel yang
   disediakan pemilik — `worker-klien` (`wM:pB`) dan `worker-demo` (`wM:pC`); kumpulkan kritik;
   revisi rencana bila perlu; konfirmasi ke pemilik. (Terkirim 2026-12-11.)
-- [ ] **Step 3: Dispatch** task ke masing-masing worker + poll berkala.
-- [ ] **Step 4: Merge** `worker/5-klien` → `feat/fase-5`, verifikasi DoD, lalu `worker/5-demo`.
-- [ ] **Step 5: Verifikasi mandiri** suite WSL + Windows, `RUN_BROWSER=1`, E2E Playwright MCP,
+- [x] **Step 3: Dispatch** task ke masing-masing worker + poll berkala.
+- [x] **Step 4: Merge** `worker/5-klien` → `feat/fase-5`, verifikasi DoD, lalu `worker/5-demo`.
+- [x] **Step 5: Verifikasi mandiri** suite WSL + Windows, `RUN_BROWSER=1`, E2E Playwright MCP,
   pemeriksaan konsol/network via Brave DevTools.
-- [ ] **Step 6: Bersihkan** worktree + branch worker; perbarui `.ai/STATUS.md`; commit.
+- [x] **Step 6: Bersihkan** worktree + branch worker; perbarui `.ai/STATUS.md`; commit.
 
 ## DoD Fase 5
 

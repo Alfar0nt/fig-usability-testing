@@ -22,7 +22,7 @@ assert.deepEqual(barisTautanSlot("https://x.trycloudflare.com", "abc", "P1"), [
 assert.match(daftarTautanHtml("https://x.trycloudflare.com", new Map([["abc", "P1"]])), /mode=freeroam/);
 
 // Fase 5.2: config.server.hasil menentukan berkas hasil (default data/results.json).
-assert.ok(pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json").endsWith("data/demo-results.json"));
+assert.ok(pathHasil({ server: { hasil: "data/demo-results.json" } }, "data/results.json").endsWith(path.join("data", "demo-results.json")));
 assert.equal(pathHasil({}, "data/results.json"), path.resolve("data/results.json"));
 assert.throws(() => pathHasil({ server: { hasil: "/etc/passwd" } }, "data/results.json"), /relatif/i);
 

@@ -268,23 +268,37 @@ dokumentasi (`README.md`, `docs/*`, `AGENTS.md`) hanya Planner.
 
 | Task | Status | Bukti |
 |---|---|---|
-| 5.1 Tautan freeroam di jalur publik | belum | — |
-| 5.2 `config.server.hasil` menentukan berkas hasil | belum | — |
-| 5.3 Timer disembunyikan di jelajah bebas | belum | — |
+| 5.1 Tautan freeroam di jalur publik | selesai | `barisTautanSlot`/`daftarTautanHtml` diekspor; `--public` cetak 2 tautan/slot; `/admin` memuat `mode=freeroam`. `OK check` |
+| 5.2 `config.server.hasil` menentukan berkas hasil | selesai | `pathHasil`; E2E POST → `data/uji-hasil-config.json`; absolut ditolak. `OK check` |
+| 5.3 Timer disembunyikan di jelajah bebas | selesai | `#timer` hidden di freeroam, tampak di expert; `RUN_BROWSER=1` → `BROWSER OK` |
+| — dock instruksi tak memblokir hotspot (temuan E2E) | selesai | `#dockPil` kanan-bawah + `pointer-events:none`/`button:auto`; `OK check` |
 
 ### Worker 2 — demo FigCraft (`worker/5-demo`)
 
 | Task | Status | Bukti |
 |---|---|---|
-| 5.4 Dokumen FigCraft demo + aset (7 frame + overlay) | belum | — |
-| 5.5 Config demo, peta dibangun ulang, check-map | belum | — |
+| 5.4 Dokumen FigCraft demo + aset | selesai | `demo/demo-futsal.figcraft`; 7 PNG 1440×900; `demo/demo-fig.json`. `export-frames` → 7 frame, 7 PNG |
+| 5.5 Config demo, peta dibangun ulang, check-map | selesai | `demo/config.json` (5 tugas, `cocok:"catatan"`, `server.hasil`); peta 7 frame/17 hotspot/1 input/1 buntu; B2 diperkuat. `OK check-map` |
 
 ### Planner — Fase 5
 
 | Task | Status | Bukti |
 |---|---|---|
-| 5.6 Dokumentasi + asersi `agentsDoc` | belum | — |
-| 5.7 Integrasi, verifikasi, status | belum | — |
+| 5.6 Dokumentasi + asersi `agentsDoc` | selesai | README, PANDUAN-SETUP, PANDUAN-SESI, AGENTS (Q9/Q11/Q12/Q14, §5, §8.2/§8.4); asersi `agentsDoc` + demo konsisten. `OK check` |
+| 5.7 Integrasi, verifikasi, status | selesai | lihat blok verifikasi di bawah |
+
+### Verifikasi integrasi Fase 5 (Planner, 2026-12-12)
+
+- Suite WSL (`node v24.20.0`): `OK check` + `OK check-map`; `RUN_BROWSER=1` → `BROWSER OK 1366x768; console errors=0`.
+- Suite Windows (`node.exe v26.13.0`): `OK check` + `OK check-map`.
+- `--public` (PUBLIC_BASE, tanpa cloudflared): 5 slot × 2 tautan (pemula + jelajah bebas, token sama) + 1 admin.
+- E2E Playwright (demo, `--mode=expert`): T1–T5 semua `Berhasil`, `jalur_cocok: true` (T2 lewat overlay), T4 `Catatan="Tolong siapkan bola"`, 0 error konsol, 0 respons ≥ 400; CSV mock: `Mode_sesi=expert`, `Input_nilai=Catatan=Tolong siapkan bola`.
+- E2E Playwright (demo, `--mode=freeroam`): `#timer` `display:none` sebelum & sesudah "Mulai menjelajah"; baris `BEBAS` `Mode_sesi=freeroam`, `waktu_detik` terisi; 0 error.
+- `build-map` dijalankan ulang dari `demo/demo-fig.json` → peta identik selain `generated`.
+- Sesi demo menulis `data/demo-results.json`; `data/results.json` tidak berubah.
+- Temuan yang diperbaiki saat integrasi: (1) tes browser W1 klik `#btnMulai` dua kali; (2) E2E 5.2 menghapus `data/demo-results.json` → dipindah ke `data/uji-hasil-config.json`; (3) dock instruksi menutupi hotspot kiri-bawah (lihat baris W1); (4) asersi `pathHasil` tak portabel Windows (`/` vs `\`) → `path.join`.
+
+Commit Fase 5 di `feat/fase-5`: `c652500` fix freeroam · `c5b1bc1` docs Fase 4 · `aece20c` desain Fase 5 · `99ebbd6`/`e032bd3`/`e45614f` rencana · `6418861`+`cb0d291` W1 · `cc50648`+`d8ff6c6` W2 · `e7e7b06` docs · `345fa91` dock. Tidak ada push.
 
 Briefing pra-eksekusi (ORCHESTRATION.md §4): terkirim 2026-12-11 ke `worker-klien` (`wM:pB`) dan
 `worker-demo` (`wM:pC`); kritik masuk 2026-12-11/12.
