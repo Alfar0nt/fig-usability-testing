@@ -155,6 +155,10 @@ assert.match(appSource, /tombol\.setAttribute\("aria-expanded", String\(dockTerb
 assert.match(cssSource, /#dockPil[^{]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#dockPil\.tertutup #skenarioDock, #dockPil\.tertutup \.badge\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /#dockPil \.progress\s*\{[^}]*display\s*:\s*inline/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*right\s*:\s*1rem/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*left\s*:\s*auto/i);
+assert.match(cssSource, /#dockPil[^{]*\{[^}]*pointer-events\s*:\s*none/i);
+assert.match(cssSource, /#dockPil button\s*\{[^}]*pointer-events\s*:\s*auto/i);
 assert.doesNotMatch(cssSource, /#dockPil\.tertutup \.dock-isi\s*\{[^}]*display\s*:\s*none/i);
 // Fase 4: kolom teks terisi sekali klik, tanpa pengetikan.
 assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "sepatu" } }), "sepatu");
