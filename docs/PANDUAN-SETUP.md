@@ -171,7 +171,8 @@ Tiga variasi yang berguna saat menguji sendiri, tanpa internet:
 | Uji tampilan "cloudflared tidak ada" | `CLOUDFLARED=/tmp/tidak-ada node server.mjs --public --port 8110 --prototype-dir demo --config demo/config.json` |
 
 Yang perlu kamu periksa: **dua** tautan tercetak per slot `P1`–`P5` (pemula + jelajah bebas, token
-sama) dan `/admin` menampilkan keduanya; setelah tautan peserta dibuka, kolom kode terisi dan
+sama) dan `/admin` penguji menampilkan **tiga** tautan per slot (pemula, expert, jelajah bebas);
+setelah tautan peserta dibuka, kolom kode terisi dan
 terkunci; `/admin` **hanya** bisa dibuka lewat tautan penguji; dan `/admin.csv` tetap bisa diunduh
 dari halaman itu (itu uji jalur cookie). Hasil demo masuk ke `data/demo-results.json` (lihat
 `demo/config.json`); hapus sebelum sesi nyata.

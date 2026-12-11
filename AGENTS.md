@@ -65,7 +65,8 @@ Tanyakan berurutan. Setiap jawaban langsung ditulis ke `config.json`.
     `config.aturanInput`. Dua bentuk: `{ cocok: "<potongan nama layer>", label, jenis,
     nilaiContoh }` (disarankan — `build-map` mencocokkan nama hotspot, gagal keras kalau tak
     ketemu; hotspot-nya harus punya interaksi) atau koordinat manual `{ frame, x, y, w, h,
-    label, jenis }`. `nilaiContoh` mengisi tombol "Isi contoh"; nilai `jenis: "password"` tidak
+    label, jenis }`. `nilaiContoh` mengisi kolomnya saat peserta mengklik (kolom kosong memakai
+    `Contoh <nama layer>`); nilai `jenis: "password"` tidak
     pernah direkam.
 13. **Akses publik?** — apakah peserta akan mengerjakan dari internet (laptop berbeda jaringan,
     tanpa kamu dampingi), atau cukup satu Wi-Fi/LAN saja? Ini **tidak** menyalakan apa pun

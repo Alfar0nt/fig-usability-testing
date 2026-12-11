@@ -29,7 +29,7 @@ terminal mencetak **dua** tautan per slot — pemula dan jelajah bebas, token sa
 1. **Bagikan kode** — satu kode per orang (`P1`–`P5`). Kalau satu kode dipakai dua orang, sesi
    kedua tercatat sebagai `percobaan 2` dan bisa mengacaukan rekap.
 2. **Layar penuh** — tidak perlu diminta manual: harness masuk layar penuh saat partisipan
-   menekan `Mulai Tugas`. Kalau browser memblokirnya (mis. kebijakan perusahaan), tekan `F11`
+   menekan `Mulai`. Kalau browser memblokirnya (mis. kebijakan perusahaan), tekan `F11`
    sendiri. Ini bukan formalitas: pada laptop 1366×768, layar penuh menaikkan skala prototipe
    dari ~0,65 ke ~0,72–0,74, dan makin besar skala makin akurat klik yang terukur. Harness
    menampilkan peringatan bila skala < 0,72.
@@ -61,6 +61,11 @@ di CSV) — pastikan kolom sandi di prototipe memang didaftarkan sebagai `jenis:
 Tidak otomatis: alasan kebingungan, kalimat partisipan, ekspresi. Itu dari bukumu. Tanpa catatan
 manual, `/admin` hanya memberi angka tanpa sebab — dan bagian naratif laporan akan tipis.
 
+Ringkasan (`/admin`, `data/summary.json`, `data/laporan.md`) memakai **percobaan terakhir** per
+kode partisipan; `/admin.csv` memuat **semua** percobaan. Jadi kalau satu kode dipakai dua orang,
+CSV punya dua baris per tugas sementara tabel `/admin` hanya menghitung yang terakhir — beri satu
+kode per orang supaya keduanya cocok.
+
 ## 4. Tiga hal yang mudah disalahpahami
 
 **Tombol `Sorot area klik`** — default mati (disembunyikan total di mode `pemula`). Kalau
@@ -81,7 +86,7 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 ## 5. Setelah semua sesi
 
 1. `http://<ip-lan>:8080/admin` → cek 5 kode muncul, tiap tabel terisi.
-2. Tekan `Download CSV` → simpan sebagai arsip mentah.
+2. Tekan `Unduh CSV` → simpan sebagai arsip mentah.
 3. Salin `data/results.json` ke tempat aman sebelum server dijalankan ulang untuk keperluan lain.
 4. Baru olah narasi. Semua bagian naratif di `/admin` dan `data/laporan.md` berlabel **DRAFT** —
    wajib kamu edit sebelum masuk laporan.
@@ -93,7 +98,7 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 | Halaman tidak terbuka | server jalan? laptop di Wi-Fi sama? `curl http://127.0.0.1:8080/` dari mesin server |
 | Peserta di laptop lain tidak bisa membuka, localhost bisa | firewall: `scripts/allow-port.ps1 -Port 8080` dari PowerShell |
 | Layar prototipe kekecilan | tunggu layar penuh otomatis; kalau tidak masuk, `F11`; pastikan zoom 100% |
-| Klik tidak bereaksi | pastikan `Mulai Tugas` sudah ditekan (frame gelap = terkunci) |
+| Klik tidak bereaksi | pastikan `Mulai` sudah ditekan (frame gelap = terkunci) |
 | Angka waktu 0,0/0,1 s | hanya terjadi kalau tugas diselesaikan skrip uji, bukan manusia |
 | Data tidak muncul di `/admin` | submit gagal? lihat pesan merah di Langkah 3, cek terminal server |
 | Gambar frame kosong | `node tools/export-frames.mjs --map public/prototype-map.json` |

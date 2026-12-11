@@ -195,7 +195,7 @@ Alur sesi:
 
 1. Penguji menjalankan server, membagikan `http://<ip-lan>:8080/`.
 2. Tiap partisipan memakai satu kode (`P1`, `P2`, … — default sampai `P5`), zoom 100%. Harness
-   meminta layar penuh sendiri saat `Mulai Tugas`; kalau browser memblokirnya, tekan `F11` manual.
+   meminta layar penuh sendiri saat `Mulai`; kalau browser memblokirnya, tekan `F11` manual.
 3. Partisipan menyelesaikan 5 tugas; penguji tidak menunjuk area yang bisa diklik.
 4. Penguji memantau `/admin`, lalu mengunduh `/admin.csv`.
 5. Setelah semua sesi selesai: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
@@ -228,8 +228,8 @@ Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
 | `https://<acak>.trycloudflare.com/?t=<token>&mode=freeroam` | slot yang sama, **jelajah bebas** (tanpa tugas/timer — untuk pilot) |
 | `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
 
-Terminal mencetak **dua** tautan per slot (pemula + jelajah bebas, token sama), dan `/admin`
-menampilkannya juga.
+Terminal mencetak **dua** tautan per slot (pemula + jelajah bebas, token sama); `/admin` penguji
+menampilkan **tiga** tautan per slot (pemula, expert, jelajah bebas).
 
 Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
 sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
@@ -282,6 +282,10 @@ diatur `config.modeSesi`; `?mode=` menimpa per sesi, dan pilihan tercatat di kol
 pada CSV. Bila `config.modeSesi` tidak diisi, mode yang dipakai adalah `expert`.
 Setiap tugas juga bisa diikuti pertanyaan lanjutan dari `config.followUp`
 (ya-tidak, skala, pilihan, teks) yang muncul otomatis saat tugas selesai.
+
+Ringkasan (`/admin`, `data/summary.json`, `data/laporan.md`) memakai **percobaan terakhir** per
+kode partisipan. `/admin.csv` memuat **semua** percobaan — jadi kalau satu kode dipakai dua kali,
+CSV punya baris ganda sementara ringkasan hanya menghitung yang terakhir.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 

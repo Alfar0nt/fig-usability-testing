@@ -116,7 +116,7 @@ function renderCsv(records, summary) {
 export function renderAdmin(records, summary, port = 8080, publik = null) {
   const base = lanBaseUrl(port);
   const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td><td>${escapeHtml(row.modeSesi || "-")}</td></tr>`).join("");
-  let links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a></p>`;
+  let links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a> · <a href="${base}/?mode=freeroam">jelajah bebas</a></p>`;
   if (publik) {
     if (publik.base) {
       const daftar = [...publik.tokenSesi.entries()].map(([token, kode]) => `<li>${escapeHtml(kode)}: <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=pemula`)}">pemula</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=expert`)}">expert</a> · <a href="${escapeHtml(`${publik.base}/?t=${token}&mode=freeroam`)}">jelajah bebas</a></li>`).join("");

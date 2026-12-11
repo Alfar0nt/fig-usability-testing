@@ -267,6 +267,9 @@ for (const key of ["modeSesi", "aturanInput", "followUp"]) assert.ok(key in root
 const adminHtml = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} });
 assert.match(adminHtml, /\?mode=pemula/);
 assert.match(adminHtml, /\?mode=expert/);
+// Regresi 2026-12-12: dokumen menjanjikan TIGA tautan mode di /admin (LAN maupun publik),
+// tetapi jalur LAN hanya mencetak dua (freeroam hilang).
+assert.match(adminHtml, /\?mode=freeroam/);
 // ADMIN-1: mode publik menampilkan tautan per slot; non-publik tetap tautan LAN
 const htmlPub = renderAdmin([], { observation: [], successRate: [], distribusiKategori: {}, ringkasFollowUp: {} }, 8080, { base: "https://uji.trycloudflare.com", tokenAdmin: "ADM", tokenSesi: new Map([["T1", "P1"]]) });
 assert.match(htmlPub, /https:\/\/uji\.trycloudflare\.com\/\?t=T1&amp;mode=pemula/);

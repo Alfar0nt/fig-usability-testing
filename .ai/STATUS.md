@@ -310,3 +310,52 @@ jadi input; (4) T2 memakai tautan "Pembayaran" baru di `07 Menu` → `05` (rute 
 menyembunyikan timer di pemula). Tambahan: `depth: 6`, hapus frame bawaan `file.new`, B2 diperkuat
 (`targetLuarPeta === 1`, `target === null` non-input, keterjangkauan BFS), urutan 5.4→5.5 diatur agar
 tak ada jendela PNG hilang.
+
+## FASE 6 — Verifikasi ujung-ke-ujung 3 mode (LAN + publik) & penyegaran dokumentasi (2026-12-12)
+
+Diminta pemilik: uji dari nol (run + setup), lalu jalankan **tiga mode** secara lokal **dan** lewat
+internet (tunnel), dikemudikan agen dari browser yang terlihat; baru audit dokumentasi.
+
+### Setup dari nol (mengikuti `docs/PANDUAN-SETUP.md`, pakai `demo/`)
+
+| Langkah dokumen | Hasil |
+|---|---|
+| `node -v` (≥ 20) | `v24.20.0` (WSL) dan `node.exe v26.13.0` (Windows) |
+| `build-map` ulang | peta identik dengan `demo/prototype-map.json` selain `generated`; 7 frame / 17 hotspot / 1 target luar peta |
+| `export-frames` | `OK export-frames: 7 frame, 7 PNG` |
+| `node server.mjs` tanpa peta | berhenti dengan pesan jelas: `Peta prototipe tidak ditemukan di …/public.` |
+| Resep publik tanpa internet (3 varian) | `--public --demo` ditolak (`Mode demo tidak boleh dipublikasikan.`); `PUBLIC_BASE` → URL sendiri; `CLOUDFLARED=/tmp/tidak-ada` → dua perintah manual |
+
+Tidak ada berkas baru yang perlu ditambah untuk setup demo.
+
+### Uji 3 mode — lokal (`node server.mjs --demo`, Brave 159/Windows, non-headless via CDP 9333)
+
+| Mode | Bukti |
+|---|---|
+| `expert` | chrome uji tampil (`#timer block`, `#chips flex`, `#btnSorot block`); T1–T5 `Berhasil`, `jalur_cocok=true`; T4 `Catatan="Tolong siapkan bola"`; follow-up 3 jawaban/tugas; 0 error konsol |
+| `pemula` | `body.mode-pemula`; `#timer/#chips/#btnSorot none` saat tugas; label jadi `Sudah selesai`/`Lewati tugas`; T3 `Gagal via manual` + `jalur_cocok=false`; sisanya `Berhasil`; 0 error |
+| `freeroam` | kartu `Jelajah bebas` + `Mulai menjelajah`; `#timer none`; 6 klik jelajah; baris `BEBAS`/`Bebas`/`mode_sesi=freeroam`, `waktu_detik=2.5`, tanpa follow-up; 0 error |
+
+### Uji 3 mode — publik (cloudflared quick tunnel)
+
+`node server.mjs --public --prototype-dir demo --config demo/config.json` → `https://receivers-maine-encoding-booth.trycloudflare.com`.
+Token per slot: `?t=` — kode terkunci (`P1`/`P2`/`P3`, readOnly), `/admin` tanpa token `401`,
+`/admin.csv` tanpa token `401`, 7/7 PNG frame `200`. Ketiga mode lulus seperti di lokal (pemula
+`Gagal via manual`, expert `jalur_cocok=true`, freeroam baris `BEBAS`), 0 error nyata — `ERR_ABORTED`
+yang muncul hanya artefak reload skrip uji, bukan app. `/admin` penguji menampilkan tiga tautan
+per slot.
+
+### Temuan & perbaikan
+
+1. **`/admin` LAN hanya mencetak 2 tautan mode** (`pemula`, `expert`) padahal README, AGENTS §5, dan
+   PANDUAN-SESI menjanjikan tiga (termasuk `freeroam`) — tautan freeroam hanya muncul di jalur
+   publik. Diperbaiki di `server.mjs` + asersi regresi `tests/check.mjs`.
+2. **AGENTS.md Q12** menyebut "tombol *Isi contoh*" padahal tidak ada tombol: kolom terisi saat
+   peserta mengkliknya. Teks dikoreksi.
+3. **Screenshot README usang** — masih prototipe placeholder `DEMO 02`, admin hanya 2 tautan.
+   Keempat gambar diregenerasi dari demo FigCraft sekarang (`01`–`04`, 1366×768/900).
+4. **Perilaku ringkasan belum terdokumentasi**: `computeSummary` memakai **percobaan terakhir** per
+   kode sementara `admin.csv` memuat semua percobaan. Ditambahkan ke README dan PANDUAN-SESI §3.
+5. `PANDUAN-SETUP` "Uji jalur publik" menyebut `/admin` "menampilkan keduanya" → jadi "ketiganya".
+
+Suite setelah perubahan: `OK check`, `OK check-map`.
