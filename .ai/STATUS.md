@@ -248,3 +248,43 @@ difftop-down) — dua perbaikan integrasi:**
 Observasi (di luar lingkup Fase 4, ada juga di `master`): setelah kuesioner dikirim, muat ulang
 memutar kuesioner lagi karena `ui.step` yang ter-POST masih 3. Perilaku lama, tidak diperbaiki di
 sini.
+
+---
+
+## FASE 5 — Demo berisi prototipe FigCraft, tautan freeroam publik, timer jelajah bebas (2026-12-11, `feat/fase-5`)
+
+Spec: `docs/specs/2026-12-11-demo-fig-freeroam-publik-design.md` · Rencana: `.ai/IMPLEMENTATION-PLAN.md` Fase 5
+
+Keputusan pemilik (2026-12-11): **2 worker + git worktree**; Planner commit setelah DoD terverifikasi;
+dokumentasi (`README.md`, `docs/*`, `AGENTS.md`) hanya Planner.
+
+| Pemilik | Branch | Worktree | Berkas |
+|---|---|---|---|
+| Worker 1 | `worker/5-klien` | `../wt-worker-1` | `server.mjs`, `public/app.js`, `tests/check.mjs` |
+| Worker 2 | `worker/5-demo` | `../wt-worker-2` | `demo/**`, `tools/raw/**`, `tests/check-map.mjs` |
+| Planner | `feat/fase-5` | checkout ini | `README.md`, `docs/**`, `AGENTS.md`, `.ai/**`, integrasi |
+
+### Worker 1 — klien & jalur publik (`worker/5-klien`)
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.1 Tautan freeroam di jalur publik | belum | — |
+| 5.2 `config.server.hasil` menentukan berkas hasil | belum | — |
+| 5.3 Timer disembunyikan di jelajah bebas | belum | — |
+
+### Worker 2 — demo FigCraft (`worker/5-demo`)
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.4 Dokumen FigCraft demo + aset (7 frame + overlay) | belum | — |
+| 5.5 Config demo, peta dibangun ulang, check-map | belum | — |
+
+### Planner — Fase 5
+
+| Task | Status | Bukti |
+|---|---|---|
+| 5.6 Dokumentasi + asersi `agentsDoc` | belum | — |
+| 5.7 Integrasi, verifikasi, status | belum | — |
+
+Briefing pra-eksekusi (ORCHESTRATION.md §4): —
+Vonis reviewer: —
