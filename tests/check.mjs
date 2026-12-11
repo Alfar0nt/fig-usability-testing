@@ -165,6 +165,10 @@ assert.match(appSource, /Mulai menjelajah/);
 assert.match(appSource, /Selesai menjelajah/);
 assert.match(appSource, /["']BEBAS["']/);
 assert.doesNotMatch(appSource, /taskById\(active\.id\)\.goal/);
+// Fase 4: muat ulang sesi freeroam tanpa parameter mode tidak boleh mati total.
+assert.match(appSource, /if \(current && !task\) \{[\s\S]*?session\.ui\.tugasAktif\s*=\s*null[\s\S]*?return renderTask\(\)/);
+// Fase 4: dock disembunyikan selama mode jelajah bebas (spec §9).
+assert.match(appSource, /function renderDock\(\)[\s\S]*?modeAktif\(\) === "freeroam"/);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);

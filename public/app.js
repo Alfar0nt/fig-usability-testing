@@ -88,6 +88,10 @@ function terapkanMode() {
   save();
 }
 function renderDock() {
+  if (modeAktif() === "freeroam") {
+    $("#dockPil").hidden = true;
+    return;
+  }
   const dock = $("#dockPil");
   const task = activeTask() && taskById(activeTask().id);
   dock.hidden = !document.body.classList.contains("tugas-aktif") || !task;
@@ -263,6 +267,10 @@ function renderTask() {
   $("#btnLanjutKuesioner").hidden = !session.ui.tugasSelesai;
   $("#btnLanjutKuesioner").inert = false;
   const task = current ? taskById(current.id) : next;
+  if (current && !task) {
+    session.ui.tugasAktif = null;
+    return renderTask();
+  }
   if (task && !session.ui.tugasSelesai) $("#btnLanjutKuesioner").hidden = true;
   if (!task) {
     $("#kartuMisiProgress").textContent = "Semua tugas selesai";
