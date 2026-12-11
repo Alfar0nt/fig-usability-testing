@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 import { blankSession, restoreSession, nextPercobaan, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, computeSummary, csvCell, normalisasiNama, inputCocok, inputDisimpan, jalurTerpendek, jalurCocok, modeSesiSah, kartuAwal } from "../public/logic.js";
+import * as logic from "../public/logic.js";
 import { createServer, parseArgs, renderAdmin } from "../server.mjs";
 import { perintahManual } from "../tools/tunnel.mjs";
 
@@ -139,6 +140,16 @@ assert.match(cssSource, /#dockPil[^{]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#dockPil\.tertutup #skenarioDock, #dockPil\.tertutup \.badge\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /#dockPil \.progress\s*\{[^}]*display\s*:\s*inline/i);
 assert.doesNotMatch(cssSource, /#dockPil\.tertutup \.dock-isi\s*\{[^}]*display\s*:\s*none/i);
+// Fase 4: kolom teks terisi sekali klik, tanpa pengetikan.
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "sepatu" } }), "sepatu");
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: { nilaiContoh: "" } }), "");
+assert.equal(logic.nilaiContohUntuk({ name: "Kotak Cari", input: {} }), "Contoh Kotak Cari");
+assert.equal(logic.nilaiContohUntuk({ name: "", input: {} }), "Contoh");
+assert.equal(logic.gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }], [{ nama: "Cari", terisi: true, panjang: 6, nilai: "sepatu" }]).length, 1);
+assert.deepEqual(logic.gabungInput([{ nama: "Cari", terisi: true, panjang: 6, nilai: "a" }], [{ nama: "Kota", terisi: true, panjang: 1, nilai: "b" }]).map((item) => item.nama), ["Cari", "Kota"]);
+assert.match(appSource, /hotspot-input/);
+assert.match(appSource, /srStatus/);
+assert.doesNotMatch(appSource, /jadwalkanCatatInput/);
 assert.match(cssSource, /\.lembar[^{}]*\{[^}]*position\s*:\s*fixed/i);
 assert.match(cssSource, /#kartuMisi\[hidden\]\s*\{[^}]*display\s*:\s*none/i);
 assert.match(cssSource, /body\.lembar-terbuka #viewport\s*\{[^}]*width\s*:\s*calc\(/i);

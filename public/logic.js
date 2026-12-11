@@ -102,6 +102,16 @@ export function inputDisimpan(jenis) {
   return String(jenis ?? "").toLowerCase() !== "password";
 }
 
+export function nilaiContohUntuk(hotspot) {
+  const input = hotspot?.input || {};
+  return Object.hasOwn(input, "nilaiContoh") ? input.nilaiContoh : `Contoh ${hotspot?.name}`.trim();
+}
+
+export function gabungInput(lama, baru) {
+  const namaBaru = new Set(baru.map((item) => item.nama));
+  return [...lama.filter((item) => !namaBaru.has(item.nama)), ...baru];
+}
+
 export function jalurTerpendek(map, dariId, keId) {
   const frames = map?.frames || [];
   const byId = new Map(frames.map((frame) => [String(frame.id), frame]));

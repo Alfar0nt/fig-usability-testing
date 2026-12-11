@@ -1,4 +1,4 @@
-import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
+import { blankSession, restoreSession, toFrameSpace, classifyClick, distanceToHotspot, kategoriKlik, modeSesiSah, inputDisimpan, nilaiContohUntuk, gabungInput, jalurTerpendek, jalurCocok, kartuAwal } from "./logic.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STORAGE_KEY = "fig_usability_session_v1";
@@ -11,7 +11,6 @@ let session;
 let remoteSessions = [];
 let highlighted = false;
 let scale = 1;
-let inputTimer = null;
 let dockTerbuka = true;
 
 const activeTask = () => session?.ui?.tugasAktif;
@@ -187,43 +186,33 @@ function renderInputs(frame) {
     const spec = hotspot.input || {};
     const jenis = spec.jenis || "teks";
     const identitas = spec.nama || hotspot.name || "";
-    const field = jenis === "teks" && Number(hotspot.h) > 48 ? document.createElement("textarea") : document.createElement("input");
-    if (field.tagName === "INPUT") field.type = { password: "password", email: "email", cari: "search" }[jenis] || "text";
+    const tersimpan = (activeTask()?.input || []).find((item) => item.nama === identitas && item.terisi);
+    const tampil = tersimpan ? (inputDisimpan(jenis) ? tersimpan.nilai ?? "" : nilaiContohUntuk(hotspot)) : "";
+    const field = document.createElement("button");
+    field.type = "button";
+    field.className = "hotspot-input";
     field.dataset.index = String(index);
-    field.setAttribute("aria-label", identitas || "Kolom input");
-    const tersimpan = (activeTask()?.input || []).find((item) => item.nama === identitas);
-    if (tersimpan && inputDisimpan(jenis)) field.value = tersimpan.nilai ?? "";
+    field.textContent = tampil;
+    field.setAttribute("aria-label", tersimpan ? `${identitas}: ${tampil || "terisi"} (terisi)` : `Isi kolom ${identitas}`);
     field.style.left = `${hotspot.x}px`;
     field.style.top = `${hotspot.y}px`;
     field.style.width = `${Math.max(1, hotspot.w)}px`;
     field.style.height = `${Math.max(1, hotspot.h)}px`;
-    field.addEventListener("input", jadwalkanCatatInput);
+    field.addEventListener("click", () => isiContoh(hotspot));
     layer.append(field);
   });
 }
-function catatInput() {
+function isiContoh(hotspot) {
   const active = activeTask();
   if (!active) return;
-  const frame = frameById(session.ui.frameId);
-  const baru = [];
-  const nama = new Set();
-  for (const field of $("#inputLayer").querySelectorAll("[data-index]")) {
-    const hotspot = frame.hotspots[Number(field.dataset.index)];
-    const spec = hotspot.input || {};
-    const jenis = spec.jenis || "teks";
-    const identitas = spec.nama || hotspot.name || "";
-    const teks = field.value;
-    const lama = (active.input || []).find((item) => item.nama === identitas);
-    nama.add(identitas);
-    baru.push(teks.length === 0 && lama?.terisi ? lama : { nama: identitas, jenis, terisi: teks.length > 0, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null });
-  }
-  active.input = [...(active.input || []).filter((item) => !nama.has(item.nama)), ...baru];
+  const spec = hotspot.input || {};
+  const jenis = spec.jenis || "teks";
+  const identitas = spec.nama || hotspot.name || "";
+  const teks = nilaiContohUntuk(hotspot);
+  active.input = gabungInput(active.input || [], [{ nama: identitas, jenis, terisi: true, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null }]);
+  $("#srStatus").textContent = `${identitas}: contoh terisi.`;
   save();
-}
-function jadwalkanCatatInput() {
-  clearTimeout(inputTimer);
-  const frameId = session.ui.frameId;
-  inputTimer = setTimeout(() => { if (session.ui.frameId === frameId) catatInput(); }, 300);
+  renderInputs(frameById(session.ui.frameId));
 }
 function renderTask() {
   const current = activeTask();
@@ -352,8 +341,6 @@ function clickHotspot(event) {
     return;
   }
   active.jumlah_langkah++;
-  clearTimeout(inputTimer);
-  catatInput();
   if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
   else session.ui.overlayDari = null;
   session.ui.frameId = hotspot.target;
@@ -555,8 +542,8 @@ function attachEvents() {
     renderDock();
     $("#btnDock").focus();
   });
-  $("#btnBerhasil").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Berhasil"); });
-  $("#btnGagal").addEventListener("click", () => { clearTimeout(inputTimer); catatInput(); finishTask("Gagal"); });
+  $("#btnBerhasil").addEventListener("click", () => finishTask("Berhasil"));
+  $("#btnGagal").addEventListener("click", () => finishTask("Gagal"));
   $("#hotspots").addEventListener("click", clickHotspot);
   $("#overlayClose").addEventListener("click", () => {
     if (!activeTask() || session.ui.overlayDari == null) return;

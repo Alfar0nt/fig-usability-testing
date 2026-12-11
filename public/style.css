@@ -42,8 +42,8 @@ details { margin: .75rem 0; }
 .show-hotspots .hotspot { outline: 2px solid #00a86b; background: #00d08432; }
 .stage.is-locked .hotspots { pointer-events: none; }
 #inputLayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-#inputLayer input, #inputLayer textarea { position: absolute; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; resize: none; pointer-events: auto; }
-#inputLayer input:focus-visible, #inputLayer textarea:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
+#inputLayer .hotspot-input { position: absolute; min-height: 0; margin: 0; padding: 0 .4rem; border: 0; border-radius: 0; background: transparent; color: #182230; font: 16px/1.4 system-ui, sans-serif; text-align: left; overflow: hidden; pointer-events: auto; }
+#inputLayer .hotspot-input:focus-visible { outline: 2px solid #155eef; outline-offset: 0; }
 .stage.is-locked #inputLayer { display: none; }
 #followUpModal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: #14233b80; }
 #followUpModal[hidden] { display: none; }
