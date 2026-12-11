@@ -127,3 +127,72 @@ diakui:
   sama lebih murah. Worktree tetap wajib kalau ada dua worker atau lebih.
 - Instruksi pemilik ("1 worker") mengikat di atas default skill. Catat sebagai ruling di ledger,
   beserta biayanya bila salah.
+
+---
+
+## 9. Browser otomatis dari WSL: satu gejala, tiga lapis penyebab
+
+Gejala awal cuma satu baris: `Remote debugging pipe file descriptors are not open`.
+
+- **Lapis 1** — MCP `playwright` memakai `--executable-path "/mnt/c/Program Files/BraveSoftware/
+  Brave-Browser/Application/brave.exe"`. Brave Windows diluncurkan dari WSL, sementara Playwright
+  bicara ke peramban lewat `--remote-debugging-pipe`; pipe tidak menyeberang batas WSL↔Windows.
+  Bukan soal headless, bukan soal profil.
+- **Lapis 2** — setelah itu diganti peramban Linux, `brave-devtools` (`brave-mcp`) masih gagal
+  karena mencari Brave di `PATH` Linux, dan tidak ada satu pun peramban Linux terpasang.
+- **Lapis 3** — `npx playwright install chromium` berhasil mengunduh, tapi peluncuran keluar
+  `exitCode 127` + `error while loading shared libraries: libglib-2.0.so.0`. Yang kurang 16
+  pustaka sistem. `sudo apt-get install -y chromium` menutup ini sekaligus (paketnya menarik
+  semua dependensi), jadi bundle Playwright ikut jalan tanpa `--executable-path`.
+
+Pelajaran yang bisa dipakai ulang:
+
+- `ldd <biner> | grep 'not found'` adalah cara cepat membedakan "biner hilang" dari "pustaka
+  hilang" — jangan menebak dari exit code.
+- `npx playwright install chromium` **tidak** memasang pustaka sistem; itu tugas
+  `playwright install-deps` atau paket distro.
+- Jangan percaya `opencode mcp list`: di v2.5.1 ia mencetak `No MCP servers configured` padahal
+  `opencode debug config` membaca berkasnya dan tool MCP benar-benar jalan. Bukti keberhasilan =
+  PNG nyata dari `browser_take_screenshot`, bukan daftar server.
+- MCP Playwright membatasi path tulis: hanya root workspace dan `<workspace>/.playwright-mcp`.
+  Menyimpan ke `/tmp` ditolak dengan `File access denied`.
+- Tautan `https://t.maze.co/<id>` bersifat sekali pakai. Tangkapan layar referensi disimpan di
+  `.playwright-mcp/` (di luar repo) sebagai bukti; jangan mengandalkan tautannya bisa dibuka ulang.
+- Instruksi pemilik ("1 worker") mengikat di atas default skill. Catat sebagai ruling di ledger,
+  beserta biayanya bila salah.
+
+---
+
+## 10. Suite hijau bisa berarti tolok ukur yang salah, bukan kode yang benar
+
+Fase 4 lulus 8×5 langkah TDD, dua suite hijau di WSL dan Windows, `RUN_BROWSER=1` juga hijau,
+review difftop-down bersih. Tetap ada satu cacat Important yang lolos semuanya:
+
+`renderTask()` memakai `session.ui.tugasSelesai` — id tugas yang **baru** selesai — sebagai
+penanda "semua tugas selesai". Begitu T1 ditutup lewat follow-up, nilai `"T1"` yang tersisa
+membuat tombol `#btnLanjutKuesioner` (teks "Lanjut") **tampil di lembar misi T2–T5**, berdampingan
+dengan "Mulai", dan fokus mendarat di sana.
+
+Kenapa semua gerbang lolos:
+
+- Asersi sumber-di-teks di `tests/check.mjs` justru **mengunci perilaku keliru** itu
+  (`assert.match(appSource, /\$\("#btnLanjutKuesioner"\)\.hidden = !session\.ui\.tugasSelesai/)`).
+  Worker tidak mengarangnya: rencana yang menyuruhnya, karena rencana juga mengira
+  `tugasSelesai` berarti "semua selesai".
+- Review diff melihat baris itu masuk akal satu per satu; yang salah adalah **arti** variabel,
+  bukan bentuk barisnya.
+- Unit test tidak bisa menangkapnya: `renderTask` menyentuh DOM dan state global, jadi tidak
+  diuji sebagai fungsi murni.
+
+Pelajaran yang bisa dipakai ulang:
+
+- Satu field state dengan **dua arti** ("id tugas terakhir" sekaligus "semua tugas selesai")
+  adalah bau. Kalau sebuah predicate dipakai untuk keputusan tampilan, turunkan dari sumber
+  kebenaran yang eksplisit (`kartuAwal(...) === "selesai"`), jangan dari sisa nilai.
+- Asersi yang mengikat **teks implementasi** (`= !session.ui.tugasSelesai`) lebih rapuh daripada
+  asersi yang mengikat **perilaku**. Kalau sebuah tes hanya bisa menulis jalur kode, itu tanda
+  fungsi itu seharusnya dipisah supaya bisa diuji.
+- Satu-satunya gerbang yang menemukan cacat ini adalah **menjalankan alurnya**: selesaikan T1,
+  tutup follow-up, lihat lembar misi T2. Verifikasi perilaku nyata bukan formalitas.
+- Kalau Planner memperbaiki kode saat integrasi, ubah juga asersi yang mengunci bug itu —
+  biarkan suite merah sesaat (`OK check` gagal di 3 asersi), lalu hijaukan dengan predikat baru.
