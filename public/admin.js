@@ -169,6 +169,7 @@ function renderChrome() {
     panelWrap,
   ]));
   renderPilihan();
+  perbaruiDokumen();
 }
 
 function pilihTab(name) {
@@ -582,8 +583,7 @@ function renderPilihan() {
       if (semuaKode.checked) state.seleksi.kode.add(kode);
       else state.seleksi.kode.delete(kode);
     }
-    renderPilihan();
-    updateTombolCetak();
+    pilihanBerubah();
   });
   grupKode.append(el("label", {}, [semuaKode, el("span", { text: "Semua partisipan" })]));
   if (!kodes.length) grupKode.append(el("p", { class: "muted", text: "Belum ada data partisipan." }));
@@ -593,8 +593,7 @@ function renderPilihan() {
       kotakPilih({ "data-pilih-kode": kode }, state.seleksi.kode.has(kode), (event) => {
         if (event.target.checked) state.seleksi.kode.add(kode);
         else state.seleksi.kode.delete(kode);
-        renderPilihan();
-        updateTombolCetak();
+        pilihanBerubah();
       }),
       el("span", { text: kode }),
     ]));
@@ -607,8 +606,7 @@ function renderPilihan() {
       if (semuaTugas.checked) state.seleksi.tugas.add(item.id);
       else state.seleksi.tugas.delete(item.id);
     }
-    renderPilihan();
-    updateTombolCetak();
+    pilihanBerubah();
   });
   grupTugas.append(el("label", {}, [semuaTugas, el("span", { text: "Semua tugas" })]));
   if (!daftarTugas.length) grupTugas.append(el("p", { class: "muted", text: "Belum ada tugas di config." }));
@@ -618,8 +616,7 @@ function renderPilihan() {
       kotakPilih({ "data-pilih-id": item.id }, state.seleksi.tugas.has(item.id), (event) => {
         if (event.target.checked) state.seleksi.tugas.add(item.id);
         else state.seleksi.tugas.delete(item.id);
-        renderPilihan();
-        updateTombolCetak();
+        pilihanBerubah();
       }),
       el("span", { text: `${item.id} — ${singkat(item.skenario, 42)}` }),
     ]));
@@ -816,9 +813,9 @@ function bangunDokumen(model) {
   return frag;
 }
 
-async function cetakSekarang() {
+function perbaruiDokumen() {
   const wadah = document.getElementById("cetakLaporan");
-  if (!wadah || !state.data) return;
+  if (!wadah || !state.data) return null;
   const model = modelLaporan({
     meta: state.data.meta || {},
     tugas: state.data.tugas || [],
@@ -827,12 +824,23 @@ async function cetakSekarang() {
     records: state.data.records || [],
     pilihan: { partisipan: [...state.seleksi.kode], tugas: [...state.seleksi.tugas] },
   });
+  wadah.textContent = "";
+  if (model) wadah.append(bangunDokumen(model));
+  return model;
+}
+
+function pilihanBerubah() {
+  renderPilihan();
+  updateTombolCetak();
+  perbaruiDokumen();
+}
+
+async function cetakSekarang() {
+  const model = perbaruiDokumen();
   if (!model) {
     updateTombolCetak();
     return;
   }
-  wadah.textContent = "";
-  wadah.append(bangunDokumen(model));
   const judulLama = document.title;
   document.title = `Laporan-Usability-${namaBerkas(model.aplikasi)}-${tanggalBerkas(model.tanggal)}`;
   try {
