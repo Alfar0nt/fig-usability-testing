@@ -38,10 +38,10 @@
         <li><a href="#instalasi">Instalasi (otomatis lewat agen)</a></li>
       </ul>
     </li>
+    <li><a href="#akses-publik-opsional">Akses publik (opsional)</a></li>
     <li><a href="#tangkapan-layar">Tangkapan layar</a></li>
     <li><a href="#dibangun-dengan">Dibangun dengan</a></li>
     <li><a href="#cara-pakai">Cara pakai</a></li>
-    <li><a href="#akses-publik-opsional">Akses publik (opsional)</a></li>
     <li><a href="#yang-diukur">Yang diukur</a></li>
     <li><a href="#batasan">Batasan</a></li>
     <li><a href="#lisensi">Lisensi</a></li>
@@ -87,7 +87,7 @@ terikat pada satu aplikasi tertentu.
 
 ### Persyaratan
 
-* **Node.js ≥ 20** — tidak ada `npm install` sama sekali
+* **Node.js ≥ 20** — sudah terpasang? Cek versinya:
   ```sh
   node -v
   ```
@@ -159,6 +159,57 @@ powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
+## Akses publik (opsional)
+
+Kalau peserta tidak bisa berada di Wi-Fi yang sama, penguji bisa membuka harness ke internet
+lewat tunnel Cloudflare. Server, data, dan hasil tetap tinggal di laptop penguji; internet hanya
+jalur masuknya. Tidak ada VPS.
+
+```sh
+node server.mjs --public
+```
+
+Kalau `cloudflared` belum ada, server tetap jalan dan mencetak dua perintah manual yang bisa
+disalin (jalur Cloudflare dan jalur `ssh -R` tanpa instalasi). Pemasangan yang disarankan:
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
+
+| Tautan | Untuk siapa |
+|---|---|
+| `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (default `P1`–`P5`) |
+| `https://<acak>.trycloudflare.com/?t=<token>&mode=freeroam` | slot yang sama, **jelajah bebas** (tanpa tugas/timer — untuk pilot) |
+| `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
+
+Terminal mencetak **dua** tautan per slot (pemula + jelajah bebas, token sama); `/admin` penguji
+menampilkan **tiga** tautan per slot (pemula, expert, jelajah bebas).
+
+Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
+sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
+`/admin.csv`, `/api/summary`, atau `/api/report` — di sanalah letak `results.json` semua orang.
+
+Empat hal yang harus dijaga selama sesi publik:
+
+1. **Laptop jangan sampai sleep** — Windows: `powercfg /change standby-timeout-ac 0`.
+2. **Koneksi harus tetap hidup** — tunnel mati berarti semua peserta melihat halaman gagal.
+3. **Jangan me-restart server di tengah sesi** — URL quick tunnel berubah tiap kali dijalankan
+   ulang, dan setiap tautan yang sudah kamu kirim langsung mati.
+4. **Tunggu 10–15 detik sebelum membuka tautan pertama** — record tunnel baru matang, jadi
+   percobaan pertama bisa balas "tidak dapat dijangkau" atau pesan DNS probe. Tunggu sebentar,
+   muat ulang, dan halaman akan terbuka.
+
+Ingin URL yang tetap (tidak berubah saat restart) dan memakai domain sendiri? Lihat
+[`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md). Peserta yang sepenuhnya tanpa pendamping juga
+mengubah cara menjalankan sesi: lihat varian "peserta terlepas" di
+[`docs/PANDUAN-SESI.md`](docs/PANDUAN-SESI.md). Cara mencoba jalur publik tanpa prototipe nyata
+(tiga perintah, termasuk dua varian yang tidak butuh internet) ada di bagian
+[Menguji jalur publik](docs/PANDUAN-SETUP.md#menguji-jalur-publik-tanpa-prototipe-nyata).
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
 ## Tangkapan layar
 
 Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, prototipe contoh FutsalKu
@@ -222,57 +273,6 @@ Alur sesi:
   jelajah bebas `BEBAS` ditampilkan terpisah dan tidak dihitung dalam success rate.
 - Di mode publik, dashboard, `/admin.csv`, `/api/summary`, dan `/api/report` hanya terbuka
   dengan token penguji (`/admin?t=<token-penguji>`); token peserta tetap 401.
-
-<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
-
-## Akses publik (opsional)
-
-Kalau peserta tidak bisa berada di Wi-Fi yang sama, penguji bisa membuka harness ke internet
-lewat tunnel Cloudflare. Server, data, dan hasil tetap tinggal di laptop penguji; internet hanya
-jalur masuknya. Tidak ada VPS dan tidak ada npm.
-
-```sh
-node server.mjs --public
-```
-
-Kalau `cloudflared` belum ada, server tetap jalan dan mencetak dua perintah manual yang bisa
-disalin (jalur Cloudflare dan jalur `ssh -R` tanpa instalasi). Pemasangan yang disarankan:
-
-```powershell
-winget install --id Cloudflare.cloudflared
-```
-
-Terminal akan mencetak satu tautan per slot partisipan plus satu tautan penguji:
-
-| Tautan | Untuk siapa |
-|---|---|
-| `https://<acak>.trycloudflare.com/?t=<token>&mode=pemula` | satu partisipan, satu tautan (default `P1`–`P5`) |
-| `https://<acak>.trycloudflare.com/?t=<token>&mode=freeroam` | slot yang sama, **jelajah bebas** (tanpa tugas/timer — untuk pilot) |
-| `https://<acak>.trycloudflare.com/admin?t=<token-penguji>` | kamu saja — **jangan disebar** |
-
-Terminal mencetak **dua** tautan per slot (pemula + jelajah bebas, token sama); `/admin` penguji
-menampilkan **tiga** tautan per slot (pemula, expert, jelajah bebas).
-
-Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
-sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
-`/admin.csv`, `/api/summary`, atau `/api/report` — di sanalah letak `results.json` semua orang.
-
-Empat hal yang harus dijaga selama sesi publik:
-
-1. **Laptop jangan sampai sleep** — Windows: `powercfg /change standby-timeout-ac 0`.
-2. **Koneksi harus tetap hidup** — tunnel mati berarti semua peserta melihat halaman gagal.
-3. **Jangan me-restart server di tengah sesi** — URL quick tunnel berubah tiap kali dijalankan
-   ulang, dan setiap tautan yang sudah kamu kirim langsung mati.
-4. **Tunggu 10–15 detik sebelum membuka tautan pertama** — record tunnel baru matang, jadi
-   percobaan pertama bisa balas "tidak dapat dijangkau" atau pesan DNS probe. Tunggu sebentar,
-   muat ulang, dan halaman akan terbuka.
-
-Ingin URL yang tetap (tidak berubah saat restart) dan memakai domain sendiri? Lihat
-[`docs/PANDUAN-SETUP.md`](docs/PANDUAN-SETUP.md). Peserta yang sepenuhnya tanpa pendamping juga
-mengubah cara menjalankan sesi: lihat varian "peserta terlepas" di
-[`docs/PANDUAN-SESI.md`](docs/PANDUAN-SESI.md). Cara mencoba jalur publik tanpa prototipe nyata
-(tiga perintah, termasuk dua varian yang tidak butuh internet) ada di bagian
-[Menguji jalur publik](docs/PANDUAN-SETUP.md#menguji-jalur-publik-tanpa-prototipe-nyata).
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 

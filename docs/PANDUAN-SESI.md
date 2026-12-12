@@ -63,7 +63,7 @@ manual, `/admin` hanya memberi angka tanpa sebab — dan bagian naratif laporan 
 
 Ringkasan (`/admin`, `data/summary.json`, `data/laporan.md`) memakai **percobaan terakhir** per
 kode partisipan; `/admin.csv` memuat **semua** percobaan. Jadi kalau satu kode dipakai dua orang,
-CSV punya dua baris per tugas sementara tabel `/admin` hanya menghitung yang terakhir — beri satu
+CSV punya dua baris per tugas sementara ringkasan `/admin` hanya menghitung yang terakhir — beri satu
 kode per orang supaya keduanya cocok.
 
 ## 4. Tiga hal yang mudah disalahpahami

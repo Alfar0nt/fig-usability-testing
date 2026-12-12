@@ -191,4 +191,5 @@ dari halaman itu (itu uji jalur cookie). Hasil demo masuk ke `data/demo-results.
 
 - Jalankan satu sesi uji-coba (`P0`) lalu hapus atau arsipkan.
 - Ikuti `docs/PANDUAN-SESI.md` saat menguji partisipan sungguhan.
-- Hasil: `/admin`, `/admin.csv`, `data/laporan.md`, `data/summary.json`.
+- Hasil: dashboard `/admin` (bisa export PDF), `/admin.csv`, `data/laporan.md`,
+  `data/summary.json`.

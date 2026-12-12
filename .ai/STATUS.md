@@ -431,3 +431,15 @@ Catatan untuk planner E2E:
 - Suite tetap hijau: `OK check`, `OK check-map`, `OK check-admin-logic`; `node --check` exit 0.
 - Browser demo (non-headless, profil temp) + server `--demo --port 8090` dibiarkan jalan untuk
   pengguna; data demo P1..P3 dipulihkan setelah uji PDF panjang.
+
+### Planner — audit dokumentasi + uji ulang penuh (2026-12-13)
+
+- README: bagian **Akses publik (opsional)** dipindah ke bawah Instalasi (di atas Tangkapan layar);
+  daftar isi disesuaikan. Klaim "tidak ada `npm install` sama sekali" dihapus (diganti "Node.js ≥ 20
+  — sudah terpasang? Cek versinya"), dan "tidak ada VPS dan tidak ada npm" → "Tidak ada VPS".
+- `assets/readme/04-admin.png` disegarkan dari layout baru (1366×900).
+- `docs/PANDUAN-SESI.md`: "tabel `/admin`" → "ringkasan `/admin`". `docs/PANDUAN-SETUP.md`: baris
+  hasil menyebut dashboard + export PDF.
+- Uji ulang: `OK check`, `OK check-map`, `OK check-admin-logic`; `RUN_BROWSER=1` (headless 9337)
+  `OK check`; E2E admin sintetis (3 halaman PDF 63 KB) `E2E ADMIN OK` — footer `static` di
+  `<tfoot>`, watermark `fixed`, 0 error konsol. Data demo P1..P3 dipulihkan setelah uji.
