@@ -61,6 +61,11 @@ assert.match(js, /textContent/);
 const innerHtml = [...js.matchAll(/\.innerHTML\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim());
 assert.ok(innerHtml.every((v) => v === "LOGO_SVG"), "satu-satunya innerHTML sah: = LOGO_SVG");
 assert.doesNotMatch(js, /insertAdjacentHTML|outerHTML|document\.write|new Function|eval\(/);
+// Regresi cetak: footer berulang via <tfoot> (bukan position:fixed yang menimpa isi).
+assert.match(js, /el\(\s*["']tfoot["']/);
+assert.match(css, /\.cetak-tabel/);
+assert.match(css, /tbody\s*>\s*tr\s*\{[^}]*break-inside\s*:\s*auto/);
+assert.doesNotMatch(css, /\.cetak-footer\s*\{[^}]*position\s*:\s*fixed/);
 // ---- B4: tab Per Partisipan (master-detail) ----
 assert.match(js, /data-kode/);
 assert.match(js, /detailPartisipan/);

@@ -806,11 +806,25 @@ function bangunDokumen(model) {
     ])),
   ]));
 
-  frag.append(el("div", { class: "cetak-watermark", "aria-hidden": "true" }, [
+  const kisi = el("table", { class: "cetak-tabel" });
+  const tbody = el("tbody");
+  const barisIsi = el("tr");
+  const selIsi = el("td");
+  selIsi.append(frag);
+  barisIsi.append(selIsi);
+  tbody.append(barisIsi);
+  const tfoot = el("tfoot");
+  const barisKaki = el("tr");
+  barisKaki.append(el("td", { class: "cetak-footer", text: FOOTER_CETAK }));
+  tfoot.append(barisKaki);
+  kisi.append(tbody, tfoot);
+
+  const hasil = document.createDocumentFragment();
+  hasil.append(kisi);
+  hasil.append(el("div", { class: "cetak-watermark", "aria-hidden": "true" }, [
     svgDari(LOGO_SVG), el("span", { text: "fig-usability-testing" }),
   ]));
-  frag.append(el("footer", { class: "cetak-footer", text: FOOTER_CETAK }));
-  return frag;
+  return hasil;
 }
 
 function perbaruiDokumen() {

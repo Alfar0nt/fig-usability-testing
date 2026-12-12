@@ -74,7 +74,7 @@ dependency npm, tetap jalan di WSL dan Windows langsung.
 | Sumber data | (i) banyak endpoint · **(ii) satu `GET /api/report` + hitung seleksi di klien** | **(ii)**. Satu payload; `computeSummary`/`pilihSesi` sudah murni di `logic.js` dan bisa diimpor klien. |
 | Tabel/grafik | (i) library chart · **(ii) CSS bar + SVG donut + tabel HTML** | **(ii)**. Nol dep. |
 | Dokumen cetak | (i) cetak DOM dashboard apa adanya · **(ii) container cetak terpisah `#cetakLaporan` di halaman yang sama** | **(ii)**. Pagination & footer per halaman terkendali; seleksi cukup di DOM; tanpa popup/route baru. |
-| Watermark/footer | (i) teks biasa atas-bawah · **(ii) elemen `position: fixed` di dalam container cetak** | **(ii)**. Chrome mengulang elemen fixed di setiap halaman cetak. Diverifikasi lewat CDP. |
+| Watermark/footer | (i) teks biasa atas-bawah · **(ii) watermark `fixed` + footer di `<tfoot>` tabel pembungkus** | **(ii)**. Watermark: `position: fixed`. Footer: baris `<tfoot>` yang diulang browser tiap halaman dan berada di alur, jadi isi panjang tak bisa menimpanya (footer `fixed` terbukti tumpang-tindih). Diverifikasi lewat CDP + render PDF. |
 
 ## 7. Arsitektur & Kontrak Nama Final (mengikat worker)
 
@@ -215,7 +215,8 @@ Urutan section:
    kuesioner + komentar.
 10. **Jawaban Lanjutan agregat**.
 
-Footer tiap halaman (elemen `fixed`): `with ♥ Dhiar Harianto · github.com/Alfar0nt/fig-usability-testing · DRAFT — wajib ditinjau manusia`.
+Footer tiap halaman (baris `<tfoot>` pada tabel pembungkus dokumen; browser mengulangnya di tiap
+halaman dan isi berhenti di atasnya): `with ♥ Dhiar Harianto · github.com/Alfar0nt/fig-usability-testing · DRAFT — wajib ditinjau manusia`.
 
 Watermark tiap halaman (elemen `fixed`, opacity rendah, di belakang konten): logo + teks
 `fig-usability-testing`.
@@ -230,14 +231,18 @@ Watermark tiap halaman (elemen `fixed`, opacity rendah, di belakang konten): log
 
 ### 8.5 CSS cetak
 
-- `@page { size: A4; margin: 18mm 14mm 22mm; }`.
+- `@page { size: A4; margin: 18mm 14mm 20mm; }`.
 - `@media print`: sembunyikan `#laporanApp` + chrome dashboard, tampilkan `#cetakLaporan`;
   `print-color-adjust: exact; -webkit-print-color-adjust: exact;` agar bar/watermark tercetak.
 - `tr, .kartu { break-inside: avoid; }`, `h2 { break-after: avoid; }`,
   `thead { display: table-header-group; }` (header tabel berulang di halaman 2+).
-- `footer`/watermark `position: fixed` **hanya berulang tiap halaman** bila tak ada leluhur ber-
+- Watermark `position: fixed` **hanya berulang tiap halaman** bila tak ada leluhur ber-
   `transform`/`filter`/`contain`/`will-change`; jadikan saudara konten, bukan di dalam kartu.
-- `.cetak-footer` `bottom: 0` + margin bawah `@page` 22mm agar tak menimpa baris terakhir.
+- **Footer bukan `position: fixed`.** Seluruh isi dibungkus `<table class="cetak-tabel">`; footer
+  ditaruh di `<tfoot>` sehingga Chrome mengulangnya tiap halaman dan teks isi yang panjang berhenti
+  di atas footer (tidak tumpang-tindih). Aturan pendukung: `tbody > tr { break-inside: auto }` dan
+  sel pembungkus `border: 0; padding: 0` (agar tidak mewarisi gaya `th, td`).
+  Percobaan `position: fixed; bottom: -16mm` **ditolak**: di halaman 3+ footer naik dan menimpa isi.
 - Nama file disarankan lewat `document.title` sementara: `Laporan-Usability-<aplikasi>-<YYYY-MM-DD>`;
   set judul → `requestAnimationFrame(() => window.print())` → pulihkan di `finally`.
 - **Batasan yang didokumentasikan**: header/footer bawaan browser (tanggal/URL) tidak bisa dimatikan
@@ -315,7 +320,7 @@ Aturan yang mengikat:
 
 | Risiko | Mitigasi |
 |---|---|
-| Footer/watermark `fixed` tidak berulang di tiap halaman cetak | Verifikasi `page.pdf()` multi-halaman lewat CDP; bila gagal, ulangi watermark/footer per blok section (disisipkan tiap section) |
+| Footer/watermark tidak berulang di tiap halaman cetak | Watermark tetap `fixed`; footer memakai `<tfoot>` (diulang browser). Verifikasi `page.pdf()` multi-halaman lewat CDP + render tiap halaman; footer `fixed` dengan offset negatif pernah gagal (naik & menimpa isi di halaman 3+) |
 | Header/footer bawaan browser ikut tercetak | Hint UI untuk mematikan "Headers and footers"; tidak bisa dikendalikan CSS |
 | Dataset besar (banyak partisipan) membuat DOM cetak berat | Font kecil, tabel ringkas; target 5–50 partisipan |
 | XSS dari teks partisipan (karakteristik/komentar/input) | Wajib `textContent`/escape; dites dengan string `<img src=x onerror=…>` |

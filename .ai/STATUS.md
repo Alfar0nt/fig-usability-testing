@@ -416,3 +416,18 @@ Catatan untuk planner E2E:
 - Dokumentasi: `README.md`, `docs/PANDUAN-SESI.md`, `.ai/{DESIGN,APP-FLOW,TRD}.md` diperbarui;
   `assets/readme/04-admin.png` disegarkan (1366×900).
 - Commit lokal (tanpa push): `git log --oneline` — lihat commit `merge:` Fase 6 dan commit planner.
+
+### Planner — tindak lanjut umpan balik pengguna (2026-12-13)
+
+- **Layout:** akar masalah = dua batas lebar (style shell `body max-width:1100px` + `#laporanApp`
+  1180px). Fix: batas `body` dihapus dari shell, `#laporanApp`/`#tautanSesi` jadi maks 1600px +
+  padding fluid. Terukur: jendela 1521px → konten 1441px (dulu ~1024px, rata kiri).
+- **Footer PDF vs teks panjang:** `position: fixed; bottom:-16mm` gagal (halaman 3+ footer naik
+  menimpa isi). Diganti footer di `<tfoot>` tabel pembungkus `#cetakLaporan`; watermark tetap
+  `fixed`. Uji 6 partisipan + komentar panjang → PDF 7 halaman; footer berulang di tiap halaman,
+  isi berhenti di atasnya (verifikasi render PdfCraft halaman 1-7).
+- Regresi statis: `tests/check-admin-logic.mjs` memeriksa `el("tfoot")`, `.cetak-tabel`,
+  `tbody > tr { break-inside: auto }`, dan larangan `.cetak-footer { position: fixed }`.
+- Suite tetap hijau: `OK check`, `OK check-map`, `OK check-admin-logic`; `node --check` exit 0.
+- Browser demo (non-headless, profil temp) + server `--demo --port 8090` dibiarkan jalan untuk
+  pengguna; data demo P1..P3 dipulihkan setelah uji PDF panjang.

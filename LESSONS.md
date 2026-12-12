@@ -292,3 +292,13 @@ Windows**, termasuk jendela kerja pengguna. Instance headless yang diluncurkan a
 per-PID atau lewat endpoint CDP (`http://127.0.0.1:<port>/json/close/...` + mematikan proses
 peluncur), bukan per-nama image. `pgrep` dari WSL juga tidak melihat proses Windows, jadi simpan
 PID peluncur sejak awal (`nohup ... & echo $!`) atau jalankan CDP `Browser.close`.
+
+## 20. Footer cetak berulang: pakai `<tfoot>`, jangan `position: fixed`
+
+`position: fixed; bottom: 0` membuat footer menimpa baris terakhir bila isi penuh; menggesernya
+ke margin (`bottom: -16mm`) lebih buruk — di Chromium, halaman 3+ footer naik ke tengah/atas dan
+menimpa tabel. Yang benar: bungkus seluruh isi cetak dalam `<table class="cetak-tabel">`, taruh
+footer di `<tfoot>`; browser mengulangnya tiap halaman dan isi berhenti di atasnya. Wajib:
+`tbody > tr { break-inside: auto }` (kalau tidak, satu baris raksasa tak bisa dipenggal) dan sel
+pembungkus `border: 0; padding: 0` (agar tidak mewarisi `th, td`). Watermark tetap `fixed`
+(konten latar, memang boleh tertimpa).

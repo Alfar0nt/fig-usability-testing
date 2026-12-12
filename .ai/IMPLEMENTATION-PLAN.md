@@ -1607,7 +1607,8 @@ data terpilih. Nol dependency npm.
 
 1. **XSS teks partisipan** — `karakteristik`, `komentar`, `input[].nilai`, jawaban `follow_up` bisa
    berisi `<img src=x onerror=...>`; dashboard/PDF harus menampilkannya sebagai teks.
-2. **Footer/watermark hilang di halaman cetak kedua+** — elemen `position: fixed` harus berulang.
+2. **Footer/watermark hilang di halaman cetak kedua+** — watermark `position: fixed`; footer
+   memakai `<tfoot>` tabel pembungkus (diulang browser, tidak menimpa isi).
 3. **Sesi `BEBAS`** — tidak boleh hilang diam-diam, tidak boleh jadi tugas palsu di success rate.
 4. **Seleksi kosong / kode di luar slot** — `P0` dan percobaan ganda tetap bisa dipilih & dicetak.
 5. **Mode publik** — `/api/report` + `/admin` wajib 401 tanpa token penguji.
@@ -1825,7 +1826,7 @@ assert.match(css, /\.cetak-footer/);
   responsif ≥ 1366×768 & 390×844) + blok print: `@page { size: A4; margin: 18mm 14mm 22mm }`;
   `@media print { #laporanApp, .admin-chrome { display: none } #cetakLaporan { display: block }
   tr,.kartu { break-inside: avoid } h2 { break-after: avoid } }`; `.cetak-watermark` dan
-  `.cetak-footer` `position: fixed`; `print-color-adjust: exact`.
+  watermark `position: fixed` + footer di `<tfoot class="cetak-footer">`; `print-color-adjust: exact`.
 - [x] **Step 4: Jalankan, lulus** — `node tests/check-admin-logic.mjs`.
 - [x] **Step 5: Commit** — `git add public/admin.css tests/check-admin-logic.mjs && git commit -m "feat(report): CSS dashboard + cetak"`.
 
@@ -1918,8 +1919,9 @@ assert.match(js, /LOGO_SVG/);
 - [x] `node server.mjs --demo` + Brave headless (CDP): E2E dashboard — 3 tab, Ringkasan angka,
   Per Tugas tabel respons, Per Partisipan detail, filter mode mengubah baris (termasuk opsi
   "tanpa mode"), sort, seleksi `P1`+`T1` → `#cetakLaporan` hanya memuat itu; `window.print`
-  terpanggil (stub). **Cetak:** `page.emulateMedia({ media: "print" })` → `.cetak-footer`/
-  `.cetak-watermark` `position: fixed` dan tak punya leluhur `transform`/`filter`/`contain`;
+  terpanggil (stub). **Cetak:** `page.emulateMedia({ media: "print" })` → watermark
+  `position: fixed` (tanpa leluhur `transform`/`filter`/`contain`), footer di `<tfoot>` yang
+  berulang tiap halaman;
   `page.pdf({ format: "A4", printBackground: true })` → buffer diawali `%PDF`, ukuran > 20KB;
   screenshot print-media untuk cek watermark/footer tidak menimpa konten. 0 error konsol.
 - [x] Mode publik: `/api/report` 401 tanpa token, 200 dengan token admin; `/admin` 401 tanpa token.
@@ -1943,7 +1945,7 @@ assert.match(js, /LOGO_SVG/);
     `with ♥ Dhiar Harianto` + URL GitHub + `DRAFT`; `window.print` terpanggil 1×; judul pulih.
   - XSS: komentar `<img src=x onerror=…>` tampil sebagai teks (`img[src="x"]` = 0, `__xss` = 0).
   - Mode cetak: `#laporanApp`/`#tautanSesi` `display:none`, `#cetakLaporan` `block`;
-    `.cetak-footer`/`.cetak-watermark` `position:fixed` tanpa leluhur `transform/filter`.
+    watermark `position:fixed`; footer via `<tfoot>` (diulang tiap halaman, isi berhenti di atasnya).
   - `page.pdf({format:"A4", printBackground:true})` = **3 halaman, 63 KB**, watermark + footer
     berulang tiap halaman, `thead` berulang (diverifikasi render PdfCraft).
   - Mode publik: suite `OK check` sudah menguji `/api/report` 401 (tanpa token & token peserta) /
@@ -1954,6 +1956,13 @@ assert.match(js, /LOGO_SVG/);
 - Perbaikan planner setelah review visual: hapus header statis ganda (`h1`/catatan/CSV lama) →
   `#tautanSesi`; tombol "Muat ulang" tak lagi teks-putih-di-putih; panel seleksi tidak dibangun
   ulang tiap klik (fokus/checkbox tak lepas).
+- **Umpan balik pengguna (2026-12-13):** (a) dashboard tidak memakai lebar layar — `#laporanApp`
+  dibatasi 1180px *dan* `body` dibatasi 1100px oleh style shell; fix: hapus batas `body`, naikkan
+  ke 1600px + padding fluid; terukur 1441px pada jendela 1521px. (b) footer PDF tertimpa teks
+  panjang — ganti `position: fixed; bottom:-16mm` (terbukti naik & menimpa di halaman 3+) dengan
+  `<table class="cetak-tabel"><tbody>…</tbody><tfoot>footer</tfoot></table>`; PDF 7 halaman dengan
+  komentar panjang: footer berulang di tiap halaman, isi berhenti di atasnya (render PdfCraft).
+  Regresi statis ditambahkan ke `tests/check-admin-logic.mjs`.
 
 ## DoD Fase 6
 
@@ -1963,7 +1972,8 @@ assert.match(js, /LOGO_SVG/);
 3. Export PDF: pilih `semua` dan pilih subset (mis. `P1`+`T1`) menghasilkan dokumen cetak berbeda;
    `#cetakLaporan` hanya memuat partisipan/tugas terpilih; `page.pdf({printBackground:true})`
    menghasilkan buffer diawali `%PDF` (> 20KB); DOM cetak + screenshot print-media membuktikan
-   watermark logo, footer `with ♥ Dhiar Harianto`, link GitHub, dan disclaimer DRAFT.
+   watermark logo, footer `with ♥ Dhiar Harianto`, link GitHub, dan disclaimer DRAFT; footer
+   berulang tiap halaman **tanpa menimpa isi** (diuji dengan teks panjang 7 halaman).
 4. Sesi `BEBAS` tampil sebagai blok terpisah, tidak masuk success rate, tidak hilang.
 5. `/api/report` di mode publik: 401 tanpa token penguji, 200 dengan token; token peserta 401.
 6. Teks partisipan berbahaya (`<img onerror>`) dirender sebagai teks (tanpa eksekusi).
