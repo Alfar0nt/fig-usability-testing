@@ -398,3 +398,21 @@ Catatan untuk planner E2E:
 - Verifikasi ulang berulangnya footer/watermark di halaman 2+ lewat `page.pdf` + ekstraksi teks (di worktree ini berkas PDF host tidak terjangkau PdfCraft).
 - Mode publik: `admin.js` memakai cookie `fut_t` (di-set `/admin?t=`), bukan token di URL; 401 menampilkan pesan "sesi penguji berakhir".
 - `sesiTerakhirPerKode` sebelum filter tugas (spec §13): attempt terakhir tanpa tugas terpilih dapat menghasilkan section partisipan tanpa baris tugas; UI menampilkan "Tidak ada tugas terpilih atau tercatat pada sesi terakhir."
+
+### Planner — integrasi Fase 6 (2026-12-13)
+
+- Merge lokal `feat/report-server` (`c89daff`) + `feat/report-dashboard` (`7f05f5a`) ke `master`;
+  worktree `wt-6-server`/`wt-6-dashboard` + branch dihapus setelah verifikasi.
+- Suite: `OK check`, `OK check-map`, `OK check-admin-logic`; `node --check` server/logic/admin exit 0.
+- E2E Brave headless (CDP 9336, `--demo` 8098, data sintetis termasuk rekaman lama tanpa mode):
+  3 tab; filter `freeroam` → 1 partisipan; seleksi kosong → tombol PDF mati; seleksi `P1`+`T1`
+  → `#cetakLaporan` hanya P1/T1; `window.print` 1×; XSS `<img src=x onerror=…>` tampil sebagai teks;
+  emulasi cetak menyembunyikan dashboard; `page.pdf` A4 = 3 halaman 63 KB (watermark/footer
+  berulang tiap halaman, diverifikasi render PdfCraft); 0 error konsol.
+- Perbaikan pasca-review visual: header statis ganda dibuang (`#tautanSesi`), tombol "Muat ulang"
+  terlihat, panel seleksi tidak dibangun ulang tiap klik.
+- Bug proses: PDF sempat diuji setelah `emulateMedia("screen")` → PDF memuat dashboard. Skrip E2E
+  diperbaiki; PDF final hanya dari media cetak.
+- Dokumentasi: `README.md`, `docs/PANDUAN-SESI.md`, `.ai/{DESIGN,APP-FLOW,TRD}.md` diperbarui;
+  `assets/readme/04-admin.png` disegarkan (1366×900).
+- Commit lokal (tanpa push): `git log --oneline` — lihat commit `merge:` Fase 6 dan commit planner.

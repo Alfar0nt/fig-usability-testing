@@ -62,13 +62,24 @@ Langkah 4 Simpan     ── POST /api/state, tampil ringkasan; kode boleh diulan
 ## Alur ekspor (penguji)
 
 ```
-/admin                tabel per partisipan: status, waktu, langkah, kesalahan, kategori klik
-/admin.csv            unduhan mentah
+/admin                dashboard interaktif:
+                      Ringkasan  — angka + narasi DRAFT + bar per tugas (BEBAS terpisah)
+                      Per Tugas  — sidebar tugas, tabel respons, sort kolom
+                      Per Partisipan — master-detail, percobaan terakhir, BEBAS
+                      filter mode/status + cari; pilih subset partisipan × tugas
+      ↓ Unduh PDF (window.print → Save as PDF; matikan Headers and footers)
+PDF laporan            watermark logo + tautan GitHub + footer `with ♥ Dhiar Harianto`
+                      + disklaimer DRAFT; hanya partisipan/tugas terpilih
+/admin.csv            unduhan mentah (semua percobaan)
 data/laporan.md       tabel ringkas + narasi DRAFT + distribusi kategori
 data/summary.json     untuk dibaca agen
       ↓
 [agen + MCP WordCraft] isi templates/Pedoman-Evaluasi-Usability.docx  (opsional)
 ```
+
+Sumber data dashboard = `GET /api/report` (meta, `tugas` penuh dari `config.tugas.items`,
+kuesioner, followUp, records, summary). Di mode `--public`, route ini digerbangi token penguji
+seperti `/admin`, `/admin.csv`, dan `/api/summary`.
 
 ## Cabang Windows vs WSL (spec §8.1)
 

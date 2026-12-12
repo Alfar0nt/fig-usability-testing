@@ -268,3 +268,27 @@ Tes regresi freeroam menulis **dua** klik `#btnMulai` berturut-turut; klik perta
 dan `renderFreeroam()` menyetel `#btnMulai.hidden = true`, sehingga klik kedua menggantung
 (`locator resolved to <button hidden>`). Aturan: setelah aksi yang mengubah state, **ambil ulang
 keadaan** sebelum berinteraksi lagi; sisakan tepat satu pemicu per transisi.
+
+## 17. `page.pdf()` mengikuti media emulasi, bukan selalu media cetak
+
+E2E Fase 6 sempat memanggil `page.emulateMedia({ media: "screen" })` sebelum `page.pdf()`;
+hasilnya PDF berisi **dashboard layar** (chrome, panel seleksi), bukan `#cetakLaporan`. Urutan
+yang benar: `emulateMedia({ media: "print" })` → screenshot print → `page.pdf()` → baru kembalikan
+ke `screen`. Asersi tambahan yang menangkapnya: `#laporanApp` `display:none`,
+`#cetakLaporan` `display:block` **saat media cetak**, sebelum PDF dibuat.
+
+## 18. Jangan bangun ulang panel seleksi tiap satu checkbox
+
+`pilihanBerubah()` Fase 6 awalnya memanggil `renderPilihan()` pada setiap klik. Node yang baru
+diklik langsung terlepas: fokus hilang, dan pengujian yang menyimpan `querySelectorAll` lalu
+mengklik node itu mengenai DOM basi (subset terpilih jadi acak). Perbaikan: toggle individual
+hanya memperbarui pesan/tombol/dokumen + status "Semua"; bangun ulang penuh hanya untuk aksi
+"Semua" (satu klik, disengaja).
+
+## 19. Jangan `taskkill /IM brave.exe` untuk mematikan instance headless sendiri
+
+Menutup Brave headless E2E lewat `taskkill.exe /F /IM brave.exe` **mematikan semua Brave di host
+Windows**, termasuk jendela kerja pengguna. Instance headless yang diluncurkan agen harus dimatikan
+per-PID atau lewat endpoint CDP (`http://127.0.0.1:<port>/json/close/...` + mematikan proses
+peluncur), bukan per-nama image. `pgrep` dari WSL juga tidak melihat proses Windows, jadi simpan
+PID peluncur sejak awal (`nohup ... & echo $!`) atau jalankan CDP `Browser.close`.

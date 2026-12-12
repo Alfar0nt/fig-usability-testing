@@ -1643,7 +1643,7 @@ data terpilih. Nol dependency npm.
 - Consumes: `config`, `readRecords()`, `summaryFor(records)`/`contextFrom(config)` yang sudah ada.
 - Produces: rute `GET /api/report` sesuai Kontrak; `/api/report` ditambahkan ke `ruteAdmin`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — di blok fixture server (`createServer(...)`, `base`), tambah:
+- [x] **Step 1: Tulis tes yang gagal** — di blok fixture server (`createServer(...)`, `base`), tambah:
 
 ```js
 const report = await (await fetch(`${base}/api/report`)).json();
@@ -1662,9 +1662,9 @@ assert.equal((await fetch(`${pbase}/api/report?t=${t1}`)).status, 401);         
 assert.equal((await fetch(`${pbase}/api/report?t=${pub.publik.tokenAdmin}`)).status, 200);
 ```
 
-- [ ] **Step 2: Jalankan tes, pastikan gagal** — `node tests/check.mjs`; harapan: `404`/`undefined`
+- [x] **Step 2: Jalankan tes, pastikan gagal** — `node tests/check.mjs`; harapan: `404`/`undefined`
   pada `report.meta` atau status `200` vs `401` meleset.
-- [ ] **Step 3: Implementasi** — di `createServer`, sebelum cabang `/api/config`, tambah:
+- [x] **Step 3: Implementasi** — di `createServer`, sebelum cabang `/api/config`, tambah:
 
 ```js
 if (pathname === "/api/report" && req.method === "GET") {
@@ -1681,8 +1681,8 @@ if (pathname === "/api/report" && req.method === "GET") {
 
 Tambahkan `pathname === "/api/report"` ke definisi `ruteAdmin` (blok `publicMode`). Jangan pakai
 `contextFrom` untuk `tugas`.
-- [ ] **Step 4: Jalankan tes, pastikan lulus** — `node tests/check.mjs` → `OK check`.
-- [ ] **Step 5: Commit** — `git add server.mjs tests/check.mjs && git commit -m "feat(admin): GET /api/report + gating token penguji"`.
+- [x] **Step 4: Jalankan tes, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+- [x] **Step 5: Commit** — `git add server.mjs tests/check.mjs && git commit -m "feat(admin): GET /api/report + gating token penguji"`.
 
 ### Task A2: shell `/admin` (mount dashboard)
 
@@ -1692,7 +1692,7 @@ Tambahkan `pathname === "/api/report"` ke definisi `ruteAdmin` (blok `publicMode
 - Produces: `renderAdmin(...)` tetap mengembalikan HTML; kini memuat mount + aset dashboard;
   tetap memuat `Tautan sesi` dan (mode publik) tautan penguji/per-slot.
 
-- [ ] **Step 1: Tulis tes yang gagal** — dekat asersi `adminHtml` yang ada:
+- [x] **Step 1: Tulis tes yang gagal** — dekat asersi `adminHtml` yang ada:
 
 ```js
 assert.match(adminHtml, /id=["']laporanApp["']/);
@@ -1701,21 +1701,21 @@ assert.match(adminHtml, /\/public\/admin\.js/);
 assert.match(adminHtml, /\/public\/admin\.css/);
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
-- [ ] **Step 3: Implementasi** — ubah `renderAdmin`: pertahankan `links`, ganti `<table>…</table>`
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check.mjs`.
+- [x] **Step 3: Implementasi** — ubah `renderAdmin`: pertahankan `links`, ganti `<table>…</table>`
   dan blok distribusi menjadi `<div id="laporanApp"></div><div id="cetakLaporan" aria-hidden="true"></div>`;
   tambahkan `<link rel="stylesheet" href="/public/admin.css">` di `<head>` dan
   `<script type="module" src="/public/admin.js"></script>` sebelum `</body>`. Pertahankan
   `<a href="/admin.csv">Unduh CSV</a>` dan 3 tautan mode (tes lama wajib tetap lulus).
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check.mjs` → `OK check`.
   (Berkas `public/admin.js`/`.css` belum ada di worktree A — sah; tes hanya memeriksa string.)
-- [ ] **Step 5: Commit** — `git add server.mjs tests/check.mjs && git commit -m "feat(admin): shell dashboard di /admin"`.
+- [x] **Step 5: Commit** — `git add server.mjs tests/check.mjs && git commit -m "feat(admin): shell dashboard di /admin"`.
 
 ### Task A3: verifikasi suite A
 
-- [ ] **Step 1:** `node tests/check.mjs` → `OK check`.
-- [ ] **Step 2:** `node tests/check-map.mjs` → `OK check-map`.
-- [ ] **Step 3:** `git status --short` bersih; tulis hasil di blok Worker 1 `.ai/STATUS.md` (planner
+- [x] **Step 1:** `node tests/check.mjs` → `OK check`.
+- [x] **Step 2:** `node tests/check-map.mjs` → `OK check-map`.
+- [x] **Step 3:** `git status --short` bersih; tulis hasil di blok Worker 1 `.ai/STATUS.md` (planner
   menyediakan blok; worker hanya bloknya). Commit bila ada perubahan status.
 
 ## Worker B — dashboard (`feat/report-dashboard`, worktree `wt-6-dashboard`)
@@ -1728,7 +1728,7 @@ assert.match(adminHtml, /\/public\/admin\.css/);
 - Produces: `pilihSesi`, `ringkasPerTugas`, `detailPartisipan`, `urutkan`, `namaMode`, `persen`,
   `modelLaporan` (spec §7.3).
 
-- [ ] **Step 1: Tulis tes yang gagal** — `tests/check-admin-logic.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — `tests/check-admin-logic.mjs`:
 
 ```js
 import assert from "node:assert/strict";
@@ -1777,8 +1777,8 @@ assert.equal(modelLaporan({ meta: {}, tugas: [{ id: "T1" }], kuesioner: [], foll
 console.log("OK check-admin-logic");
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-admin-logic.mjs` (import tak ada).
-- [ ] **Step 3: Implementasi** — append helper ke `public/logic.js` sesuai spec §7.3 & §13:
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-admin-logic.mjs` (import tak ada).
+- [x] **Step 3: Implementasi** — append helper ke `public/logic.js` sesuai spec §7.3 & §13:
   - `pilihSesi(records, { partisipan, tugas } = {})` — salin dangkal; saring `kode`; saring `tugas`
     **tetapi selalu pertahankan `id === "BEBAS"`**; tanpa mutasi.
   - `sesiTerakhirPerKode(records)` — satu per `kode`, `percobaan` tertinggi (`Number(...)||1`).
@@ -1799,14 +1799,14 @@ console.log("OK check-admin-logic");
     `{ judul, aplikasi, tanggal, modeLabel, jumlahPartisipan: pilihan.partisipan.length, jumlahTugas,
     disclaimer, footer, ringkasan, perTugas, bebas, partisipan, followUp }`; `modeLabel` urut tetap
     `pemula, expert, freeroam` dari sesi terakhir; `bebas` agregat baris `BEBAS`.
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-admin-logic.mjs` → `OK check-admin-logic`.
-- [ ] **Step 5: Commit** — `git add public/logic.js tests/check-admin-logic.mjs && git commit -m "feat(report): helper pilihSesi/modelLaporan"`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-admin-logic.mjs` → `OK check-admin-logic`.
+- [x] **Step 5: Commit** — `git add public/logic.js tests/check-admin-logic.mjs && git commit -m "feat(report): helper pilihSesi/modelLaporan"`.
 
 ### Task B2: `public/admin.css` (dashboard + print)
 
 **Files:** Create `public/admin.css`; Test append ke `tests/check-admin-logic.mjs`.
 
-- [ ] **Step 1: Tulis tes gagal** — tambah ke `tests/check-admin-logic.mjs`:
+- [x] **Step 1: Tulis tes gagal** — tambah ke `tests/check-admin-logic.mjs`:
 
 ```js
 import { readFileSync } from "node:fs";
@@ -1820,20 +1820,20 @@ assert.match(css, /\.cetak-watermark/);
 assert.match(css, /\.cetak-footer/);
 ```
 
-- [ ] **Step 2: Jalankan, gagal** (berkas belum ada).
-- [ ] **Step 3: Implementasi** — tulis CSS dashboard (tab, kartu, tabel, sidebar, filter, tombol,
+- [x] **Step 2: Jalankan, gagal** (berkas belum ada).
+- [x] **Step 3: Implementasi** — tulis CSS dashboard (tab, kartu, tabel, sidebar, filter, tombol,
   responsif ≥ 1366×768 & 390×844) + blok print: `@page { size: A4; margin: 18mm 14mm 22mm }`;
   `@media print { #laporanApp, .admin-chrome { display: none } #cetakLaporan { display: block }
   tr,.kartu { break-inside: avoid } h2 { break-after: avoid } }`; `.cetak-watermark` dan
   `.cetak-footer` `position: fixed`; `print-color-adjust: exact`.
-- [ ] **Step 4: Jalankan, lulus** — `node tests/check-admin-logic.mjs`.
-- [ ] **Step 5: Commit** — `git add public/admin.css tests/check-admin-logic.mjs && git commit -m "feat(report): CSS dashboard + cetak"`.
+- [x] **Step 4: Jalankan, lulus** — `node tests/check-admin-logic.mjs`.
+- [x] **Step 5: Commit** — `git add public/admin.css tests/check-admin-logic.mjs && git commit -m "feat(report): CSS dashboard + cetak"`.
 
 ### Task B3: `public/admin.js` — bootstrap + Ringkasan + Per Tugas
 
 **Files:** Create `public/admin.js`; Test append ke `tests/check-admin-logic.mjs`.
 
-- [ ] **Step 1: Tulis tes gagal** (static source, mengikuti pola `appSource` di `tests/check.mjs`):
+- [x] **Step 1: Tulis tes gagal** (static source, mengikuti pola `appSource` di `tests/check.mjs`):
 
 ```js
 const js = readFileSync(new URL("../public/admin.js", import.meta.url), "utf8");
@@ -1847,22 +1847,22 @@ assert.ok(innerHtml.every((v) => v === "LOGO_SVG"), "satu-satunya innerHTML sah:
 assert.doesNotMatch(js, /insertAdjacentHTML|outerHTML|document\.write|new Function|eval\(/);
 ```
 
-- [ ] **Step 2: Jalankan, gagal**.
-- [ ] **Step 3: Implementasi** — `admin.js` (ESM, `import` helper dari `./logic.js`):
+- [x] **Step 2: Jalankan, gagal**.
+- [x] **Step 3: Implementasi** — `admin.js` (ESM, `import` helper dari `./logic.js`):
   - `main()`: `fetch("/api/report")` → simpan state; render top bar (Muat ulang, Unduh), tab.
   - Tab Ringkasan: kartu angka, narasi DRAFT, tabel success rate + bar CSS, distribusi kategori,
     masalah teratas, blok **Jelajah Bebas** (§8.7) bila ada.
   - Tab Per Tugas: sidebar `[data-tugas-id]` → panel tugas: header (skenario/indikator/batasan),
     success rate, statistik, follow-up agregat, tabel respons `[data-tabel="respons"]` + sort/cari.
   - Semua teks data → `textContent`/`createElement`; tak ada `innerHTML` data.
-- [ ] **Step 4: Jalankan** — `node tests/check-admin-logic.mjs` + `node --check public/admin.js` lulus.
-- [ ] **Step 5: Commit** — `git add public/admin.js tests/check-admin-logic.mjs && git commit -m "feat(report): dashboard Ringkasan + Per Tugas"`.
+- [x] **Step 4: Jalankan** — `node tests/check-admin-logic.mjs` + `node --check public/admin.js` lulus.
+- [x] **Step 5: Commit** — `git add public/admin.js tests/check-admin-logic.mjs && git commit -m "feat(report): dashboard Ringkasan + Per Tugas"`.
 
 ### Task B4: `public/admin.js` — Per Partisipan (master-detail)
 
 **Files:** Modify `public/admin.js`; Test append.
 
-- [ ] **Step 1: Tulis tes gagal**:
+- [x] **Step 1: Tulis tes gagal**:
 
 ```js
 assert.match(js, /data-kode/);
@@ -1870,19 +1870,19 @@ assert.match(js, /detailPartisipan/);
 assert.match(js, /namaMode/);
 ```
 
-- [ ] **Step 2: Jalankan, gagal**.
-- [ ] **Step 3: Implementasi** — daftar partisipan `sesiTerakhirPerKode` `[data-kode]`; panel detail:
+- [x] **Step 2: Jalankan, gagal**.
+- [x] **Step 3: Implementasi** — daftar partisipan `sesiTerakhirPerKode` `[data-kode]`; panel detail:
   identitas, kartu tugas (`jalur_cocok`, input, follow-up, kesalahan per kategori), tabel kuesioner,
   komentar, kartu `BEBAS` bila ada; tombol Sebelumnya/Berikutnya; filter mode (termasuk opsi
   **`tanpa mode`** untuk rekaman lama) + status + cari.
-- [ ] **Step 4: Jalankan** — lulus.
-- [ ] **Step 5: Commit** — `git add public/admin.js tests/check-admin-logic.mjs && git commit -m "feat(report): tab Per Partisipan"`.
+- [x] **Step 4: Jalankan** — lulus.
+- [x] **Step 5: Commit** — `git add public/admin.js tests/check-admin-logic.mjs && git commit -m "feat(report): tab Per Partisipan"`.
 
 ### Task B5: seleksi + dokumen cetak + `window.print()`
 
 **Files:** Modify `public/admin.js`; Test append.
 
-- [ ] **Step 1: Tulis tes gagal**:
+- [x] **Step 1: Tulis tes gagal**:
 
 ```js
 assert.match(js, /getElementById\(\s*["']cetakLaporan["']\)/);
@@ -1894,42 +1894,66 @@ assert.match(js, /modelLaporan/);
 assert.match(js, /LOGO_SVG/);
 ```
 
-- [ ] **Step 2: Jalankan, gagal**.
-- [ ] **Step 3: Implementasi** — panel "Pilih untuk laporan" (checkbox `[data-pilih-kode]` /
+- [x] **Step 2: Jalankan, gagal**.
+- [x] **Step 3: Implementasi** — panel "Pilih untuk laporan" (checkbox `[data-pilih-kode]` /
   `[data-pilih-id]` + Semua); `#btnUnduhPdf` → `modelLaporan({...pilihan})` (**bila `null`: jangan
   cetak**) → render ke `#cetakLaporan` (header+logo, disclaimer, section §8.3, watermark
   `.cetak-watermark`, footer `.cetak-footer`); set `document.title` (sanitasi nama file:
   buang `/\:*?"<>|`), `requestAnimationFrame(() => window.print())`, pulihkan judul di `finally`.
   Tombol nonaktif bila seleksi kosong. Fetch 401 → pesan "sesi penguji berakhir, buka ulang
   /admin?t=…", jangan retry buta.
-- [ ] **Step 4: Jalankan** — `node tests/check-admin-logic.mjs` + `node --check`.
-- [ ] **Step 5: Commit** — `git add public/admin.js public/admin.css tests/check-admin-logic.mjs && git commit -m "feat(report): pilih subset + export PDF"`.
+- [x] **Step 4: Jalankan** — `node tests/check-admin-logic.mjs` + `node --check`.
+- [x] **Step 5: Commit** — `git add public/admin.js public/admin.css tests/check-admin-logic.mjs && git commit -m "feat(report): pilih subset + export PDF"`.
 
 ### Task B6: verifikasi worktree B
 
-- [ ] `node tests/check-admin-logic.mjs` → `OK check-admin-logic`.
-- [ ] `node --check public/admin.js` dan `node --check public/logic.js` → exit 0.
-- [ ] Tulis hasil di blok Worker 2 `.ai/STATUS.md`.
+- [x] `node tests/check-admin-logic.mjs` → `OK check-admin-logic`.
+- [x] `node --check public/admin.js` dan `node --check public/logic.js` → exit 0.
+- [x] Tulis hasil di blok Worker 2 `.ai/STATUS.md`.
 
 ## Planner — integrasi, E2E, dokumen
 
-- [ ] Merge worktree A + B ke `master` lokal (setelah worker melapor + planner review diff).
-- [ ] `node tests/check.mjs`, `node tests/check-map.mjs`, `node tests/check-admin-logic.mjs` → semua OK.
-- [ ] `node server.mjs --demo` + Brave headless (CDP): E2E dashboard — 3 tab, Ringkasan angka,
+- [x] Merge worktree A + B ke `master` lokal (setelah worker melapor + planner review diff).
+- [x] `node tests/check.mjs`, `node tests/check-map.mjs`, `node tests/check-admin-logic.mjs` → semua OK.
+- [x] `node server.mjs --demo` + Brave headless (CDP): E2E dashboard — 3 tab, Ringkasan angka,
   Per Tugas tabel respons, Per Partisipan detail, filter mode mengubah baris (termasuk opsi
   "tanpa mode"), sort, seleksi `P1`+`T1` → `#cetakLaporan` hanya memuat itu; `window.print`
   terpanggil (stub). **Cetak:** `page.emulateMedia({ media: "print" })` → `.cetak-footer`/
   `.cetak-watermark` `position: fixed` dan tak punya leluhur `transform`/`filter`/`contain`;
   `page.pdf({ format: "A4", printBackground: true })` → buffer diawali `%PDF`, ukuran > 20KB;
   screenshot print-media untuk cek watermark/footer tidak menimpa konten. 0 error konsol.
-- [ ] Mode publik: `/api/report` 401 tanpa token, 200 dengan token admin; `/admin` 401 tanpa token.
-- [ ] XSS check: masukkan komentar `<img src=x onerror=alert(1)>` → tampil sebagai teks.
-- [ ] Perbarui screenshot `assets/readme/04-admin.png` dari demo sekarang.
-- [ ] Perbarui `README.md` + `docs/PANDUAN-SESI.md` (cara buka dashboard, filter, pilih subset,
+- [x] Mode publik: `/api/report` 401 tanpa token, 200 dengan token admin; `/admin` 401 tanpa token.
+- [x] XSS check: masukkan komentar `<img src=x onerror=alert(1)>` → tampil sebagai teks.
+- [x] Perbarui screenshot `assets/readme/04-admin.png` dari demo sekarang.
+- [x] Perbarui `README.md` + `docs/PANDUAN-SESI.md` (cara buka dashboard, filter, pilih subset,
   export PDF + hint matikan *Headers and footers* browser). Perbarui `.ai/DESIGN.md` (daftar spec
   aditif) + `.ai/APP-FLOW.md` (alur ekspor) + `.ai/TRD.md` (rute `/api/report`).
-- [ ] Tulis bukti di `.ai/STATUS.md` (Fase 6). Hapus worktree + branch worker setelah merge.
-- [ ] **Jangan** commit/push remote tanpa instruksi pengguna.
+- [x] Tulis bukti di `.ai/STATUS.md` (Fase 6). Hapus worktree + branch worker setelah merge.
+- [x] **Jangan** commit/push remote tanpa instruksi pengguna.
+
+### Bukti integrasi (Planner, 2026-12-13)
+
+- Merge lokal: `c89daff` (Worker 1) + `7f05f5a` (Worker 2) ke `master`; suite `OK check`,
+  `OK check-map`, `OK check-admin-logic` hijau; `node --check` server/logic/admin exit 0.
+- E2E `/tmp/opencode/e2e-admin.mjs` (Brave 159 headless CDP 9336, `--demo` port 8098, data
+  sintetis P1×2 percobaan + expert/pemula, P2 freeroam + `BEBAS`, P3 rekaman lama tanpa mode):
+  - 3 tab, sidebar tugas = 5, tabel respons T2 = baris P3 saja (aturan **percobaan terakhir**);
+    filter `freeroam` → 1 partisipan; seleksi kosong → tombol PDF mati + `modelLaporan` `null`.
+  - Seleksi `P1`+`T1` → `#cetakLaporan` hanya `P1`/`T1` (tanpa `P2`/`P3`/`T2`), footer
+    `with ♥ Dhiar Harianto` + URL GitHub + `DRAFT`; `window.print` terpanggil 1×; judul pulih.
+  - XSS: komentar `<img src=x onerror=…>` tampil sebagai teks (`img[src="x"]` = 0, `__xss` = 0).
+  - Mode cetak: `#laporanApp`/`#tautanSesi` `display:none`, `#cetakLaporan` `block`;
+    `.cetak-footer`/`.cetak-watermark` `position:fixed` tanpa leluhur `transform/filter`.
+  - `page.pdf({format:"A4", printBackground:true})` = **3 halaman, 63 KB**, watermark + footer
+    berulang tiap halaman, `thead` berulang (diverifikasi render PdfCraft).
+  - Mode publik: suite `OK check` sudah menguji `/api/report` 401 (tanpa token & token peserta) /
+    200 (token admin).
+- **Bug ditemukan & ditolak:** skrip E2E sempat mengubah media ke `screen` sebelum `page.pdf()`
+  sehingga PDF memuat dashboard, bukan dokumen cetak. PDF yang benar hanya dari media cetak;
+  skrip diperbaiki (urutan `emulateMedia("print")` → screenshot → `page.pdf` → `screen`).
+- Perbaikan planner setelah review visual: hapus header statis ganda (`h1`/catatan/CSV lama) →
+  `#tautanSesi`; tombol "Muat ulang" tak lagi teks-putih-di-putih; panel seleksi tidak dibangun
+  ulang tiap klik (fokus/checkbox tak lepas).
 
 ## DoD Fase 6
 

@@ -10,6 +10,12 @@ Dokumen tambahan (aditif; apa pun yang tidak disebut di sana mengikuti induk):
   instruksi, mode sesi, pertanyaan lanjutan, layar penuh.
 - **`docs/specs/2026-12-11-akses-publik-design.md`** — Fase 3: `--public`, otentikasi dua token,
   tunnel cloudflared, `config.publik`.
+- **`docs/specs/2026-12-11-tampilan-maze-design.md`** — Fase 4: tata letak mengikuti Maze.
+- **`docs/specs/2026-12-11-demo-fig-freeroam-publik-design.md`** — Fase 5: demo FigCraft nyata,
+  tautan freeroam publik, timer jelajah bebas.
+- **`docs/specs/2026-12-12-reporting-dashboard-export-pdf-design.md`** — Fase 6: dashboard
+  reporting interaktif (`/admin`: Ringkasan/Per Tugas/Per Partisipan, filter, sort, seleksi
+  subset) + export PDF print-to-PDF (watermark logo, tautan GitHub, footer, disklaimer).
 
 Ringkas (detail ada di dokumen itu):
 

@@ -124,7 +124,7 @@ export function renderAdmin(records, summary, port = 8080, publik = null) {
       links = "<p>Menunggu URL tunnel...</p>";
     }
   }
-  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}</style><link rel="stylesheet" href="/public/admin.css"><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><div id="laporanApp"></div><div id="cetakLaporan" aria-hidden="true"></div><script type="module" src="/public/admin.js"></script></body></html>`;
+  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}</style><link rel="stylesheet" href="/public/admin.css"><body><div id="tautanSesi" class="tautan-sesi">${links}</div><div id="laporanApp"></div><div id="cetakLaporan" aria-hidden="true"></div><script type="module" src="/public/admin.js"></script></body></html>`;
 }
 
 export function barisTautanSlot(base, token, kode) {

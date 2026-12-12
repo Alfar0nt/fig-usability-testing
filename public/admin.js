@@ -583,7 +583,7 @@ function renderPilihan() {
       if (semuaKode.checked) state.seleksi.kode.add(kode);
       else state.seleksi.kode.delete(kode);
     }
-    pilihanBerubah();
+    pilihanBerubah(true);
   });
   grupKode.append(el("label", {}, [semuaKode, el("span", { text: "Semua partisipan" })]));
   if (!kodes.length) grupKode.append(el("p", { class: "muted", text: "Belum ada data partisipan." }));
@@ -606,7 +606,7 @@ function renderPilihan() {
       if (semuaTugas.checked) state.seleksi.tugas.add(item.id);
       else state.seleksi.tugas.delete(item.id);
     }
-    pilihanBerubah();
+    pilihanBerubah(true);
   });
   grupTugas.append(el("label", {}, [semuaTugas, el("span", { text: "Semua tugas" })]));
   if (!daftarTugas.length) grupTugas.append(el("p", { class: "muted", text: "Belum ada tugas di config." }));
@@ -829,8 +829,17 @@ function perbaruiDokumen() {
   return model;
 }
 
-function pilihanBerubah() {
-  renderPilihan();
+function pilihanBerubah(penuh = false) {
+  if (penuh) renderPilihan();
+  else {
+    // Jangan bangun ulang panel: checkbox yang baru diklik akan terlepas & fokus hilang.
+    const semuaKode = document.getElementById("pilihSemuaKode");
+    const semuaTugas = document.getElementById("pilihSemuaTugas");
+    const kodes = [...new Set((state.data?.records || []).map((sesiItem) => sesiItem.kode).filter(Boolean))];
+    const tugasIds = (state.data?.tugas || []).map((item) => item.id);
+    if (semuaKode) semuaKode.checked = kodes.length > 0 && kodes.every((kode) => state.seleksi.kode.has(kode));
+    if (semuaTugas) semuaTugas.checked = tugasIds.length > 0 && tugasIds.every((id) => state.seleksi.tugas.has(id));
+  }
   updateTombolCetak();
   perbaruiDokumen();
 }

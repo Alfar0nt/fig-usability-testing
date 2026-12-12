@@ -85,10 +85,17 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 
 ## 5. Setelah semua sesi
 
-1. `http://<ip-lan>:8080/admin` → cek 5 kode muncul, tiap tabel terisi.
-2. Tekan `Unduh CSV` → simpan sebagai arsip mentah.
-3. Salin `data/results.json` ke tempat aman sebelum server dijalankan ulang untuk keperluan lain.
-4. Baru olah narasi. Semua bagian naratif di `/admin` dan `data/laporan.md` berlabel **DRAFT** —
+1. `http://<ip-lan>:8080/admin` → cek 5 kode muncul, tiap tab terisi.
+2. Tinjau dashboard: tab **Ringkasan** (angka + narasi DRAFT), **Per Tugas** (tabel respons),
+   **Per Partisipan** (detail per peserta). Filter mode/status dan kotak cari membantu memisahkan
+   sesi pilot `BEBAS` dari tugas sungguhan.
+3. Pilih subset di panel **Pilih untuk laporan** (default semua), lalu **Unduh PDF** → pilih
+   **Save as PDF** dan **matikan Headers and footers** di dialog cetak. Nama berkas otomatis
+   `Laporan-Usability-<aplikasi>-<tanggal>`. PDF berisi watermark logo, tautan GitHub, footer
+   `with ♥ Dhiar Harianto`, dan disklaimer DRAFT.
+4. Tekan `CSV penuh` / `/admin.csv` → simpan sebagai arsip mentah (memuat **semua** percobaan).
+5. Salin `data/results.json` ke tempat aman sebelum server dijalankan ulang untuk keperluan lain.
+6. Baru olah narasi. Semua bagian naratif di `/admin` dan `data/laporan.md` berlabel **DRAFT** —
    wajib kamu edit sebelum masuk laporan.
 
 ## 6. Kalau ada yang aneh

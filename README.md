@@ -69,7 +69,12 @@ Yang kamu dapat setelah setup:
 - Wizard 4 langkah: identitas → tugas → kuesioner Likert → selesai.
 - Pencatatan otomatis per tugas: waktu, jumlah langkah, jalur layar, status berhasil/gagal, dan
   setiap klik meleset beserta koordinatnya.
-- Halaman penguji `/admin` + ekspor CSV, ringkasan JSON, dan laporan markdown berlabel `DRAFT`.
+- Halaman penguji `/admin` berupa dashboard interaktif: tab **Ringkasan**, **Per Tugas**, dan
+  **Per Partisipan**, filter mode/status + pencarian, sort tabel, dan pemilihan subset
+  partisipan × tugas. Export **PDF** (print-to-PDF) memuat watermark logo, tautan GitHub,
+  footer `with ♥ Dhiar Harianto`, dan disklaimer `DRAFT`; sesi jelajah bebas (`BEBAS`) tampil
+  terpisah dan tidak dicampur ke success rate.
+- Ekspor CSV (`/admin.csv`), ringkasan JSON, dan laporan markdown berlabel `DRAFT`.
 - Opsional: pengisian `templates/Pedoman-Evaluasi-Usability.docx` lewat MCP WordCraft.
 
 Karena teks, tugas, peran, dan kuesioner semuanya dibaca dari `config.json`, template ini tidak
@@ -163,9 +168,9 @@ Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, protot
 |---|---|
 | ![Identitas](assets/readme/01-identitas.png) | ![Tugas](assets/readme/02-tugas.png) |
 
-| Langkah 3 — kuesioner | Halaman penguji |
+| Langkah 3 — kuesioner | Dashboard penguji |
 |---|---|
-| ![Kuesioner](assets/readme/03-kuesioner.png) | ![Admin](assets/readme/04-admin.png) |
+| ![Kuesioner](assets/readme/03-kuesioner.png) | ![Dashboard admin](assets/readme/04-admin.png) |
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -197,9 +202,26 @@ Alur sesi:
 2. Tiap partisipan memakai satu kode (`P1`, `P2`, … — default sampai `P5`), zoom 100%. Harness
    meminta layar penuh sendiri saat `Mulai`; kalau browser memblokirnya, tekan `F11` manual.
 3. Partisipan menyelesaikan 5 tugas; penguji tidak menunjuk area yang bisa diklik.
-4. Penguji memantau `/admin`, lalu mengunduh `/admin.csv`.
+4. Penguji memantau `/admin` (dashboard interaktif) atau mengunduh `/admin.csv`.
 5. Setelah semua sesi selesai: tinjau `data/laporan.md` dan `data/summary.json`, edit bagian naratif
    (semua berlabel **DRAFT**), baru masukkan ke laporan.
+
+### Dashboard `/admin` dan export PDF
+
+- Tiga tab: **Ringkasan** (success rate, waktu, kepuasan, narasi DRAFT, tabel & bar per tugas),
+  **Per Tugas** (sidebar tugas + tabel respons), **Per Partisipan** (master-detail + tombol
+  Sebelumnya/Berikutnya).
+- Filter **mode sesi** (termasuk "tanpa mode" untuk rekaman lama), **status**, dan kotak cari;
+  klik judul kolom tabel respons untuk mengurutkan.
+- Panel **Pilih untuk laporan** menentukan isi PDF: centang partisipan dan tugas yang dipilih
+  (default semua). Tombol **Unduh PDF** nonaktif bila salah satu daftar kosong.
+- **Unduh PDF** membuka dialog cetak browser: pilih **Save as PDF**, matikan
+  **Headers and footers** agar footer laporan tidak ganda. Dokumen memuat watermark logo,
+  tautan GitHub, footer `with ♥ Dhiar Harianto`, dan disklaimer `DRAFT`.
+- Ringkasan memakai **percobaan terakhir** per kode partisipan (badge `percobaan N`); sesi
+  jelajah bebas `BEBAS` ditampilkan terpisah dan tidak dihitung dalam success rate.
+- Di mode publik, dashboard, `/admin.csv`, `/api/summary`, dan `/api/report` hanya terbuka
+  dengan token penguji (`/admin?t=<token-penguji>`); token peserta tetap 401.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -233,7 +255,7 @@ menampilkan **tiga** tautan per slot (pemula, expert, jelajah bebas).
 
 Setiap tautan peserta membawa tokennya sendiri, jadi satu tautan yang bocor hanya membuka satu
 sesi. Kode partisipan terkunci dari tokennya, dan tautan peserta **tidak bisa** membuka `/admin`,
-`/admin.csv`, atau `/api/summary` — di sanalah letak `results.json` semua orang.
+`/admin.csv`, `/api/summary`, atau `/api/report` — di sanalah letak `results.json` semua orang.
 
 Empat hal yang harus dijaga selama sesi publik:
 

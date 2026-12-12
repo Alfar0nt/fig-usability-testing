@@ -40,7 +40,11 @@ LAN bisa membuka. Direktori prototipe dari `config.server.direktoriPrototipe`, b
 `PROTOTYPE_DIR` (`--demo` = `demo/`).
 
 ## Ekspor
-CSV + `data/laporan.md` + `data/summary.json` selalu. Docx terisi = langkah agen lewat MCP
+CSV + `data/laporan.md` + `data/summary.json` selalu. Dashboard `/admin` (Fase 6) mengambil
+`GET /api/report` (memuat `tugas` penuh dari `config.tugas.items`, bukan hasil `contextFrom` yang
+memangkas ke `{id}`) dan menyusun dokumen cetak di klien; export PDF = print-to-PDF
+(`window.print()` + `@media print` di `public/admin.css`, `@page` A4, watermark/footer
+`position: fixed`), tanpa library PDF pihak ketiga. Docx terisi = langkah agen lewat MCP
 WordCraft (Node di WSL tidak bisa memanggil MCP). Semua keluaran memuat `DRAFT` dan peringatan
 `area-tak-berfungsi`.
 
@@ -49,8 +53,8 @@ Data partisipan tidak masuk repo (`data/` di-`.gitignore`). Server hanya untuk L
 default. Akses internet opsional lewat `--public` (spec tambahan
 `docs/specs/2026-12-11-akses-publik-design.md`), dan bila menyala:
 
-- Otentikasi **dua token**: satu token penguji (`/admin`, `/admin.csv`, `/api/summary`), satu
-  token per slot peserta (`P1`..`P5`) untuk `GET`/`POST /api/state`.
+- Otentikasi **dua token**: satu token penguji (`/admin`, `/admin.csv`, `/api/summary`,
+  `/api/report`), satu token per slot peserta (`P1`..`P5`) untuk `GET`/`POST /api/state`.
 - Token dibuat per proses (`node:crypto`), **hanya di memori**, tidak pernah ditulis ke disk dan
   tidak pernah masuk `config.json`.
 - Pembacaan token: query `t` → header `x-token` → cookie `fut_t` (HttpOnly, SameSite=Lax).
