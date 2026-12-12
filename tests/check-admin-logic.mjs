@@ -65,4 +65,13 @@ assert.doesNotMatch(js, /insertAdjacentHTML|outerHTML|document\.write|new Functi
 assert.match(js, /data-kode/);
 assert.match(js, /detailPartisipan/);
 assert.match(js, /namaMode/);
+// ---- B5: seleksi + dokumen cetak + window.print ----
+assert.match(js, /getElementById\(\s*["']cetakLaporan["']\)/);
+assert.match(js, /window\.print/);
+assert.match(js, /data-pilih-kode/);
+assert.match(js, /data-pilih-id/);
+assert.match(js, /Dhiar Harianto/);
+assert.match(js, /modelLaporan/);
+assert.match(js, /LOGO_SVG/);
+assert.doesNotMatch(js, /\.style\.cssText/);
 console.log("OK check-admin-logic");

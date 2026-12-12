@@ -11,6 +11,8 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" wi
   <path d="M46.5 48.5 L52 54" stroke="#00d084" stroke-width="3" stroke-linecap="round"/>
 </svg>`;
 
+const FOOTER_CETAK = "with ♥ Dhiar Harianto · github.com/Alfar0nt/fig-usability-testing · DRAFT — wajib ditinjau manusia";
+
 const TABS = ["ringkasan", "tugas", "partisipan"];
 const LABEL_TAB = { ringkasan: "Ringkasan", tugas: "Per Tugas", partisipan: "Per Partisipan" };
 const KOLOM_RESPONS = [
@@ -135,8 +137,8 @@ function renderChrome() {
   root.textContent = "";
   const logoKotak = svgDari(LOGO_SVG);
   const cetak = el("button", {
-    id: "btnUnduhPdf", type: "button", class: "primary", text: "Pilih & Unduh PDF", disabled: true,
-    onclick: () => bukaPilihan(),
+    id: "btnUnduhPdf", type: "button", class: "primary", text: "Unduh PDF", disabled: true,
+    onclick: () => cetakSekarang(),
   });
   const chrome = el("header", { class: "admin-chrome" }, [
     el("div", { class: "admin-top" }, [
@@ -161,7 +163,12 @@ function renderChrome() {
     panels[name] = el("section", { "data-panel": name, role: "tabpanel", hidden: state.tab !== name });
     panelWrap.append(panels[name]);
   }
-  root.append(chrome, el("div", { id: "laporanApp-body" }, [renderFilterBar(), panelWrap]));
+  root.append(chrome, el("div", { id: "laporanApp-body" }, [
+    renderFilterBar(),
+    el("div", { id: "pilihanPanel" }),
+    panelWrap,
+  ]));
+  renderPilihan();
 }
 
 function pilihTab(name) {
@@ -185,8 +192,7 @@ function renderAktif() {
   if (state.tab === "ringkasan") renderRingkasan(panel);
   else if (state.tab === "tugas") renderPerTugas(panel);
   else renderPerPartisipan(panel);
-  const tombol = document.getElementById("btnUnduhPdf");
-  if (tombol) tombol.disabled = !(state.seleksi.kode.size && state.seleksi.tugas.size);
+  updateTombolCetak();
 }
 
 function kartuAngka(label, nilai, sub) {
@@ -552,8 +558,289 @@ function renderPerPartisipan(panel) {
   panel.append(el("div", { class: "dua-kolom" }, [sidebar, konten]));
 }
 
-function bukaPilihan() {
-  // Panel pemilihan + dokumen cetak diisi pada Task B5.
+function kotakPilih(attrs, tercentang, saatUbah) {
+  const kotak = el("input", { type: "checkbox", ...attrs });
+  kotak.checked = Boolean(tercentang);
+  kotak.addEventListener("change", saatUbah);
+  return kotak;
+}
+
+function renderPilihan() {
+  const wadah = document.getElementById("pilihanPanel");
+  if (!wadah) return;
+  wadah.textContent = "";
+  const panel = el("section", { class: "pilih-panel", "aria-label": "Pilih untuk laporan" }, [
+    el("h2", { text: "Pilih untuk laporan" }),
+  ]);
+  const kodes = [...new Set((state.data?.records || []).map((sesiItem) => sesiItem.kode).filter(Boolean))]
+    .sort((a, b) => String(a).localeCompare(String(b), "id"));
+  const daftarTugas = state.data?.tugas || [];
+
+  const grupKode = el("fieldset", {}, [el("legend", { text: "Partisipan" })]);
+  const semuaKode = kotakPilih({ id: "pilihSemuaKode" }, kodes.length > 0 && kodes.every((kode) => state.seleksi.kode.has(kode)), () => {
+    for (const kode of kodes) {
+      if (semuaKode.checked) state.seleksi.kode.add(kode);
+      else state.seleksi.kode.delete(kode);
+    }
+    renderPilihan();
+    updateTombolCetak();
+  });
+  grupKode.append(el("label", {}, [semuaKode, el("span", { text: "Semua partisipan" })]));
+  if (!kodes.length) grupKode.append(el("p", { class: "muted", text: "Belum ada data partisipan." }));
+  const daftarKode = el("div", { class: "pilih-grup" });
+  for (const kode of kodes) {
+    daftarKode.append(el("label", {}, [
+      kotakPilih({ "data-pilih-kode": kode }, state.seleksi.kode.has(kode), (event) => {
+        if (event.target.checked) state.seleksi.kode.add(kode);
+        else state.seleksi.kode.delete(kode);
+        renderPilihan();
+        updateTombolCetak();
+      }),
+      el("span", { text: kode }),
+    ]));
+  }
+  grupKode.append(daftarKode);
+
+  const grupTugas = el("fieldset", {}, [el("legend", { text: "Tugas" })]);
+  const semuaTugas = kotakPilih({ id: "pilihSemuaTugas" }, daftarTugas.length > 0 && daftarTugas.every((item) => state.seleksi.tugas.has(item.id)), () => {
+    for (const item of daftarTugas) {
+      if (semuaTugas.checked) state.seleksi.tugas.add(item.id);
+      else state.seleksi.tugas.delete(item.id);
+    }
+    renderPilihan();
+    updateTombolCetak();
+  });
+  grupTugas.append(el("label", {}, [semuaTugas, el("span", { text: "Semua tugas" })]));
+  if (!daftarTugas.length) grupTugas.append(el("p", { class: "muted", text: "Belum ada tugas di config." }));
+  const daftarId = el("div", { class: "pilih-grup" });
+  for (const item of daftarTugas) {
+    daftarId.append(el("label", {}, [
+      kotakPilih({ "data-pilih-id": item.id }, state.seleksi.tugas.has(item.id), (event) => {
+        if (event.target.checked) state.seleksi.tugas.add(item.id);
+        else state.seleksi.tugas.delete(item.id);
+        renderPilihan();
+        updateTombolCetak();
+      }),
+      el("span", { text: `${item.id} — ${singkat(item.skenario, 42)}` }),
+    ]));
+  }
+  grupTugas.append(daftarId);
+
+  panel.append(grupKode, grupTugas, el("p", {
+    id: "pesanPilihan", class: "muted",
+    text: state.seleksi.kode.size && state.seleksi.tugas.size
+      ? `${state.seleksi.kode.size} partisipan · ${state.seleksi.tugas.size} tugas dipilih`
+      : "Pilih minimal satu partisipan dan satu tugas.",
+  }), el("p", { class: "hint", text: "Di dialog cetak, matikan Headers and footers agar footer laporan tidak ganda." }));
+  wadah.append(panel);
+  updateTombolCetak();
+}
+
+function updateTombolCetak() {
+  const tombol = document.getElementById("btnUnduhPdf");
+  const sah = state.seleksi.kode.size > 0 && state.seleksi.tugas.size > 0;
+  if (tombol) tombol.disabled = !sah;
+  const pesan = document.getElementById("pesanPilihan");
+  if (pesan) {
+    pesan.textContent = sah
+      ? `${state.seleksi.kode.size} partisipan · ${state.seleksi.tugas.size} tugas dipilih`
+      : "Pilih minimal satu partisipan dan satu tugas.";
+  }
+}
+
+function namaBerkas(teks) {
+  return String(teks || "aplikasi").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim() || "aplikasi";
+}
+
+function tanggalBerkas(iso) {
+  const tanggal = iso ? new Date(iso) : new Date();
+  return Number.isNaN(tanggal.getTime()) ? new Date().toISOString().slice(0, 10) : tanggal.toISOString().slice(0, 10);
+}
+
+function cetakKartu(label, nilai) {
+  return el("div", { class: "cetak-kartu" }, [
+    el("div", { class: "angka", text: nilai }),
+    el("div", { class: "label", text: label }),
+  ]);
+}
+
+function tabelDokumen(kolom, baris) {
+  const tabel = el("table");
+  tabel.append(el("thead", {}, [el("tr", {}, kolom.map((judul) => el("th", { text: judul })))]));
+  const tbody = el("tbody");
+  if (!baris.length) tbody.append(el("tr", {}, [el("td", { colspan: kolom.length, text: "Belum ada data." })]));
+  for (const isi of baris) {
+    tbody.append(el("tr", {}, isi.map((sel) => (sel instanceof Node
+      ? el("td", {}, [sel])
+      : el("td", { text: sel == null || sel === "" ? "—" : String(sel) })))));
+  }
+  tabel.append(tbody);
+  return tabel;
+}
+
+function ringkasFollowUpDokumen(item) {
+  if (!item) return "—";
+  if (item.jenis === "teks") return (item.contoh || []).join(" | ") || "—";
+  if (item.jenis === "skala") {
+    const sebaran = Object.entries(item.sebaran || {}).map(([nilai, jumlah]) => `${nilai}: ${jumlah}`).join(", ");
+    return `${item.rataRata == null ? "—" : `rata ${angka(item.rataRata)}`}${sebaran ? ` (${sebaran})` : ""}`;
+  }
+  return Object.entries(item.jumlah || {}).map(([nilai, jumlah]) => `${nilai}: ${jumlah}`).join("; ") || "—";
+}
+
+function bangunDokumen(model) {
+  const summary = model.ringkasan || {};
+  const rates = Array.isArray(summary.successRate) ? summary.successRate : [];
+  const totalSesi = rates.reduce((jumlah, row) => jumlah + (Number(row.total) || 0), 0);
+  const berhasil = rates.reduce((jumlah, row) => jumlah + (Number(row.berhasil) || 0), 0);
+  const waktu = (summary.efficiency || []).map((row) => Number(row.rataWaktu)).filter(Number.isFinite);
+  const rataWaktu = waktu.length ? waktu.reduce((a, b) => a + b, 0) / waktu.length : null;
+  const frag = document.createDocumentFragment();
+
+  frag.append(el("header", { class: "cetak-header" }, [
+    el("div", { class: "cetak-logo" }, [svgDari(LOGO_SVG), el("strong", { text: "fig-usability-testing" })]),
+    el("h1", { text: model.judul }),
+    el("div", { class: "cetak-baris" }, [
+      el("span", { text: `Tanggal: ${formatWaktu(model.tanggal)}` }),
+      el("span", { text: `${model.jumlahPartisipan} partisipan · ${model.jumlahTugas} tugas` }),
+      el("span", { text: `Mode sesi: ${model.modeLabel}` }),
+    ]),
+    el("p", { class: "cetak-draft", text: "DRAFT — wajib ditinjau manusia" }),
+  ]));
+  frag.append(el("div", { class: "cetak-disclaimer" }, [el("p", { text: model.disclaimer })]));
+
+  frag.append(el("section", {}, [
+    el("h2", { text: "Ringkasan Eksekutif" }),
+    el("div", { class: "cetak-ringkasan" }, [
+      cetakKartu("Success rate", totalSesi ? persen(berhasil, totalSesi) : "—"),
+      cetakKartu("Rata-rata waktu", angka(rataWaktu, " dtk")),
+      cetakKartu("Kepuasan", summary.rataKeseluruhan == null ? "—" : `${angka(summary.rataKeseluruhan)}/5`),
+      cetakKartu("Partisipan", String(model.partisipan.length)),
+    ]),
+  ]));
+  const narasi = summary.narrative || {};
+  for (const [kunci, judul] of [["effectiveness", "Efektivitas"], ["efficiency", "Efisiensi"], ["satisfaction", "Kepuasan"]]) {
+    const daftar = Array.isArray(narasi[kunci]) ? narasi[kunci] : [];
+    frag.append(el("section", {}, [
+      el("h3", { text: judul }),
+      el("ul", {}, daftar.length ? daftar.map((teks) => el("li", { text: teks })) : [el("li", { class: "muted", text: "Belum ada data." })]),
+    ]));
+  }
+
+  frag.append(el("section", {}, [
+    el("h2", { text: "Keberhasilan Tugas" }),
+    tabelDokumen(["Tugas", "Berhasil", "Gagal", "Total", "Rate", "Bar"], model.perTugas.map((row) => [
+      row.id, row.berhasil, row.gagal, row.total, row.rate == null ? "—" : persen(row.berhasil, row.total), bar(row.rate),
+    ])),
+  ]));
+
+  if (model.bebas) {
+    frag.append(el("section", { class: "cetak-bebas" }, [
+      el("h2", { text: "Jelajah Bebas" }),
+      el("p", { text: `${model.bebas.jumlahSesi} sesi · rata-rata durasi ${angka(model.bebas.rataDurasi, " detik")}` }),
+      tabelDokumen(["Partisipan", "Percobaan", "Mode", "Durasi", "Langkah"], model.bebas.baris.map((row) => [
+        row.kode, row.percobaan, row.mode, angka(row.waktuDetik, " dtk"), angka(row.langkah),
+      ])),
+    ]));
+  }
+
+  frag.append(el("section", {}, [
+    el("h2", { text: "Efisiensi" }),
+    tabelDokumen(["Tugas", "Rata waktu", "Rata langkah", "Temuan"], (summary.efficiency || []).map((row) => [
+      row.tugas, angka(row.rataWaktu, " dtk"), angka(row.rataLangkah), row.temuan || "—",
+    ])),
+  ]));
+
+  frag.append(el("section", {}, [
+    el("h2", { text: "Kepuasan" }),
+    tabelDokumen(["Pernyataan", "Rata-rata", "Interpretasi"], (summary.satisfaction || []).map((row) => [
+      row.pernyataan, angka(row.rata), row.interpretasi || "—",
+    ])),
+    el("p", { text: `Rata-rata keseluruhan: ${summary.rataKeseluruhan == null ? "—" : `${angka(summary.rataKeseluruhan)}/5`}` }),
+  ]));
+
+  const distribusi = Object.entries(summary.distribusiKategori || {});
+  const maks = Math.max(1, ...distribusi.map(([, jumlah]) => Number(jumlah) || 0));
+  frag.append(el("section", {}, [
+    el("h2", { text: "Distribusi Kategori Klik" }),
+    tabelDokumen(["Kategori", "Jumlah", "Bar"], distribusi.map(([kategori, jumlah]) => [
+      kategori, jumlah, bar(((Number(jumlah) || 0) / maks) * 100),
+    ])),
+    el("p", { class: "muted", text: "Kategori area-tak-berfungsi perlu ditinjau manual; sebagian berasal dari elemen prototipe yang belum aktif." }),
+  ]));
+
+  frag.append(el("section", {}, [
+    el("h2", { text: "Masalah Teratas" }),
+    el("ul", {}, (summary.masalahTeratas || []).map((item) => el("li", {
+      text: `${item.layar || "—"} — ${item.frekuensi || 0} kejadian. Rekomendasi: ${item.rekomendasi || "—"}`,
+    }))),
+  ]));
+
+  for (const partisipan of model.partisipan) {
+    const blok = el("section", { class: "cetak-partisipan" }, [
+      el("h2", { text: `Partisipan ${partisipan.kode} — ${partisipan.mode}` }),
+      el("p", { class: "cetak-baris", text: `Karakteristik: ${partisipan.karakteristik || "—"} · Pengalaman: ${partisipan.pengalaman || "—"} · Perangkat: ${[partisipan.perangkat.browser, partisipan.perangkat.os, partisipan.perangkat.layar].filter(Boolean).join(" · ") || "—"}` }),
+      el("p", { class: "cetak-baris", text: `Percobaan ke-${partisipan.percobaan} · Mulai: ${formatWaktu(partisipan.mulai)} · Selesai: ${formatWaktu(partisipan.selesai)}` }),
+    ]);
+    const barisTugas = partisipan.tugas.map((task) => [
+      task.id, task.status || "—", angka(task.waktuDetik, " dtk"), angka(task.langkah),
+      task.jalurCocok === true ? "ya" : task.jalurCocok === false ? "tidak" : "—",
+      teksInput(task.input), teksFollowUp(task.followUp),
+    ]);
+    if (partisipan.bebas) {
+      barisTugas.push([partisipan.bebas.id, "Bebas", angka(partisipan.bebas.waktuDetik, " dtk"),
+        angka(partisipan.bebas.langkah), "—", teksInput(partisipan.bebas.input), teksFollowUp(partisipan.bebas.followUp)]);
+    }
+    blok.append(tabelDokumen(["Tugas", "Status", "Waktu", "Langkah", "Jalur cocok", "Input", "Follow-up"], barisTugas));
+    if (partisipan.kuesioner.length) {
+      blok.append(tabelDokumen(["Kode", "Pernyataan", "Nilai"], partisipan.kuesioner.map((item) => [
+        item.kode, item.pernyataan, item.nilai == null ? "—" : `${item.nilai}/5`,
+      ])));
+    }
+    blok.append(el("p", { text: `Komentar: ${partisipan.komentar || "—"}` }));
+    frag.append(blok);
+  }
+
+  const pertanyaan = new Map((model.followUp?.daftar || []).map((item) => [item.kode, item.pertanyaan || item.kode]));
+  frag.append(el("section", {}, [
+    el("h2", { text: "Jawaban Lanjutan (Agregat)" }),
+    tabelDokumen(["Kode", "Pertanyaan", "Ringkasan"], Object.entries(model.followUp?.ringkas || {}).map(([kode, item]) => [
+      kode, pertanyaan.get(kode) || kode, ringkasFollowUpDokumen(item),
+    ])),
+  ]));
+
+  frag.append(el("div", { class: "cetak-watermark", "aria-hidden": "true" }, [
+    svgDari(LOGO_SVG), el("span", { text: "fig-usability-testing" }),
+  ]));
+  frag.append(el("footer", { class: "cetak-footer", text: FOOTER_CETAK }));
+  return frag;
+}
+
+async function cetakSekarang() {
+  const wadah = document.getElementById("cetakLaporan");
+  if (!wadah || !state.data) return;
+  const model = modelLaporan({
+    meta: state.data.meta || {},
+    tugas: state.data.tugas || [],
+    kuesioner: state.data.kuesioner || [],
+    followUp: state.data.followUp || [],
+    records: state.data.records || [],
+    pilihan: { partisipan: [...state.seleksi.kode], tugas: [...state.seleksi.tugas] },
+  });
+  if (!model) {
+    updateTombolCetak();
+    return;
+  }
+  wadah.textContent = "";
+  wadah.append(bangunDokumen(model));
+  const judulLama = document.title;
+  document.title = `Laporan-Usability-${namaBerkas(model.aplikasi)}-${tanggalBerkas(model.tanggal)}`;
+  try {
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    window.print();
+  } finally {
+    document.title = judulLama;
+  }
 }
 
 async function muat() {
