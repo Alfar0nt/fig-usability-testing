@@ -40,6 +40,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .tabel th { background: #f6f9fd; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; color: #43526a; }
 .tabel th button { border: 0; background: transparent; padding: 0; min-height: 0; font: inherit; color: inherit; text-transform: inherit; }
 .tabel tbody tr:hover { background: #f6f9fd; }
+.tabel tbody tr[tabindex] { cursor: pointer; }
+.tabel tbody tr[tabindex]:focus-visible { outline: 3px solid #f4a340; outline-offset: -3px; }
 .tabel .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabel .bar-sel { min-width: 110px; }
 

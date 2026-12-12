@@ -51,4 +51,14 @@ assert.match(css, /print-color-adjust\s*:\s*exact/);
 assert.match(css, /thead[^}]*table-header-group/);
 assert.match(css, /\.cetak-watermark/);
 assert.match(css, /\.cetak-footer/);
+// ---- B3: dashboard (bootstrap + Ringkasan + Per Tugas) ----
+const js = readFileSync(new URL("../public/admin.js", import.meta.url), "utf8");
+assert.match(js, /fetch\(["'`]\/api\/report/);
+assert.match(js, /data-tab/);
+assert.match(js, /data-panel/);
+assert.match(js, /data-tugas-id/);
+assert.match(js, /textContent/);
+const innerHtml = [...js.matchAll(/\.innerHTML\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim());
+assert.ok(innerHtml.every((v) => v === "LOGO_SVG"), "satu-satunya innerHTML sah: = LOGO_SVG");
+assert.doesNotMatch(js, /insertAdjacentHTML|outerHTML|document\.write|new Function|eval\(/);
 console.log("OK check-admin-logic");
