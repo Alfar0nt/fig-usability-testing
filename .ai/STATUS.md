@@ -367,7 +367,13 @@ Plan: `.ai/IMPLEMENTATION-PLAN.md` → FASE 6.
 
 ### Worker 1 — server (`feat/report-server`, `wt-6-server`)
 
-_(diisi Worker 1: hasil `GET /api/report`, shell `/admin`, suite)_
+| Task | Status | Bukti |
+|------|--------|-------|
+| A1 `GET /api/report` + gating token penguji | selesai | `49c62fc`; `tugas = config.tugas.items` penuh; `/api/report` masuk `ruteAdmin` (401 tanpa token, 401 token peserta, 200 token admin) |
+| A2 shell `/admin` (`#laporanApp`, `#cetakLaporan`, `admin.js`, `admin.css`) | selesai | `60ae9bf`; `links`/`Tautan sesi`/3 tautan mode/`/admin.csv`/publik `t=ADM`+per-slot tetap utuh |
+| A3 verifikasi suite | selesai | `OK check` + `OK check-map`; `git status --short` bersih |
+
+Blokir: nol. Catatan: `public/admin.js`/`.css` dan `public/logic.js` helper Fase 6 milik Worker B — belum ada di worktree ini (sah, tes hanya memeriksa string shell).
 
 ### Worker 2 — dashboard (`feat/report-dashboard`, `wt-6-dashboard`)
 
