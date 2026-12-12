@@ -277,6 +277,10 @@ assert.match(htmlPub, /t=ADM/);
 assert.match(htmlPub, /P1/);
 assert.match(adminHtml, /Tautan sesi/); // regresi: perilaku lama
 assert.doesNotMatch(adminHtml, /trycloudflare/);
+assert.match(adminHtml, /id=["']laporanApp["']/);
+assert.match(adminHtml, /id=["']cetakLaporan["']/);
+assert.match(adminHtml, /\/public\/admin\.js/);
+assert.match(adminHtml, /\/public\/admin\.css/);
 const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
 assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
