@@ -219,7 +219,7 @@ export function createServer({ resultsPath, prototypeDir = "public", configPath 
         const token = parseToken(req, url);
         const tokenSah = Boolean(token) && (token === publik.tokenAdmin || publik.tokenSesi.has(token));
         if (tokenSah && url.searchParams.has("t")) res.setHeader("set-cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`);
-        const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary";
+        const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary" || pathname === "/api/report";
         if (ruteAdmin && token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });
       }
       if (pathname === "/api/whoami" && req.method === "GET") {
@@ -231,6 +231,25 @@ export function createServer({ resultsPath, prototypeDir = "public", configPath 
       }
       if (pathname === "/api/config" && req.method === "GET") return sendJson(res, 200, config);
       if (pathname === "/api/prototype" && req.method === "GET") return sendJson(res, 200, prototypeMap);
+      if (pathname === "/api/report" && req.method === "GET") {
+        await writeChain;
+        const records = await readRecords();
+        return sendJson(res, 200, {
+          meta: {
+            aplikasi: config.aplikasi,
+            deskripsi: config.deskripsi,
+            jumlahPartisipan: slotPeserta(config).length,
+            modeDefault: config.modeSesi || "expert",
+            tanggal: new Date().toISOString(),
+            publik: publicMode,
+          },
+          tugas: config.tugas?.items || [],
+          kuesioner: config.kuesioner?.items || [],
+          followUp: config.followUp || [],
+          records,
+          summary: summaryFor(records),
+        });
+      }
       if (pathname === "/api/state" && req.method === "GET") {
         const records = await readRecords();
         if (publicMode) {
