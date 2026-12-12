@@ -115,7 +115,6 @@ function renderCsv(records, summary) {
 }
 export function renderAdmin(records, summary, port = 8080, publik = null) {
   const base = lanBaseUrl(port);
-  const rows = summary.observation.map((row) => `<tr><td>${escapeHtml(row.partisipan)}</td><td>${escapeHtml(row.tugas)}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.waktu ?? "-")}</td><td>${escapeHtml(row.langkah ?? "-")}</td><td>${escapeHtml(row.kesalahan)}</td><td>${escapeHtml(row.modeSesi || "-")}</td></tr>`).join("");
   let links = `<p>Tautan sesi: <a href="${base}/?mode=pemula">pemula</a> · <a href="${base}/?mode=expert">expert</a> · <a href="${base}/?mode=freeroam">jelajah bebas</a></p>`;
   if (publik) {
     if (publik.base) {
@@ -125,7 +124,7 @@ export function renderAdmin(records, summary, port = 8080, publik = null) {
       links = "<p>Menunggu URL tunnel...</p>";
     }
   }
-  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}pre{background:#f4f6f9;padding:.5rem;overflow:auto}</style><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><table><thead><tr><th>Partisipan</th><th>Tugas</th><th>Status</th><th>Waktu (detik)</th><th>Langkah</th><th>Kesalahan</th><th>Mode sesi</th></tr></thead><tbody>${rows || "<tr><td colspan=7>Belum ada data.</td></tr>"}</tbody></table><h2>Distribusi klik</h2><pre>${escapeHtml(JSON.stringify(summary.distribusiKategori, null, 2))}</pre><p>${records.length} sesi</p></body></html>`;
+  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Hasil — DRAFT</title><style>body{max-width:1100px;margin:auto;padding:1rem;font-family:system-ui,sans-serif}</style><link rel="stylesheet" href="/public/admin.css"><body><h1>Hasil Usability (DRAFT)</h1><p>Area-tak-berfungsi perlu ditinjau manual.</p>${links}<p><a href="/">Harness</a> · <a href="/admin.csv">Unduh CSV</a></p><div id="laporanApp"></div><div id="cetakLaporan" aria-hidden="true"></div><script type="module" src="/public/admin.js"></script></body></html>`;
 }
 
 export function barisTautanSlot(base, token, kode) {
@@ -219,7 +218,7 @@ export function createServer({ resultsPath, prototypeDir = "public", configPath 
         const token = parseToken(req, url);
         const tokenSah = Boolean(token) && (token === publik.tokenAdmin || publik.tokenSesi.has(token));
         if (tokenSah && url.searchParams.has("t")) res.setHeader("set-cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`);
-        const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary";
+        const ruteAdmin = pathname === "/admin" || pathname === "/admin.csv" || pathname === "/api/summary" || pathname === "/api/report";
         if (ruteAdmin && token !== publik.tokenAdmin) return sendJson(res, 401, { error: "Perlu token penguji." });
       }
       if (pathname === "/api/whoami" && req.method === "GET") {
@@ -231,6 +230,25 @@ export function createServer({ resultsPath, prototypeDir = "public", configPath 
       }
       if (pathname === "/api/config" && req.method === "GET") return sendJson(res, 200, config);
       if (pathname === "/api/prototype" && req.method === "GET") return sendJson(res, 200, prototypeMap);
+      if (pathname === "/api/report" && req.method === "GET") {
+        await writeChain;
+        const records = await readRecords();
+        return sendJson(res, 200, {
+          meta: {
+            aplikasi: config.aplikasi,
+            deskripsi: config.deskripsi,
+            jumlahPartisipan: slotPeserta(config).length,
+            modeDefault: config.modeSesi || "expert",
+            tanggal: new Date().toISOString(),
+            publik: publicMode,
+          },
+          tugas: config.tugas?.items || [],
+          kuesioner: config.kuesioner?.items || [],
+          followUp: config.followUp || [],
+          records,
+          summary: summaryFor(records),
+        });
+      }
       if (pathname === "/api/state" && req.method === "GET") {
         const records = await readRecords();
         if (publicMode) {

@@ -277,6 +277,10 @@ assert.match(htmlPub, /t=ADM/);
 assert.match(htmlPub, /P1/);
 assert.match(adminHtml, /Tautan sesi/); // regresi: perilaku lama
 assert.doesNotMatch(adminHtml, /trycloudflare/);
+assert.match(adminHtml, /id=["']laporanApp["']/);
+assert.match(adminHtml, /id=["']cetakLaporan["']/);
+assert.match(adminHtml, /\/public\/admin\.js/);
+assert.match(adminHtml, /\/public\/admin\.css/);
 const agentsDoc = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
 assert.match(agentsDoc, /mode sesi default/i);
 assert.match(agentsDoc, /posisi panel/i);
@@ -332,6 +336,12 @@ try {
   assert.equal(response.status, 200);
   assert.equal(JSON.parse(await readFile(path.join(dataDir, "summary.json"), "utf8")).successRate.length, 2);
   assert.ok((await readFile(path.join(dataDir, "laporan.md"), "utf8")).includes("DRAFT"));
+  const report = await (await fetch(`${base}/api/report`)).json();
+  assert.equal(report.meta.aplikasi, "Fixture aplikasi");
+  assert.equal(report.tugas[0].skenario, "Buka tujuan.");      // wajib penuh, bukan contextFrom
+  assert.equal(report.kuesioner[0].kode, "S1");
+  assert.ok(Array.isArray(report.records));
+  assert.ok(Array.isArray(report.summary.successRate));
   assert.deepEqual(parseArgs(["--demo"]), { demo: true, publicMode: false, port: 8080, prototypeDir: "demo", configPath: "demo/config.json" });
   const emptyMap = path.join(tempDir, "empty-map.json");
   await writeFile(emptyMap, JSON.stringify({ frames: [{ id: 1, hotspots: [] }], tasks: [], viewBox: { width: 1440, height: 900 } }));
@@ -392,6 +402,9 @@ assert.equal((await fetch(`${pbase}/admin.csv?t=${pub.publik.tokenAdmin}`)).stat
 // token peserta TIDAK boleh membuka rute penguji
 const t1 = [...pub.publik.tokenSesi.entries()].find(([, kode]) => kode === "P1")[0];
 assert.equal((await fetch(`${pbase}/admin?t=${t1}`)).status, 401);
+assert.equal((await fetch(`${pbase}/api/report`)).status, 401);
+assert.equal((await fetch(`${pbase}/api/report?t=${t1}`)).status, 401);            // token peserta
+assert.equal((await fetch(`${pbase}/api/report?t=${pub.publik.tokenAdmin}`)).status, 200);
 pub.setPublicBase("https://uji.trycloudflare.com");
 const adminPub = await (await fetch(`${pbase}/admin?t=${pub.publik.tokenAdmin}`)).text();
 assert.match(adminPub, /mode=freeroam/);
