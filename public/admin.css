@@ -33,6 +33,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .kartu { background: #fff; border: 1px solid #d9e0e8; border-left: 4px solid #155eef; border-radius: .55rem; padding: .6rem .75rem; }
 .kartu .angka { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kartu .label { color: #59677a; font-size: .8rem; }
+.kartu .nilai { font-weight: 650; overflow-wrap: anywhere; }
 .kartu.bebas { border-left-color: #f4a340; }
 
 .tabel { width: 100%; border-collapse: collapse; font-size: .88rem; }

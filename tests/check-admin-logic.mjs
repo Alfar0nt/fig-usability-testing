@@ -61,4 +61,8 @@ assert.match(js, /textContent/);
 const innerHtml = [...js.matchAll(/\.innerHTML\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim());
 assert.ok(innerHtml.every((v) => v === "LOGO_SVG"), "satu-satunya innerHTML sah: = LOGO_SVG");
 assert.doesNotMatch(js, /insertAdjacentHTML|outerHTML|document\.write|new Function|eval\(/);
+// ---- B4: tab Per Partisipan (master-detail) ----
+assert.match(js, /data-kode/);
+assert.match(js, /detailPartisipan/);
+assert.match(js, /namaMode/);
 console.log("OK check-admin-logic");

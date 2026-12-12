@@ -428,8 +428,128 @@ function renderPerTugas(panel) {
   panel.append(el("div", { class: "dua-kolom" }, [sidebar, konten]));
 }
 
+function kartuInfo(label, nilai) {
+  return el("div", { class: "kartu" }, [
+    el("div", { class: "nilai", text: nilai || "—" }),
+    el("div", { class: "label", text: label }),
+  ]);
+}
+
+function formatWaktu(iso) {
+  if (!iso) return "—";
+  const tanggal = new Date(iso);
+  return Number.isNaN(tanggal.getTime())
+    ? String(iso)
+    : tanggal.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function kartuTugasDetail(kartu) {
+  const wadah = el("div", { class: "kartu-tugas" }, [
+    el("h4", {}, [el("span", { text: kartu.id }), " ", badge(kartu.status || "—")]),
+    el("div", { class: "baris", text: `Waktu: ${angka(kartu.waktuDetik, " dtk")} · Langkah: ${angka(kartu.langkah)} · Selesai via: ${kartu.selesaiVia || "—"}` }),
+    el("div", { class: "baris", text: `Jalur cocok: ${kartu.jalurCocok === true ? "ya" : kartu.jalurCocok === false ? "tidak" : "—"}` }),
+  ]);
+  if (Array.isArray(kartu.input) && kartu.input.length) {
+    wadah.append(el("div", { class: "baris" }, [
+      el("span", { text: "Input: " }),
+      el("span", { class: "input-nilai", text: teksInput(kartu.input) }),
+    ]));
+  }
+  const followUp = teksFollowUp(kartu.followUp);
+  if (followUp !== "—") wadah.append(el("div", { class: "baris", text: `Follow-up: ${followUp}` }));
+  const kategori = Object.entries(kartu.kesalahan || {});
+  if (!kategori.length) {
+    wadah.append(el("div", { class: "baris muted", text: "Kesalahan klik: tidak ada" }));
+  } else {
+    const ul = el("ul", { class: "baris" });
+    for (const [nama, detail] of kategori) {
+      ul.append(el("li", { text: `${nama}: ${detail.jumlah}× (${detail.layar.join(", ") || "layar tidak diketahui"})` }));
+    }
+    wadah.append(el("div", { class: "baris", text: "Kesalahan klik:" }), ul);
+  }
+  return wadah;
+}
+
 function renderPerPartisipan(panel) {
-  panel.append(el("section", { class: "panel" }, [el("p", { class: "muted", text: "Muat ulang untuk melihat detail partisipan." })]));
+  const daftar = sesi().filter((sesiItem) => modeCocok(sesiItem.mode_sesi || "")
+    && cariCocok(sesiItem.kode, sesiItem.karakteristik, sesiItem.pengalaman)
+    && (!state.filter.status || (sesiItem.tugas || []).some((task) => task.id !== "BEBAS" && statusCocok(task.status))));
+  if (!state.kode || !daftar.some((sesiItem) => sesiItem.kode === state.kode)) state.kode = daftar[0]?.kode || null;
+
+  const sidebar = el("aside", { class: "sidebar" });
+  if (!daftar.length) sidebar.append(el("p", { class: "muted", text: "Tidak ada partisipan cocok filter." }));
+  for (const sesiItem of daftar) {
+    sidebar.append(el("button", {
+      class: `daftar-item${sesiItem.kode === state.kode ? " aktif" : ""}`,
+      type: "button", "data-kode": sesiItem.kode,
+      onclick: () => { state.kode = sesiItem.kode; renderAktif(); },
+    }, [
+      el("strong", { text: sesiItem.kode }),
+      el("span", { class: "sub", text: `${namaMode(sesiItem.mode_sesi)} · percobaan ${Number(sesiItem.percobaan) || 1}` }),
+    ]));
+  }
+
+  const record = daftar.find((sesiItem) => sesiItem.kode === state.kode);
+  const konten = el("section", { class: "panel" });
+  if (!record) {
+    konten.append(el("p", { class: "muted", text: "Pilih partisipan di kiri." }));
+    panel.append(el("div", { class: "dua-kolom" }, [sidebar, konten]));
+    return;
+  }
+  const detail = detailPartisipan(record, state.data?.tugas || [], state.data?.kuesioner || []);
+  const index = daftar.findIndex((sesiItem) => sesiItem.kode === state.kode);
+  const navigasi = el("div", { class: "pilih-aksi" }, [
+    el("button", {
+      type: "button", text: "← Sebelumnya", disabled: index <= 0,
+      onclick: () => { state.kode = daftar[index - 1].kode; renderAktif(); },
+    }),
+    el("button", {
+      type: "button", text: "Berikutnya →", disabled: index >= daftar.length - 1,
+      onclick: () => { state.kode = daftar[index + 1].kode; renderAktif(); },
+    }),
+  ]);
+  konten.append(el("h2", { text: `Partisipan ${detail.kode}` }), navigasi);
+
+  konten.append(el("div", { class: "grid-kartu" }, [
+    kartuInfo("Mode sesi", detail.mode),
+    kartuInfo("Percobaan", `ke-${detail.percobaan}`),
+    kartuInfo("Karakteristik", detail.karakteristik),
+    kartuInfo("Pengalaman", detail.pengalaman),
+    kartuInfo("Perangkat", [detail.perangkat.browser, detail.perangkat.os, detail.perangkat.layar].filter(Boolean).join(" · ")),
+    kartuInfo("Mulai", formatWaktu(detail.mulai)),
+    kartuInfo("Selesai", formatWaktu(detail.selesai)),
+    kartuInfo("Bantuan sorot klik", detail.bantuan.sorotKlik ? `${detail.bantuan.sorotKlikKali}×` : "tidak dipakai"),
+  ]));
+
+  konten.append(el("h3", { text: "Tugas" }));
+  if (!detail.tugas.length) konten.append(el("p", { class: "muted", text: "Tidak ada tugas terpilih atau tercatat pada sesi terakhir." }));
+  for (const kartu of detail.tugas) konten.append(kartuTugasDetail(kartu));
+
+  if (detail.bebas) {
+    konten.append(el("h3", { text: "Jelajah bebas" }));
+    konten.append(kartuTugasDetail(detail.bebas));
+  }
+
+  konten.append(el("h3", { text: "Kuesioner" }));
+  if (!detail.kuesioner.length) {
+    konten.append(el("p", { class: "muted", text: "Belum ada kuesioner." }));
+  } else {
+    const tabel = el("table", { class: "tabel" });
+    const tbody = el("tbody");
+    for (const item of detail.kuesioner) {
+      tbody.append(el("tr", {}, [
+        el("td", { text: item.kode }),
+        el("td", { text: item.pernyataan }),
+        el("td", { class: "num", text: item.nilai == null ? "—" : `${item.nilai}/5` }),
+      ]));
+    }
+    tabel.append(tbody);
+    konten.append(tabel);
+  }
+
+  konten.append(el("h3", { text: "Komentar" }));
+  konten.append(el("p", { text: detail.komentar || "Tidak ada komentar." }));
+  panel.append(el("div", { class: "dua-kolom" }, [sidebar, konten]));
 }
 
 function bukaPilihan() {
