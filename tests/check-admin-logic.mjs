@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pilihSesi, sesiTerakhirPerKode, urutkan, namaMode, persen, detailPartisipan, ringkasPerTugas, modelLaporan } from "../public/logic.js";
 
 const R = [
@@ -41,4 +42,13 @@ assert.equal(model.modeLabel, "pemula"); // mode percobaan terakhir P1
 assert.equal(model.jumlahPartisipan, 1);
 // Seleksi kosong = null, BUKAN "semua" (cegah bocor data).
 assert.equal(modelLaporan({ meta: {}, tugas: [{ id: "T1" }], kuesioner: [], followUp: [], records: R, pilihan: { partisipan: [], tugas: ["T1"] } }), null);
+// ---- B2: gaya dashboard + cetak ----
+const css = readFileSync(new URL("../public/admin.css", import.meta.url), "utf8");
+assert.match(css, /@media print/);
+assert.match(css, /@page/);
+assert.match(css, /#cetakLaporan/);
+assert.match(css, /print-color-adjust\s*:\s*exact/);
+assert.match(css, /thead[^}]*table-header-group/);
+assert.match(css, /\.cetak-watermark/);
+assert.match(css, /\.cetak-footer/);
 console.log("OK check-admin-logic");
