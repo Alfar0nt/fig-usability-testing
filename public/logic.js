@@ -354,3 +354,232 @@ export function computeSummary(input, konteks) {
     ringkasFollowUp: ringkasFollowUp(sessions, konteks?.followUp),
   };
 }
+
+// ---- Dashboard reporting (Fase 6) ----
+
+const LABEL_MODE = { pemula: "pemula", expert: "expert", freeroam: "jelajah bebas" };
+const URUTAN_MODE = ["pemula", "expert", "freeroam"];
+const FOOTER_LAPORAN = "with ♥ Dhiar Harianto · github.com/Alfar0nt/fig-usability-testing · DRAFT — wajib ditinjau manusia";
+const DISCLAIMER_LAPORAN = "Laporan ini dihasilkan otomatis oleh fig-usability-testing dari data sesi yang direkam. "
+  + "Angka dan narasi bersifat DRAFT dan wajib ditinjau penguji manusia sebelum dijadikan dasar keputusan. "
+  + "Kategori \"area-tak-berfungsi\" dapat berasal dari elemen prototipe yang belum aktif, bukan semata kebingungan partisipan. "
+  + "Laporan ini bukan pengganti evaluasi ahli dan tidak memuat kesimpulan final.";
+
+export function pilihSesi(records, { partisipan, tugas } = {}) {
+  const kode = Array.isArray(partisipan) && partisipan.length ? new Set(partisipan.map(String)) : null;
+  const ids = Array.isArray(tugas) && tugas.length ? new Set(tugas.map(String)) : null;
+  return (Array.isArray(records) ? records : [])
+    .filter((sesi) => sesi && (!kode || kode.has(String(sesi.kode))))
+    .map((sesi) => {
+      const daftar = Array.isArray(sesi.tugas) ? sesi.tugas : [];
+      if (!ids) return { ...sesi, tugas: daftar.slice() };
+      return { ...sesi, tugas: daftar.filter((item) => item && (ids.has(String(item.id)) || item.id === "BEBAS")) };
+    });
+}
+
+export function sesiTerakhirPerKode(records) {
+  const byCode = new Map();
+  for (const sesi of Array.isArray(records) ? records : []) {
+    if (!sesi || typeof sesi.kode !== "string") continue;
+    const sebelumnya = byCode.get(sesi.kode);
+    if (!sebelumnya || (Number(sesi.percobaan) || 1) > (Number(sebelumnya.percobaan) || 1)) byCode.set(sesi.kode, sesi);
+  }
+  return [...byCode.values()].sort((a, b) => String(a.kode).localeCompare(String(b.kode), "id"));
+}
+
+function nilaiKosong(value) {
+  return value == null || value === "" || (typeof value === "number" && !Number.isFinite(value));
+}
+
+export function urutkan(rows, kunci, arah = "asc") {
+  const turun = arah === "desc";
+  return (Array.isArray(rows) ? rows : [])
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const va = a.row?.[kunci];
+      const vb = b.row?.[kunci];
+      const ea = nilaiKosong(va);
+      const eb = nilaiKosong(vb);
+      if (ea && eb) return a.index - b.index;
+      if (ea) return 1;
+      if (eb) return -1;
+      const na = Number(va);
+      const nb = Number(vb);
+      const hasil = Number.isFinite(na) && Number.isFinite(nb) && typeof va !== "boolean" && typeof vb !== "boolean"
+        ? na - nb
+        : String(va).localeCompare(String(vb), "id");
+      if (!hasil) return a.index - b.index;
+      return turun ? -hasil : hasil;
+    })
+    .map((entry) => entry.row);
+}
+
+export function namaMode(mode) {
+  return LABEL_MODE[normalisasiNama(mode)] || "—";
+}
+
+export function persen(bagian, total) {
+  const nilai = Number(bagian);
+  const jumlah = Number(total);
+  if (!Number.isFinite(jumlah) || jumlah <= 0 || !Number.isFinite(nilai)) return "—";
+  return `${Math.min(100, Math.max(0, Math.round((nilai / jumlah) * 100)))}%`;
+}
+
+function ringkasKesalahan(task) {
+  const kategori = {};
+  for (const error of Array.isArray(task?.kesalahan_hambatan) ? task.kesalahan_hambatan : []) {
+    const nama = error?.kategori_klik || kategoriKlik(error?.jarak_hotspot_px);
+    if (!kategori[nama]) kategori[nama] = { jumlah: 0, layar: [] };
+    kategori[nama].jumlah++;
+    if (error?.layar && !kategori[nama].layar.includes(error.layar)) kategori[nama].layar.push(error.layar);
+  }
+  return kategori;
+}
+
+function kartuTugas(config, task) {
+  return {
+    id: task?.id ?? config?.id,
+    skenario: config?.skenario || "",
+    role: config?.role || task?.role || "",
+    indikator: config?.indikator || "",
+    batasan: config?.batasan || "",
+    status: task?.status || "",
+    selesaiVia: task?.selesai_via || "",
+    waktuDetik: task?.waktu_detik ?? null,
+    langkah: task?.jumlah_langkah ?? null,
+    jalurCocok: task?.jalur_cocok ?? null,
+    input: Array.isArray(task?.input) ? task.input : [],
+    followUp: task?.follow_up || {},
+    kesalahan: ringkasKesalahan(task),
+    jumlahKesalahan: Number(task?.jumlah_kesalahan) || 0,
+  };
+}
+
+export function detailPartisipan(record, tugas, kuesioner) {
+  const sesi = record || {};
+  const daftar = Array.isArray(sesi.tugas) ? sesi.tugas : [];
+  const config = Array.isArray(tugas) ? tugas.filter((item) => item && item.id !== "BEBAS") : [];
+  const kartu = [];
+  for (const item of config) {
+    const task = daftar.find((entry) => entry && String(entry.id) === String(item.id));
+    if (task) kartu.push(kartuTugas(item, task));
+  }
+  const bebasTask = daftar.find((entry) => entry && entry.id === "BEBAS");
+  const perangkat = sesi.perangkat && typeof sesi.perangkat === "object" ? sesi.perangkat : {};
+  const bantuan = sesi.bantuan && typeof sesi.bantuan === "object" ? sesi.bantuan : {};
+  return {
+    kode: sesi.kode || "",
+    karakteristik: sesi.karakteristik || "",
+    pengalaman: sesi.pengalaman || "",
+    perangkat: {
+      browser: perangkat.browser || "",
+      os: perangkat.os || "",
+      layar: perangkat.layar || "",
+    },
+    mulai: sesi.mulai || "",
+    selesai: sesi.selesai || "",
+    mode: namaMode(sesi.mode_sesi),
+    percobaan: Number(sesi.percobaan) || 1,
+    tugas: kartu,
+    bebas: bebasTask ? kartuTugas({ id: "BEBAS", skenario: "Jelajah bebas" }, bebasTask) : null,
+    kuesioner: (Array.isArray(kuesioner) ? kuesioner : []).map((item) => ({
+      kode: item.kode,
+      pernyataan: item.pernyataan || item.kode,
+      nilai: sesi.kuesioner?.[item.kode] ?? null,
+    })),
+    komentar: typeof sesi.komentar === "string" ? sesi.komentar : "",
+    bantuan: { sorotKlik: Boolean(bantuan.sorotKlik), sorotKlikKali: Number(bantuan.sorotKlikKali) || 0 },
+  };
+}
+
+function barisPerTugas(summary, tugas) {
+  const rate = new Map((summary?.successRate || []).map((row) => [String(row.tugas), row]));
+  const efisiensi = new Map((summary?.efficiency || []).map((row) => [String(row.tugas), row]));
+  const observation = summary?.observation || [];
+  const hasil = [];
+  for (const item of Array.isArray(tugas) ? tugas : []) {
+    if (!item || item.id === "BEBAS") continue;
+    const id = String(item.id);
+    const r = rate.get(id) || { berhasil: 0, gagal: 0, total: 0, rate: null };
+    const e = efisiensi.get(id) || {};
+    const rows = observation.filter((row) => String(row.tugas) === id);
+    hasil.push({
+      id: item.id,
+      skenario: item.skenario || "",
+      role: item.role || "",
+      berhasil: r.berhasil,
+      gagal: r.gagal,
+      total: r.total,
+      rate: r.rate,
+      rataWaktu: e.rataWaktu ?? null,
+      rataLangkah: e.rataLangkah ?? null,
+      jalurCocok: rows.filter((row) => row.jalurCocok === true).length,
+      kesalahan: rows.filter((row) => row.kesalahan !== "-").length,
+    });
+  }
+  return hasil;
+}
+
+export function ringkasPerTugas(records, tugas) {
+  const daftar = (Array.isArray(tugas) ? tugas : []).filter((item) => item && item.id !== "BEBAS");
+  const summary = computeSummary(records, { tasks: daftar.map(({ id }) => ({ id })) });
+  return barisPerTugas(summary, daftar);
+}
+
+function labelModeSeleksi(sessions) {
+  const ada = [...new Set((sessions || []).map((sesi) => namaMode(sesi?.mode_sesi)).filter((label) => label !== "—"))];
+  if (!ada.length) return "—";
+  if (ada.length === 1) return ada[0];
+  return `campuran (${URUTAN_MODE.map((mode) => namaMode(mode)).filter((label) => ada.includes(label)).join(", ")})`;
+}
+
+function agregatBebas(sessions) {
+  const baris = [];
+  for (const sesi of sessions || []) {
+    for (const task of sesi.tugas || []) {
+      if (task?.id !== "BEBAS") continue;
+      baris.push({
+        kode: sesi.kode,
+        percobaan: Number(sesi.percobaan) || 1,
+        mode: namaMode(sesi.mode_sesi),
+        waktuDetik: task.waktu_detik ?? null,
+        langkah: task.jumlah_langkah ?? null,
+        jumlahKesalahan: task.jumlah_kesalahan ?? null,
+      });
+    }
+  }
+  if (!baris.length) return null;
+  const waktu = baris.map((entry) => Number(entry.waktuDetik)).filter(Number.isFinite);
+  return {
+    jumlahSesi: baris.length,
+    rataDurasi: waktu.length ? round(waktu.reduce((total, nilai) => total + nilai, 0) / waktu.length) : null,
+    baris,
+  };
+}
+
+export function modelLaporan({ meta = {}, tugas = [], kuesioner = [], followUp = [], records = [], pilihan } = {}) {
+  const partisipan = Array.isArray(pilihan?.partisipan) ? pilihan.partisipan.map(String) : [];
+  const ids = Array.isArray(pilihan?.tugas) ? pilihan.tugas.map(String) : [];
+  if (!partisipan.length || !ids.length) return null;
+  const config = (Array.isArray(tugas) ? tugas : []).filter((item) => item && ids.includes(String(item.id)));
+  if (!config.length) return null;
+  const terpilih = pilihSesi(sesiTerakhirPerKode(pilihSesi(records, { partisipan })), { tugas: ids });
+  const konteks = { tasks: config.map(({ id }) => ({ id })), kuesioner, followUp };
+  const summary = computeSummary(terpilih, konteks);
+  return {
+    judul: `Laporan Usability — ${meta.aplikasi || "—"}`,
+    aplikasi: meta.aplikasi || "—",
+    deskripsi: meta.deskripsi || "",
+    tanggal: meta.tanggal || "",
+    modeLabel: labelModeSeleksi(terpilih),
+    jumlahPartisipan: partisipan.length,
+    jumlahTugas: config.length,
+    disclaimer: DISCLAIMER_LAPORAN,
+    footer: FOOTER_LAPORAN,
+    ringkasan: summary,
+    perTugas: barisPerTugas(summary, config),
+    bebas: agregatBebas(terpilih),
+    partisipan: terpilih.map((sesi) => detailPartisipan(sesi, config, kuesioner)),
+    followUp: { daftar: Array.isArray(followUp) ? followUp : [], ringkas: summary.ringkasFollowUp },
+  };
+}

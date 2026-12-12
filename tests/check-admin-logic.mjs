@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { pilihSesi, sesiTerakhirPerKode, urutkan, namaMode, persen, detailPartisipan, ringkasPerTugas, modelLaporan } from "../public/logic.js";
+
+const R = [
+  { kode: "P1", percobaan: 1, mode_sesi: "expert", tugas: [{ id: "T1", status: "Berhasil" }, { id: "T2", status: "Gagal" }] },
+  { kode: "P1", percobaan: 2, mode_sesi: "pemula", tugas: [{ id: "T1", status: "Berhasil" }] },
+  { kode: "P2", percobaan: 1, mode_sesi: "freeroam", tugas: [{ id: "T1", status: "Gagal" }, { id: "BEBAS", status: "Bebas", waktu_detik: 9 }] },
+  { kode: "P3", tugas: [{ id: "T1", status: "Berhasil" }] }, // rekaman lama: tanpa mode_sesi/percobaan
+];
+const sebelum = structuredClone(R);
+assert.equal(pilihSesi(R, { partisipan: ["P1"] }).length, 2);
+// BEBAS WAJIB dipertahankan walau filter tugas diisi.
+assert.deepEqual(pilihSesi(R, { tugas: ["T1"] }).find((s) => s.kode === "P2").tugas.map((t) => t.id), ["T1", "BEBAS"]);
+assert.deepEqual(R, sebelum); // tak termutasi
+assert.deepEqual(sesiTerakhirPerKode(R).map((s) => `${s.kode}#${s.percobaan || 1}`), ["P1#2", "P2#1", "P3#1"]);
+assert.deepEqual(urutkan([{ n: 2 }, { n: 1 }, { n: null }], "n", "asc").map((r) => r.n), [1, 2, null]);
+assert.deepEqual(urutkan([{ n: 2 }, { n: 1 }], "n", "desc").map((r) => r.n), [2, 1]);
+assert.equal(namaMode("freeroam"), "jelajah bebas");
+assert.equal(namaMode(undefined), "—");
+assert.equal(persen(1, 4), "25%");
+assert.equal(persen(5, 4), "100%"); // clamp
+assert.equal(persen(0, 0), "—");
+const d = detailPartisipan(R[1], [{ id: "T1", skenario: "A" }, { id: "T2", skenario: "B" }], [{ kode: "S1", pernyataan: "x" }]);
+assert.equal(d.kode, "P1");
+assert.deepEqual(d.tugas.map((t) => t.id), ["T1"]); // hanya tugas yang ada
+assert.equal(d.bebas, null);
+const db = detailPartisipan(R[2], [{ id: "T1", skenario: "A" }], []);
+assert.equal(db.bebas.id, "BEBAS");
+assert.deepEqual(db.tugas.map((t) => t.id), ["T1"]); // BEBAS tidak dobel
+const subset = pilihSesi(R, { partisipan: ["P2"], tugas: ["T1"] });
+assert.equal(ringkasPerTugas(subset, [{ id: "T1", skenario: "A" }]).some((r) => r.id === "BEBAS"), false);
+const lama = detailPartisipan(R[3], [{ id: "T1", skenario: "A" }], []);
+assert.equal(lama.mode, "—");
+assert.deepEqual(lama.tugas[0].input, []);
+const model = modelLaporan({ meta: { aplikasi: "X" }, tugas: [{ id: "T1", skenario: "A" }], kuesioner: [], followUp: [], records: R, pilihan: { partisipan: ["P1"], tugas: ["T1"] } });
+assert.match(model.footer, /Dhiar Harianto/);
+assert.match(model.footer, /Alfar0nt\/fig-usability-testing/);
+assert.match(model.disclaimer, /DRAFT/);
+assert.deepEqual(model.partisipan.map((p) => p.kode), ["P1"]);
+assert.equal(model.modeLabel, "pemula"); // mode percobaan terakhir P1
+assert.equal(model.jumlahPartisipan, 1);
+// Seleksi kosong = null, BUKAN "semua" (cegah bocor data).
+assert.equal(modelLaporan({ meta: {}, tugas: [{ id: "T1" }], kuesioner: [], followUp: [], records: R, pilihan: { partisipan: [], tugas: ["T1"] } }), null);
+console.log("OK check-admin-logic");
