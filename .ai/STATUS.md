@@ -359,3 +359,16 @@ per slot.
 5. `PANDUAN-SETUP` "Uji jalur publik" menyebut `/admin` "menampilkan keduanya" → jadi "ketiganya".
 
 Suite setelah perubahan: `OK check`, `OK check-map`.
+
+## FASE 6 — Dashboard reporting interaktif + Export PDF (2026-12-12)
+
+Spec: `docs/specs/2026-12-12-reporting-dashboard-export-pdf-design.md`
+Plan: `.ai/IMPLEMENTATION-PLAN.md` → FASE 6.
+
+### Worker 1 — server (`feat/report-server`, `wt-6-server`)
+
+_(diisi Worker 1: hasil `GET /api/report`, shell `/admin`, suite)_
+
+### Worker 2 — dashboard (`feat/report-dashboard`, `wt-6-dashboard`)
+
+_(diisi Worker 2: helper `logic.js`, `admin.js`, `admin.css`, `check-admin-logic.mjs`)_
