@@ -377,4 +377,24 @@ Blokir: nol. Catatan: `public/admin.js`/`.css` dan `public/logic.js` helper Fase
 
 ### Worker 2 — dashboard (`feat/report-dashboard`, `wt-6-dashboard`)
 
-_(diisi Worker 2: helper `logic.js`, `admin.js`, `admin.css`, `check-admin-logic.mjs`)_
+| Task | Status | Bukti |
+|---|---|---|
+| B1 Helper murni + tes | selesai | `pilihSesi` (BEBAS dipertahankan), `sesiTerakhirPerKode`, `urutkan`, `namaMode`, `persen`, `detailPartisipan` (`bebas` objek/`null`), `ringkasPerTugas(records,tugas)` tanpa `summary`, `modelLaporan` (`null` bila seleksi kosong, `sesiTerakhirPerKode` sebelum filter). Commit `be67156`. |
+| B2 `admin.css` dashboard + cetak | selesai | `@page` A4, `@media print`, `#cetakLaporan`, `print-color-adjust: exact`, `thead` header-group, `.cetak-watermark`/`.cetak-footer` `position: fixed`, responsif 900/480px. Commit `2d73647`. |
+| B3 `admin.js` Ringkasan + Per Tugas | selesai | `fetch("/api/report")`, tab `[data-tab]`/panel, sidebar `[data-tugas-id]`, tabel respons `[data-tabel="respons"]` + sort/filter, blok Jelajah Bebas, blok 401. Semua teks data via `textContent`; satu `innerHTML = LOGO_SVG`. Commit `2bdd465`. |
+| B4 Per Partisipan | selesai | Master-detail `[data-kode]` percobaan terakhir, identitas, kartu tugas (input/jalur/kesalahan per kategori), kuesioner, komentar, kartu BEBAS, navigasi Sebelumnya/Berikutnya, filter mode termasuk `tanpa mode`. Commit `0696e10`. |
+| B5 Seleksi + cetak | selesai | Panel `[data-pilih-kode]`/`[data-pilih-id]` dari `records` (termasuk P0), tombol `#btnUnduhPdf` nonaktif bila kosong, `modelLaporan` → `#cetakLaporan` **diperbarui tiap seleksi berubah**, watermark/footer/disklaimer/DRAFT, `document.title` disanitasi + `requestAnimationFrame` + `window.print()`, pulihkan judul di `finally`. Commit `2c97bdb`, `07db413`. |
+| B6 Verifikasi worktree | selesai | `OK check-admin-logic`, `node --check public/admin.js` + `public/logic.js` exit 0; regresi `OK check` + `OK check-map`. |
+
+Bukti tambahan (harness Playwright headless, data demo sintetis + string `<img src=x onerror=…>`):
+
+- 3 tab tampil; Ringkasan 67% / 3 partisipan; Per Tugas 3 baris respons untuk T1; filter mode `freeroam`→P2, `pemula`→P1, `tanpa mode`→P0.
+- Per Partisipan P1 (percobaan 2) merender komentar/input berbahaya sebagai teks; `img` di panel = 0, `window.__xss` = 0.
+- Seleksi `P1`+`T1` → `#cetakLaporan` hanya memuat P1/T1; P0/P2/T2 tidak ada; footer `with ♥ Dhiar Harianto …`, watermark, disklaimer DRAFT ada; `window.print` terpanggil sekali; judul `Laporan-Usability-FutsalKu-2026-12-12` lalu dipulihkan.
+- Emulasi print: `#laporanApp` `display:none`, `#cetakLaporan` `display:block`, `.cetak-footer`/`.cetak-watermark` `position:fixed` (perbaikan specificity `#cetakLaporan > *:not(...)`), `thead` `table-header-group`; `page.pdf` = 3 halaman, 96 KB.
+
+Catatan untuk planner E2E:
+
+- Verifikasi ulang berulangnya footer/watermark di halaman 2+ lewat `page.pdf` + ekstraksi teks (di worktree ini berkas PDF host tidak terjangkau PdfCraft).
+- Mode publik: `admin.js` memakai cookie `fut_t` (di-set `/admin?t=`), bukan token di URL; 401 menampilkan pesan "sesi penguji berakhir".
+- `sesiTerakhirPerKode` sebelum filter tugas (spec §13): attempt terakhir tanpa tugas terpilih dapat menghasilkan section partisipan tanpa baris tugas; UI menampilkan "Tidak ada tugas terpilih atau tercatat pada sesi terakhir."
