@@ -71,9 +71,8 @@ Yang kamu dapat setelah setup:
   setiap klik meleset beserta koordinatnya.
 - Halaman penguji `/admin` berupa dashboard interaktif: tab **Ringkasan**, **Per Tugas**, dan
   **Per Partisipan**, filter mode/status + pencarian, sort tabel, dan pemilihan subset
-  partisipan × tugas. Export **PDF** (print-to-PDF) memuat watermark logo, tautan GitHub,
-  footer `with ♥ Dhiar Harianto`, dan disklaimer `DRAFT`; sesi jelajah bebas (`BEBAS`) tampil
-  terpisah dan tidak dicampur ke success rate.
+  partisipan × tugas. Export **PDF** (print-to-PDF) dari subset yang dipilih; sesi jelajah bebas
+  (`BEBAS`) tampil terpisah dan tidak dicampur ke success rate.
 - Ekspor CSV (`/admin.csv`), ringkasan JSON, dan laporan markdown berlabel `DRAFT`.
 - Opsional: pengisian `templates/Pedoman-Evaluasi-Usability.docx` lewat MCP WordCraft.
 
@@ -267,8 +266,7 @@ Alur sesi:
 - Panel **Pilih untuk laporan** menentukan isi PDF: centang partisipan dan tugas yang dipilih
   (default semua). Tombol **Unduh PDF** nonaktif bila salah satu daftar kosong.
 - **Unduh PDF** membuka dialog cetak browser: pilih **Save as PDF**, matikan
-  **Headers and footers** agar footer laporan tidak ganda. Dokumen memuat watermark logo,
-  tautan GitHub, footer `with ♥ Dhiar Harianto`, dan disklaimer `DRAFT`.
+  **Headers and footers** agar footer laporan tidak ganda.
 - Ringkasan memakai **percobaan terakhir** per kode partisipan (badge `percobaan N`); sesi
   jelajah bebas `BEBAS` ditampilkan terpisah dan tidak dihitung dalam success rate.
 - Di mode publik, dashboard, `/admin.csv`, `/api/summary`, dan `/api/report` hanya terbuka
