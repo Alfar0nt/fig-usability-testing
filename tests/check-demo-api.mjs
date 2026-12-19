@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { KUNCI_RECORDS, bacaRecords, tulisRecords, buatDemoFetch, gabungSeed, resetDemo } from "../site-src/demo-api.js";
+import { KUNCI_RECORDS, bacaRecords, tulisRecords, buatDemoFetch, buatDemoFetchLazy, gabungSeed, resetDemo } from "../site-src/demo-api.js";
 
 const config = JSON.parse(readFileSync(new URL("../demo/config.json", import.meta.url)));
 const peta = JSON.parse(readFileSync(new URL("../demo/prototype-map.json", import.meta.url)));
@@ -44,6 +44,20 @@ assert.equal(rep.meta.publik, false);
 // non-API diteruskan
 await f("/frames/3.png");
 assert.equal(delegasi, 1);
+
+// shim lazy: tidak menunggu top-level await, aset dimuat saat pertama /api/*
+const asetFetch = async (input) => {
+  const path = new URL(input, "http://demo.local").pathname;
+  if (path === "/config.json") return new Response(JSON.stringify(config), { headers: { "content-type": "application/json" } });
+  if (path === "/prototype-map.json") return new Response(JSON.stringify(peta), { headers: { "content-type": "application/json" } });
+  return new Response("asli");
+};
+const fl = await buatDemoFetchLazy({ storage: buatStorage(), fetchAsli: asetFetch });
+assert.equal((await json(await fl("/api/config"))).body.aplikasi, "Demo Futsal");
+assert.equal((await json(await fl("/api/prototype"))).body.frames.length, peta.frames.length);
+assert.equal((await json(await fl("/api/state"))).body.sessions.length, 0);
+assert.equal((await json(await fl("/api/report"))).body.records.length, 0);
+assert.equal(await fl("/frames/3.png").then((r) => r.text()), "asli");
 
 // seed merge idempoten + reset
 const st = buatStorage();

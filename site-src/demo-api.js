@@ -121,12 +121,30 @@ export function resetDemo(storage, sessionStorage) {
   }
 }
 
+// Shim lazy: patik `window.fetch` langsung (bukan setelah top-level await), karena
+// `app.js`/`admin.js` bisa memanggil `/api/config` sebelum aset siap.
+export function buatDemoFetchLazy({ storage, fetchAsli = globalThis.fetch }) {
+  let assets = null;
+  const muat = async () => {
+    if (assets) return assets;
+    const ambil = (path) => fetchAsli(path, { cache: "no-store" }).then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status} — ${path}`);
+      return response.json();
+    });
+    const [config, peta] = await Promise.all([ambil("/config.json"), ambil("/prototype-map.json")]);
+    assets = { config, peta };
+    return assets;
+  };
+  return async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url, "http://demo.local");
+    if (!url.pathname.startsWith("/api/")) return fetchAsli(input, init);
+    const { config, peta } = await muat();
+    return buatDemoFetch({ config, peta, storage, fetchAsli })(input, init);
+  };
+}
+
 if (typeof window !== "undefined" && !window.__demoApiTerpasang) {
   window.__demoApiTerpasang = true;
-  const [config, peta] = await Promise.all([
-    fetch("/config.json", { cache: "no-store" }).then((r) => r.json()),
-    fetch("/prototype-map.json", { cache: "no-store" }).then((r) => r.json()),
-  ]);
   const fetchAsli = window.fetch.bind(window);
-  window.fetch = await buatDemoFetch({ config, peta, storage: window.localStorage, fetchAsli });
+  window.fetch = buatDemoFetchLazy({ storage: window.localStorage, fetchAsli });
 }
