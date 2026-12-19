@@ -22,7 +22,6 @@ for (const f of ["demo-api.js", "demo-notice.js", "demo-notice.css"]) {
   cpSync(join(ROOT, "site-src", f), join(SITE, "public", f));
 }
 cpSync(join(ROOT, "site-src", "demo-seed.json"), join(SITE, "demo-seed.json"));
-cpSync(join(ROOT, "site-src", "_redirects"), join(SITE, "_redirects"));
 
 const peta = JSON.parse(readFileSync(join(SITE, "prototype-map.json"), "utf8"));
 for (const fr of peta.frames) {

@@ -76,8 +76,9 @@ Intersep `window.fetch` hanya untuk pathname berikut:
 - Dokumen cetak/PDF: catatan demo di footer cetak ("DEMO — data lokal browser, bukan data uji
   sungguhan").
 - `admin.html` statis menggantikan shell `renderAdmin` (tanpa tautan token); `site/admin.html`
-  dapat diakses langsung di Cloudflare Pages sebagai `/admin` (HTML handling) maupun
-  `/admin.html`.
+  dapat diakses langsung di Cloudflare Pages sebagai `/admin` (pretty URL dari `admin.html`)
+  maupun `/admin.html`; jangan tambah `_redirects` `/admin -> /admin.html` karena memicu
+  loop 308 (`/admin` → `/admin.html` → `/admin`).
 
 ## Deployment (dokumentasi di README branch / `docs/LIVE-DEMO.md`)
 

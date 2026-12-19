@@ -49,8 +49,10 @@ Jika `site/` sudah di-commit dan tidak diubah source demo, build ulang masih ama
 5. Deploy, lalu **Custom domains → Add domain** →
    `demo-fig-ut.dhiarharianto.work` (sesuaikan DNS di registrar/Cloudflare DNS).
 6. Uji `https://demo-fig-ut.dhiarharianto.work/` (peserta) dan `/admin` (dashboard).
-   Cloudflare Pages memakai `site/_redirects` (`/admin  /admin.html  200`), jadi `/admin`
-   langsung memuat dashboard; `/admin.html` juga berjalan bila perlu.
+   Cloudflare Pages pretty URL melayani `/admin` dari `admin.html`; **jangan** tambah
+   `_redirects` `/admin -> /admin.html` (menyebabkan loop 308: `/admin` → `/admin.html` →
+   `/admin`). `/admin.html` juga tersedia (redirect ke `/admin`). Preview lokal `python3
+   -m http.server` tidak memakai pretty URL, jadi buka `/admin.html`.
 
 Bila build di Cloudflare perlu dijalankan, build command `node scripts/build-demo-site.mjs`
 dan output directory `site`; tetapi dengan `site/` di-commit, deploy hanya perlu `site/`.
