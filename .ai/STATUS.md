@@ -443,3 +443,36 @@ Catatan untuk planner E2E:
 - Uji ulang: `OK check`, `OK check-map`, `OK check-admin-logic`; `RUN_BROWSER=1` (headless 9337)
   `OK check`; E2E admin sintetis (3 halaman PDF 63 KB) `E2E ADMIN OK` — footer `static` di
   `<tfoot>`, watermark `fixed`, 0 error konsol. Data demo P1..P3 dipulihkan setelah uji.
+
+## FASE 7 — Heatmap klik per tugas (Fast MVP, 2026-12-15)
+
+Arahan pemilik: delivery cepat untuk live demo — fokus "heatmap tampil di `/admin`"; sisa fitur
+dicatat untuk lanjutan. Dikerjakan native oleh Planner, tanpa commit/push.
+
+### Selesai (MVP)
+- Rekam klik di `public/app.js`: `catatKlik()` untuk `hotspot`/`buntu`/`meleset` (via `clickHotspot`)
+  dan `input` (via `isiContoh`); `klik[]` + `klik_dipotong` di record tugas; cap `KLIK_MAKS=1500`;
+  `startTask` (2 cabang) init `klik: []`; `restoreSession` menormalkan `tugas[].klik`.
+- `public/logic.js`: `heatmapPerTugas(sesi, tugasId)` murni, urut frame, buang titik non-finite.
+- `public/admin.js` + `admin.css`: `fetch /api/prototype` → `state.peta`; seksi "Heatmap klik" di tab
+  **Per Tugas** — chip frame + `<canvas>` (PNG frame + titik radial ramp biru→merah, `lighter`) +
+  `[data-heatmap-jumlah]` (`n` + rincian jenis). Agregasi ikut `state.seleksi.kode` (sesi terakhir per kode).
+
+### Bukti
+- Suite: `OK check`, `OK check-map`, `OK check-admin-logic`, `OK check-heatmap-logic`;
+  `node --check` app/logic/admin exit 0.
+- Brave headless (CDP 9333) terhadap `node server.mjs --demo --port 8089`, data seed P1/P2:
+  8/8 cek PASS — klik terekam `meleset,hotspot`; 2 chip (Frame 3=5, Frame 12=3); kanvas PNG ~75 KB;
+  ganti frame 12 → 3 klik; 0 error konsol. Seed `data/demo-results.json` dihapus setelah uji.
+
+### Ditunda (lanjut nanti)
+1. Heatmap di **cetak/PDF** (7.6). Blocker dari kritik W2: `img.onload` async vs `bangunDokumen`
+   sinkron → perlu preload `Image` + cache dataURL; plus sprite gradient untuk performa.
+2. A11y lanjutan (`aria-pressed`, `alt` per frame), rekam klik overlay-close.
+3. E2E 3 mode penuh + regenerasi `assets/readme/04-admin.png` + README/PANDUAN-SESI.
+4. (Opsional) heatmap per partisipan di tab Per Partisipan.
+
+### Catatan desain
+- Seleksi partisipan kosong → pesan "Pilih minimal satu partisipan" (bukan "semua"), sengaja
+  berbeda dari `pilihSesi([])`=semua demi menghindari bocor data.
+- Asumsi: PNG frame seukuran `viewBox` (1440×900) — ditandai komentar di `gambarHeatmap`.

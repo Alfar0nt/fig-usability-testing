@@ -141,3 +141,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .cetak-partisipan { break-before: auto; }
   .cetak-tanda-tangan { margin-top: 4mm; font-size: 8pt; }
 }
+
+/* Heatmap klik (Fase 7 MVP — dashboard saja; cetak menyusul) */
+.heatmap { margin-top: 1.4rem; }
+.heatmap h3 { margin: 0 0 .6rem; }
+.heatmap-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.heatmap-chip { border: 1px solid #bac5d2; background: #fff; color: #182230; border-radius: 999px; padding: .3rem .75rem; min-height: 0; font-size: .82rem; }
+.heatmap-chip.aktif { background: #14233b; color: #fff; border-color: #14233b; }
+.heatmap-canvas { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid #d9e0e8; border-radius: .5rem; background: #0b1020; }
+.heatmap-jumlah { margin: .45rem 0 0; font-size: .85rem; color: #43526a; }

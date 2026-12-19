@@ -227,6 +227,7 @@ function isiContoh(hotspot) {
   const identitas = spec.nama || hotspot.name || "";
   const teks = nilaiContohUntuk(hotspot);
   active.input = gabungInput(active.input || [], [{ nama: identitas, jenis, terisi: true, panjang: teks.length, nilai: inputDisimpan(jenis) ? teks : null }]);
+  catatKlik(frameById(session.ui.frameId), { x: hotspot.x + hotspot.w / 2, y: hotspot.y + hotspot.h / 2 }, "input");
   $("#srStatus").textContent = `${identitas}: contoh terisi.`;
   save();
   renderInputs(frameById(session.ui.frameId));
@@ -309,6 +310,14 @@ function renderTask() {
   updateTimer();
   save();
 }
+const KLIK_MAKS = 1500;
+function catatKlik(frame, point, jenis) {
+  const active = activeTask();
+  if (!active || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return;
+  if (!Array.isArray(active.klik)) active.klik = [];
+  if (active.klik.length >= KLIK_MAKS) { active.klik_dipotong = true; return; }
+  active.klik.push({ frame: frame?.id ?? session.ui.frameId, x: point.x, y: point.y, jenis });
+}
 function recordMiss(frame, point, category, distance) {
   const active = activeTask();
   const event = {
@@ -342,6 +351,8 @@ function finishTask(status, via = "manual") {
     jalur_diharapkan: jalurDiharapkan,
     jalur_cocok: jalurDiharapkan ? jalurCocok(active.jalur, jalurDiharapkan) : null,
     input: active.input || [],
+    klik: active.klik || [],
+    klik_dipotong: Boolean(active.klik_dipotong),
   };
   const index = session.tugas.findIndex((item) => item.id === active.id);
   if (index === -1) session.tugas.push(record);
@@ -367,6 +378,8 @@ function selesaiJelajah() {
     jalur: active.jalur,
     kriteria_sukses: null,
     input: active.input || [],
+    klik: active.klik || [],
+    klik_dipotong: Boolean(active.klik_dipotong),
   };
   const index = session.tugas.findIndex((item) => item.id === "BEBAS");
   if (index === -1) session.tugas.push(record);
@@ -388,7 +401,7 @@ function startTask() {
     session.ui.tugasSelesai = null;
     session.ui.tugasAktif = {
       id: "BEBAS", role: "-", mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
-      jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [awal],
+      jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [awal], klik: [],
     };
     renderTask();
     return;
@@ -401,7 +414,7 @@ function startTask() {
   session.ui.tugasSelesai = null;
   session.ui.tugasAktif = {
     id: task.id, mulai_tugas: Date.now(), jumlah_langkah: 0, jumlah_kesalahan: 0,
-    jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [task.start],
+    jumlah_navigasi_buntu: 0, jumlah_klik_tanpa_data: 0, kesalahan_hambatan: [], jalur: [task.start], klik: [],
   };
   session.ui.frameId = task.start;
   renderTask();
@@ -423,15 +436,18 @@ function clickHotspot(event) {
   if (index < 0) {
     const distance = distanceToHotspot(frame, point.x, point.y);
     recordMiss(frame, point, kategoriKlik(distance), distance);
+    catatKlik(frame, point, "meleset");
     save();
     return;
   }
   const hotspot = frame.hotspots[index];
   if (hotspot.target == null) {
     recordMiss(frame, point, "navigasi-buntu", 0);
+    catatKlik(frame, point, "buntu");
     save();
     return;
   }
+  catatKlik(frame, point, "hotspot");
   active.jumlah_langkah++;
   if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
   else session.ui.overlayDari = null;

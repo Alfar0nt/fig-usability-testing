@@ -1,6 +1,6 @@
 import {
   sesiTerakhirPerKode, urutkan, namaMode, persen, detailPartisipan, ringkasPerTugas,
-  modelLaporan, pilihSesi,
+  modelLaporan, pilihSesi, heatmapPerTugas,
 } from "./logic.js";
 
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="fig-usability-testing">
@@ -29,6 +29,8 @@ const state = {
   filter: { mode: "", status: "", cari: "" },
   sortRespons: { kunci: "partisipan", arah: "asc" },
   seleksi: { kode: new Set(), tugas: new Set() },
+  peta: null,
+  heatmapFrame: null,
 };
 let panels = {};
 
@@ -340,6 +342,79 @@ function barisRespons(tugasId) {
     && cariCocok(row.partisipan, teksInput(row.input), teksFollowUp(row.followUp)));
 }
 
+function gambarHeatmap(canvas, frameId, titik, viewBox) {
+  const w = Number(viewBox?.width) || 1440;
+  const h = Number(viewBox?.height) || 900;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const lukisTitik = () => {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const radius = Math.max(24, Math.min(w, h) / 12);
+    for (const t of titik) {
+      const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, radius);
+      g.addColorStop(0, "rgba(255,80,40,0.55)");
+      g.addColorStop(0.45, "rgba(255,180,0,0.30)");
+      g.addColorStop(1, "rgba(40,120,255,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  // Catatan: PNG frame diasumsikan seukuran viewBox (1440×900); bila tidak, titik sesat.
+  const frame = (state.peta?.frames || []).find((f) => String(f.id) === String(frameId));
+  if (frame?.image) {
+    const img = new Image();
+    img.onload = () => { ctx.drawImage(img, 0, 0, w, h); lukisTitik(); };
+    img.onerror = lukisTitik; // degradasi: titik saja di atas latar kosong
+    img.src = `/${frame.image}`;
+  } else {
+    lukisTitik();
+  }
+}
+
+function seksiHeatmap(item) {
+  const seksi = el("section", { class: "heatmap", "data-heatmap": "" });
+  seksi.append(el("h3", { text: "Heatmap klik" }));
+  if (!state.seleksi.kode.size) {
+    seksi.append(el("p", { class: "muted", text: "Pilih minimal satu partisipan untuk melihat heatmap." }));
+    return seksi;
+  }
+  const terpilih = pilihSesi(sesiTerakhirPerKode(state.data?.records || []), { partisipan: [...state.seleksi.kode] });
+  const frameList = heatmapPerTugas(terpilih, item.id);
+  if (!frameList.length) {
+    seksi.append(el("p", { class: "muted", text: "Belum ada klik terekam untuk tugas ini." }));
+    return seksi;
+  }
+  const frameAktif = frameList.some((g) => String(g.frame) === String(state.heatmapFrame))
+    ? state.heatmapFrame
+    : frameList.reduce((a, b) => (b.jumlah > a.jumlah ? b : a)).frame;
+  const chips = el("div", { class: "heatmap-chips" });
+  for (const g of frameList) {
+    const nama = (state.peta?.frames || []).find((f) => String(f.id) === String(g.frame))?.name;
+    chips.append(el("button", {
+      type: "button",
+      class: `heatmap-chip${String(g.frame) === String(frameAktif) ? " aktif" : ""}`,
+      "data-heatmap-frame": g.frame,
+      text: `Frame ${g.frame}${nama ? ` · ${nama}` : ""} (${g.jumlah})`,
+      onclick: () => { state.heatmapFrame = g.frame; renderAktif(); },
+    }));
+  }
+  const grup = frameList.find((g) => String(g.frame) === String(frameAktif)) || frameList[0];
+  const rinci = {};
+  for (const t of grup.titik) rinci[t.jenis] = (rinci[t.jenis] || 0) + 1;
+  const teksRinci = Object.entries(rinci).map(([jenis, n]) => `${n} ${jenis}`).join(" · ");
+  const canvas = el("canvas", { class: "heatmap-canvas", "data-heatmap-canvas": "" });
+  const jumlah = el("p", { class: "heatmap-jumlah", "data-heatmap-jumlah": "", text: `${grup.jumlah} klik${teksRinci ? ` — ${teksRinci}` : ""}` });
+  seksi.append(chips, canvas, jumlah);
+  queueMicrotask(() => gambarHeatmap(canvas, grup.frame, grup.titik, state.peta?.viewBox));
+  return seksi;
+}
+
 function renderPerTugas(panel) {
   const daftar = state.data?.tugas || [];
   if (!daftar.length) {
@@ -378,6 +453,7 @@ function renderPerTugas(panel) {
       kartuAngka("Kesalahan", angka(r.kesalahan), "baris dengan hambatan"),
     ]),
   ]);
+  konten.append(seksiHeatmap(item));
 
   if (Array.isArray(state.data?.followUp) && state.data.followUp.length) {
     konten.append(el("h3", { text: "Jawaban lanjutan (agregat)" }));
@@ -891,6 +967,8 @@ async function muat() {
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     state.data = await response.json();
+    try { state.peta = await (await fetch("/api/prototype", { cache: "no-store" })).json(); }
+    catch { state.peta = null; }
     state.seleksi.kode = new Set((state.data.records || []).map((sesiItem) => sesiItem.kode));
     state.seleksi.tugas = new Set((state.data.tugas || []).map((item) => item.id));
     renderChrome();

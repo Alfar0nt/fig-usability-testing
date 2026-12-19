@@ -59,6 +59,8 @@ export function restoreSession(json) {
   try { session = JSON.parse(json); } catch { return null; }
   if (!session || typeof session !== "object" || Array.isArray(session) || typeof session.kode !== "string") return null;
   if (!Array.isArray(session.tugas)) session.tugas = [];
+  // Rekaman lama tak punya klik; siapkan array agar heatmap aman dan .push tak meledak.
+  for (const t of session.tugas) if (t && !Array.isArray(t.klik)) t.klik = [];
   if (session.kuesioner === undefined) session.kuesioner = null;
   if (typeof session.komentar !== "string") session.komentar = "";
   if (!session.bantuan || typeof session.bantuan !== "object") session.bantuan = { sorotKlik: false, sorotKlikKali: 0 };
@@ -582,4 +584,24 @@ export function modelLaporan({ meta = {}, tugas = [], kuesioner = [], followUp =
     partisipan: terpilih.map((sesi) => detailPartisipan(sesi, config, kuesioner)),
     followUp: { daftar: Array.isArray(followUp) ? followUp : [], ringkas: summary.ringkasFollowUp },
   };
+}
+
+// Heatmap klik: agregasi titik per frame untuk satu tugas, dari daftar sesi yang sudah
+// dipilih pemanggil (mis. hasil sesiTerakhirPerKode + pilihSesi). Murni, tanpa mutasi.
+// `frame` numerik, `id` tugas bisa string — semua perbandingan pakai String().
+export function heatmapPerTugas(sesi, tugasId) {
+  const perFrame = new Map();
+  for (const s of Array.isArray(sesi) ? sesi : []) {
+    const tugas = (s.tugas || []).find((t) => String(t.id) === String(tugasId));
+    if (!tugas) continue;
+    for (const k of Array.isArray(tugas.klik) ? tugas.klik : []) {
+      const x = Number(k?.x), y = Number(k?.y);
+      if (k?.frame == null || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (!perFrame.has(k.frame)) perFrame.set(k.frame, []);
+      perFrame.get(k.frame).push({ x, y, jenis: k.jenis || "hotspot" });
+    }
+  }
+  return [...perFrame.entries()]
+    .map(([frame, titik]) => ({ frame, jumlah: titik.length, titik }))
+    .sort((a, b) => Number(a.frame) - Number(b.frame));
 }
