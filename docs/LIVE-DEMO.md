@@ -48,9 +48,9 @@ Jika `site/` sudah di-commit dan tidak diubah source demo, build ulang masih ama
 4. Environment: tanpa env/secret.
 5. Deploy, lalu **Custom domains → Add domain** →
    `demo-fig-ut.dhiarharianto.work` (sesuaikan DNS di registrar/Cloudflare DNS).
-6. Uji `https://demo-fig-ut.dhiarharianto.work/` (peserta) dan
-   `/admin.html` (dashboard). Cloudflare Pages HTML handling dapat melayani `/admin` dari
-   `admin.html`; gunakan `/admin.html` bila perlu versi eksplisit.
+6. Uji `https://demo-fig-ut.dhiarharianto.work/` (peserta) dan `/admin` (dashboard).
+   Cloudflare Pages memakai `site/_redirects` (`/admin  /admin.html  200`), jadi `/admin`
+   langsung memuat dashboard; `/admin.html` juga berjalan bila perlu.
 
 Bila build di Cloudflare perlu dijalankan, build command `node scripts/build-demo-site.mjs`
 dan output directory `site`; tetapi dengan `site/` di-commit, deploy hanya perlu `site/`.
@@ -61,7 +61,7 @@ dan output directory `site`; tetapi dengan `site/` di-commit, deploy hanya perlu
   lalu reload; gunakan untuk membaca dashboard dulu sebelum peserta asli.
 - **Reset data demo** — hapus semua record demo, sesi aktif, dan token sesi di browser itu,
   lalu reload. Hanya memengaruhi browser yang mengeksekusi tombol itu.
-- Data tidak disinkronkan antar perangkat/mode penyimpanan. Menghapus cache/cookie browsor
+- Data tidak disinkronkan antar perangkat/mode penyimpanan. Menghapus cache/cookie browser
   dapat menghapus data; tidak ada kunci lain untuk memperbaiki.
 
 ## Batasan

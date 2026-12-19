@@ -37,6 +37,10 @@ if (typeof document !== "undefined") {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const seed = await response.json();
         const baru = gabungSeed(localStorage, seed);
+        if (baru < 0) {
+          status.textContent = "Gagal menyimpan data contoh: penyimpanan browser penuh atau diblokir. Data tidak ditambahkan.";
+          return;
+        }
         status.textContent = `${baru} data contoh ditambahkan. Memuat ulang…`;
         location.reload();
       } catch (error) {

@@ -4,10 +4,16 @@ export const KUNCI_RECORDS = "fig_ut_demo_records_v1";
 const KUNCI_SESI = "fig_usability_session_v1";
 const KUNCI_TOKEN = "fut_token";
 
+const recordSahih = (record) =>
+  !!record && typeof record === "object" && !Array.isArray(record) &&
+  typeof record.kode === "string" && record.kode.trim() !== "" &&
+  typeof record.mulai === "string" && record.mulai.trim() !== "";
+
 export function bacaRecords(storage) {
   try {
     const data = JSON.parse(storage.getItem(KUNCI_RECORDS));
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) return [];
+    return data.filter(recordSahih);
   } catch {
     return [];
   }
@@ -16,8 +22,9 @@ export function bacaRecords(storage) {
 export function tulisRecords(storage, records) {
   try {
     storage.setItem(KUNCI_RECORDS, JSON.stringify(records));
+    return true;
   } catch {
-    /* localStorage bisa diblokir atau penuh */
+    return false; // localStorage bisa diblokir atau penuh
   }
 }
 
@@ -74,7 +81,9 @@ export function buatDemoFetch({ config, peta, storage, fetchAsli }) {
       if (existing) return balasJson(200, { ok: true, duplicate: true, percobaan: existing.percobaan || 1 });
       const percobaan = records.filter((record) => record.kode === payload.kode).reduce((max, record) => Math.max(max, Number(record.percobaan) || 0), 0) + 1;
       records.push({ ...payload, percobaan });
-      tulisRecords(storage, records);
+      if (!tulisRecords(storage, records)) {
+        return balasJson(507, { error: "Data sesi tidak tersimpan: penyimpanan browser penuh atau diblokir." });
+      }
       return balasJson(200, { ok: true, duplicate: false, percobaan });
     }
 
@@ -109,8 +118,8 @@ export function gabungSeed(storage, seed) {
     records.push(item);
     baru++;
   }
-  if (baru) tulisRecords(storage, records);
-  return baru;
+  if (!baru) return 0;
+  return tulisRecords(storage, records) ? baru : -1;
 }
 
 export function resetDemo(storage, sessionStorage) {

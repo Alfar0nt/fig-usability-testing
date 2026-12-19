@@ -140,9 +140,9 @@ git commit -m "feat(demo): generator site statis + shell index/admin"
 - Exports from `site-src/demo-api.js`:
   - `KUNCI_RECORDS = "fig_ut_demo_records_v1"`
   - `bacaRecords(storage) -> Array<object>`
-  - `tulisRecords(storage, records) -> void`
+  - `tulisRecords(storage, records) -> boolean` (false kalau storage penuh/diblokir)
   - `buatDemoFetch({ config, peta, storage, fetchAsli }) -> (input, init?) => Promise<Response>`
-  - `gabungSeed(storage, seed) -> number` (jumlah record baru ditambahkan; dedupe `kode+mulai`)
+  - `gabungSeed(storage, seed) -> number | -1` (jumlah record baru; `-1` kalau gagal menulis)
   - `resetDemo(storage, sessionStorage) -> void` (hapus `KUNCI_RECORDS`, `fig_usability_session_v1`, `fut_token`)
 - Consumes: `computeSummary` dari `./logic.js`.
 
@@ -215,19 +215,24 @@ assert.equal(ss.getItem("fut_token"), null);
 
 `buatDemoFetch` mengembalikan fungsi async; cocokkan `pathname` via `new URL(input.url || input, "http://demo.local")`. Method default `GET`. `POST /api/state`: cek `content-type` dari `init.headers` (objek biasa atau `Headers`), balas 415/400 dengan pesan yang sama seperti `server.mjs`; dedupe `kode+mulai`; `percobaan = max(percobaan kode) + 1`; push `{ ...payload, percobaan }`. `GET /api/report`: `summary = computeSummary(records, { tasks: tugas.map(({id}) => ({id})), kuesioner: kuesioner.map(({kode, pernyataan}) => ({kode, pernyataan})), followUp })`; `meta` = `{ aplikasi, deskripsi, jumlahPartisipan: Math.max(0, Number(config.partisipan?.jumlah) || 5), modeDefault: config.modeSesi || "expert", tanggal: new Date().toISOString(), publik: false }`. Respons JSON via `new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })`. Rute lain → `fetchAsli(input, init)`.
 
-Auto-install di browser (akhir file):
+Auto-install di browser (akhir file) — pemasangan sinkron, aset dimuat lazim:
 ```js
 if (typeof window !== "undefined" && !window.__demoApiTerpasang) {
   window.__demoApiTerpasang = true;
-  const [config, peta] = await Promise.all([
-    fetch("/config.json", { cache: "no-store" }).then((r) => r.json()),
-    fetch("/prototype-map.json", { cache: "no-store" }).then((r) => r.json()),
-  ]);
   const fetchAsli = window.fetch.bind(window);
-  window.fetch = await buatDemoFetch({ config, peta, storage: window.localStorage, fetchAsli });
+  window.fetch = buatDemoFetchLazy({ storage: window.localStorage, fetchAsli });
 }
 ```
-Catatan: `bacaRecords` bungkus `storage.getItem` + `JSON.parse` dengan `try/catch` (localStorage diblokir/rusak → `[]`) dan pastikan hasil `Array.isArray`; tambah asersi `bacaRecords({ getItem() { throw new Error("blocked"); } })` → `[]` di `tests/check-demo-api.mjs`.
+`buatDemoFetchLazy` memasang `window.fetch` saat modul dimuat, tapi `/config.json` dan
+`/prototype-map.json` dimuat hanya saat permintaan `/api/*` pertama (bukan top-level await),
+karena `app.js`/`admin.js` bisa memanggil `/api/config` sebelum aset siap; permintaan lalu
+diteruskan ke `buatDemoFetch`. Ruling: implementasi lazy ini dipakai — top-level await
+auto-install tidak dipakai. Bukti E2E live: commit `be3ab80`.
+`bacaRecords` membungkus `storage.getItem` + `JSON.parse` dengan `try/catch` (localStorage
+diblokir/rusak → `[]`) dan memfilter record sahih (objek dengan `kode` dan `mulai` string
+non-kosong); `tulisRecords` mengembalikan boolean dan `POST /api/state` menjawab 507 bila
+gagal menulis; `gabungSeed` mengembalikan `-1` bila gagal menulis dan `demo-notice.js`
+menampilkan error alih-alih reload. Tambah asersi `bacaRecords({ getItem() { throw new Error("blocked"); } })` → `[]` dan kasus `[null]`/`[{"kode":"X"}]` di `tests/check-demo-api.mjs`.
 
 - [ ] **Step 4: Jalankan tes** — `node scripts/build-demo-site.mjs && node tests/check-demo-api.mjs && node tests/check-demo-site.mjs` → semua OK.
 

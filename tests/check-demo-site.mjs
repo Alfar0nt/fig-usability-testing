@@ -39,4 +39,6 @@ assert.ok(Array.isArray(seed) && seed.length >= 2);
 assert.ok(seed.some((r) => (r.tugas || []).some((t) => (t.klik || []).length >= 3)));
 assert.equal(seed.find((r) => r.kode === "D1")?.mode_sesi, "expert");
 assert.equal(seed.find((r) => r.kode === "D2")?.mode_sesi, "freeroam");
+const redirects = readFileSync(join(ROOT, "site/_redirects"), "utf8");
+assert.match(redirects, /^\/admin\s+\/admin\.html\s+200\s*$/m, "site/_redirects memetakan /admin ke /admin.html");
 console.log("OK check-demo-site");

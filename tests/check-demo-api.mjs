@@ -41,6 +41,29 @@ assert.equal(rep.records.length, 2);
 assert.ok(Array.isArray(rep.summary.successRate));
 assert.equal(rep.meta.publik, false);
 
+// record tidak valid dibuang; valid tetap utuh
+const campur = buatStorage({ [KUNCI_RECORDS]: JSON.stringify([null, { kode: "X" }, { kode: "Y", mulai: "z" }, { kode: "", mulai: "z" }, "teks", 7]) });
+assert.deepEqual(bacaRecords(campur), [{ kode: "Y", mulai: "z" }]);
+
+// /api/report dengan [null] -> 200, 0 record (bukan throw)
+const repRusak = buatStorage({ [KUNCI_RECORDS]: JSON.stringify([null]) });
+const fRusak = await buatDemoFetch({ config, peta, storage: repRusak, fetchAsli: async () => { throw new Error("tidak diharapkan"); } });
+const repNull = await json(await fRusak("/api/report"));
+assert.equal(repNull.status, 200);
+assert.deepEqual(repNull.body.records, []);
+
+// gagal tulis (quota/diblokir) -> 507, tidak ada record; gabungSeed -> -1
+const penuh = buatStorage();
+penuh.setItem = () => { throw new Error("QuotaExceededError"); };
+const fGagal = await buatDemoFetch({ config, peta, storage: penuh, fetchAsli: async () => { throw new Error("tidak diharapkan"); } });
+const postGagal = await json(await fGagal("/api/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kode: "P9", mulai: "2026-02-01T00:00:00Z" }) }));
+assert.equal(postGagal.status, 507);
+assert.equal(postGagal.body.ok, undefined);
+assert.match(postGagal.body.error, /tidak tersimpan/);
+assert.deepEqual((await json(await fGagal("/api/state"))).body.sessions, []);
+assert.equal(gabungSeed(penuh, [{ kode: "D1", mulai: "a" }]), -1);
+assert.deepEqual(bacaRecords(penuh), []);
+
 // non-API diteruskan
 await f("/frames/3.png");
 assert.equal(delegasi, 1);
@@ -66,7 +89,7 @@ assert.equal(gabungSeed(st, seed), 1);
 assert.equal(gabungSeed(st, seed), 0);
 assert.equal(bacaRecords(st).length, 1);
 const st2 = buatStorage();
-tulisRecords(st2, seed);
+assert.equal(tulisRecords(st2, seed), true);
 const ss = buatStorage({ fut_token: "x" });
 st2.setItem("fig_usability_session_v1", "{}");
 resetDemo(st2, ss);
