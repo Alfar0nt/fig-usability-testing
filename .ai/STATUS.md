@@ -556,4 +556,5 @@ Blokir: nol. Catatan: `firstClickPerTugas` membulatkan `rate` 2 desimal (`round`
   0 error konsol, reset kosong. Perbaikan shim re-build + suite OK.
 - Belum push; `master` tidak disentuh. Worktree `wt-demo-live` dipakai untuk seluruh Fase 9.
 - **Final review** (`ae76cd7` → `08483d9`): 2 Important fixed (POST/gabungSeed gagal tulis 507/-1 + pesan; filter record valid), `_redirects` `/admin`, docs/plan. Re-review scope: 3 addressed, 0 open, 3 minor ditunda (gabungSeed seed invalid, plan snippet stale, test assert build-only). Commit `0531ef9` (Fase 9 catatan).
-- Verifikasi akhir: 9 suite hijau, `node --check` OK, E2E 29 ok 0 error. Push belum (menunggu instruksi).
+- Verifikasi akhir: 9 suite hijau, `node --check` OK, E2E 29 ok 0 error.
+- **Push:** `demo-live` → `origin/demo-live` selesai di `dc042a1` (master tidak disentuh). Worktree `wt-demo-live` dipegang untuk lanjutan/deploy.

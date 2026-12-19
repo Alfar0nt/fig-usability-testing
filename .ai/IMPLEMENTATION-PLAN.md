@@ -2534,4 +2534,4 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
 - [x] **9.3 Banner/seed/reset/print** (`7dc4c1f`, `9cdb909`): `site-src/demo-notice.js/css`, `demo-seed.json` (D1 75 SUS, D2 100 SUS), `tests/check-demo-seed.mjs`.
 - [x] **9.4 Fix final review** (`08483d9`): POST/gabungSeed gagal tulis → 507/-1 + pesan; filter record valid; `_redirects` `/admin` → `/admin.html` + build/test; docs typo & plan lazy; 9 suite OK + E2E 29 ok 0 error.
 - [x] **9.5 Dokumen & verifikasi** (`ae76cd7`): `docs/LIVE-DEMO.md`, README, plan/spec, `.ai/STATUS.md`; re-review scope bersih (3 minor ditunda: gabungSeed seed invalid, plan snippet stale, test assert build-only).
-- [ ] Push `demo-live` — menunggu instruksi eksplisit pengguna; `master` tidak disentuh. Worktree `wt-demo-live` belum dihapus.
+- [x] **Push** `demo-live` → `origin/demo-live` (`dc042a1`); `master` tidak disentuh. Worktree `wt-demo-live` dipegang.
