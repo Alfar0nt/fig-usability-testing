@@ -41,15 +41,19 @@
     ]
   },
   "kuesioner": {
-    "jenis": "baku-7",
+    "jenis": "sus",
+    "instruksi": "Beri nilai 1 (sangat tidak setuju) sampai 5 (sangat setuju) untuk setiap pernyataan tentang sistem yang baru Anda gunakan.",
     "items": [
-      { "kode": "S1", "pernyataan": "Saya merasa mudah memahami tampilan aplikasi." },
-      { "kode": "S2", "pernyataan": "Saya mudah menemukan menu yang dibutuhkan." },
-      { "kode": "S3", "pernyataan": "Informasi yang disajikan mudah dipahami." },
-      { "kode": "S4", "pernyataan": "Saya merasa nyaman menggunakan aplikasi." },
-      { "kode": "S5", "pernyataan": "Saya merasa yakin ketika melakukan aktivitas di aplikasi." },
-      { "kode": "S6", "pernyataan": "Saya tidak mengalami banyak kesulitan ketika menggunakan aplikasi." },
-      { "kode": "S7", "pernyataan": "Secara keseluruhan, saya puas menggunakan aplikasi." }
+      { "kode": "SUS1", "pernyataan": "Saya berpikir akan sering menggunakan sistem ini." },
+      { "kode": "SUS2", "pernyataan": "Saya merasa sistem ini terlalu rumit." },
+      { "kode": "SUS3", "pernyataan": "Saya merasa sistem ini mudah digunakan." },
+      { "kode": "SUS4", "pernyataan": "Saya membutuhkan bantuan orang teknis untuk dapat menggunakan sistem ini." },
+      { "kode": "SUS5", "pernyataan": "Saya merasa fitur-fitur sistem ini berjalan sebagaimana mestinya." },
+      { "kode": "SUS6", "pernyataan": "Saya merasa terlalu banyak hal yang tidak konsisten pada sistem ini." },
+      { "kode": "SUS7", "pernyataan": "Saya membayangkan kebanyakan orang akan cepat memahami cara menggunakan sistem ini." },
+      { "kode": "SUS8", "pernyataan": "Saya merasa sistem ini sangat membingungkan untuk digunakan." },
+      { "kode": "SUS9", "pernyataan": "Saya merasa percaya diri menggunakan sistem ini." },
+      { "kode": "SUS10", "pernyataan": "Saya perlu mempelajari banyak hal terlebih dahulu sebelum bisa menggunakan sistem ini." }
     ]
   },
   "server": { "port": 8080, "hasil": "data/demo-results.json", "direktoriPrototipe": "demo" }

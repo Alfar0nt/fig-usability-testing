@@ -605,3 +605,103 @@ export function heatmapPerTugas(sesi, tugasId) {
     .map(([frame, titik]) => ({ frame, jumlah: titik.length, titik }))
     .sort((a, b) => Number(a.frame) - Number(b.frame));
 }
+
+// Metrik klik lanjutan (Fase 8). Semua murni; rekaman lama tanpa `t`/`target` aman.
+export const RAGE_MIN = 3;
+export const RAGE_JEDA_MS = 1000;
+export const RAGE_JARAK = 40;
+
+const bulat1 = (nilai) => (Number.isFinite(nilai) ? Math.round(nilai * 10) / 10 : null);
+
+export function targetDiharapkan(peta, tugas) {
+  return jalurTerpendek(peta, tugas?.start, tugas?.goal)?.[1] ?? null;
+}
+
+export function firstClickPerTugas(sesi, tugasId, targetDiharapkan = null) {
+  const harapan = targetDiharapkan == null ? null : String(targetDiharapkan);
+  let total = 0, benar = 0, waktu = [];
+  for (const s of Array.isArray(sesi) ? sesi : []) {
+    const tugas = (s.tugas || []).find((t) => String(t.id) === String(tugasId));
+    const klik = (tugas?.klik || []).find((k) => Number.isFinite(Number(k?.x)) && Number.isFinite(Number(k?.y)));
+    if (!klik) continue;
+    total++;
+    const cocokTarget = harapan == null || klik.target == null || String(klik.target) === harapan;
+    if (klik.jenis === "hotspot" && cocokTarget) benar++;
+    const t = Number(klik.t);
+    if (Number.isFinite(t) && t >= 0) waktu.push(Math.round(t / 100) / 10);
+  }
+  return {
+    total,
+    benar,
+    salah: total - benar,
+    rate: total ? round((benar / total) * 100) : null,
+    rataDetik: waktu.length ? bulat1(average(waktu)) : null,
+  };
+}
+
+export function rageClickPerTugas(sesi, tugasId) {
+  const perFrame = new Map();
+  for (const s of Array.isArray(sesi) ? sesi : []) {
+    const tugas = (s.tugas || []).find((t) => String(t.id) === String(tugasId));
+    for (const k of Array.isArray(tugas?.klik) ? tugas.klik : []) {
+      const t = Number(k?.t), x = Number(k?.x), y = Number(k?.y);
+      if (!Number.isFinite(t) || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const frame = k.frame ?? "";
+      if (!perFrame.has(frame)) perFrame.set(frame, []);
+      perFrame.get(frame).push({ t, x, y });
+    }
+  }
+  const klaster = [];
+  for (const [frame, daftar] of perFrame) {
+    daftar.sort((a, b) => a.t - b.t);
+    let awal = 0;
+    while (awal < daftar.length) {
+      let akhir = awal;
+      while (
+        akhir + 1 < daftar.length
+        && daftar[akhir + 1].t - daftar[awal].t <= RAGE_JEDA_MS
+        && Math.hypot(daftar[akhir + 1].x - daftar[awal].x, daftar[akhir + 1].y - daftar[awal].y) <= RAGE_JARAK
+      ) akhir++;
+      const jumlah = akhir - awal + 1;
+      if (jumlah >= RAGE_MIN) {
+        klaster.push({ frame, mulai: daftar[awal].t, jumlah });
+        awal = akhir + 1;
+      } else awal++;
+    }
+  }
+  klaster.sort((a, b) => a.mulai - b.mulai);
+  return { total: klaster.length, klaster };
+}
+
+export function skorSus(jawaban, items) {
+  if (!Array.isArray(items) || items.length !== 10) return null;
+  if (!jawaban || typeof jawaban !== "object") return null;
+  let jumlah = 0;
+  for (const [index, item] of items.entries()) {
+    const nilai = jawaban[item?.kode];
+    if (!Number.isInteger(nilai) || nilai < 1 || nilai > 5) return null;
+    jumlah += index % 2 === 0 ? nilai - 1 : 5 - nilai;
+  }
+  return bulat1(jumlah * 2.5);
+}
+
+export function gradeSus(skor) {
+  if (typeof skor !== "number" || !Number.isFinite(skor)) return null;
+  if (skor >= 80.3) return { grade: "A", label: "Sangat baik" };
+  if (skor >= 68) return { grade: "B", label: "Baik" };
+  if (skor >= 51) return { grade: "C", label: "Cukup" };
+  if (skor >= 38) return { grade: "D", label: "Kurang" };
+  return { grade: "F", label: "Buruk" };
+}
+
+export function ringkasSus(sesi, items, jenis = "") {
+  const nonaktif = { aktif: false, skor: null, grade: null, label: null, jumlah: 0, perPartisipan: [] };
+  if (String(jenis ?? "").toLowerCase() !== "sus" || !Array.isArray(items) || items.length !== 10) return nonaktif;
+  const perPartisipan = (Array.isArray(sesi) ? sesi : []).flatMap((s) => {
+    const skor = skorSus(s?.kuesioner, items);
+    return skor == null ? [] : [{ kode: s.kode, skor }];
+  });
+  const skor = perPartisipan.length ? bulat1(average(perPartisipan.map((p) => p.skor))) : null;
+  const grade = gradeSus(skor);
+  return { aktif: true, skor, grade, label: grade?.label ?? null, jumlah: perPartisipan.length, perPartisipan };
+}

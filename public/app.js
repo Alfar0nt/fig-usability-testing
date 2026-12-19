@@ -311,12 +311,12 @@ function renderTask() {
   save();
 }
 const KLIK_MAKS = 1500;
-function catatKlik(frame, point, jenis) {
+function catatKlik(frame, point, jenis, target = null) {
   const active = activeTask();
   if (!active || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return;
   if (!Array.isArray(active.klik)) active.klik = [];
   if (active.klik.length >= KLIK_MAKS) { active.klik_dipotong = true; return; }
-  active.klik.push({ frame: frame?.id ?? session.ui.frameId, x: point.x, y: point.y, jenis });
+  active.klik.push({ frame: frame?.id ?? session.ui.frameId, x: point.x, y: point.y, jenis, t: Date.now() - active.mulai_tugas, target: target ?? null });
 }
 function recordMiss(frame, point, category, distance) {
   const active = activeTask();
@@ -447,7 +447,7 @@ function clickHotspot(event) {
     save();
     return;
   }
-  catatKlik(frame, point, "hotspot");
+  catatKlik(frame, point, "hotspot", hotspot.target);
   active.jumlah_langkah++;
   if (hotspot.kind === "overlay") session.ui.overlayDari = frame.id;
   else session.ui.overlayDari = null;
@@ -657,10 +657,14 @@ function attachEvents() {
   $("#btnGagal").addEventListener("click", () => finishTask("Gagal"));
   $("#btnSelesaiJelajah").addEventListener("click", selesaiJelajah);
   $("#hotspots").addEventListener("click", clickHotspot);
-  $("#overlayClose").addEventListener("click", () => {
+  $("#overlayClose").addEventListener("click", (event) => {
     if (!activeTask() || session.ui.overlayDari == null) return;
+    const r = event.currentTarget.getBoundingClientRect();
+    const point = toFrameSpace($("#stage").getBoundingClientRect(), r.left + r.width / 2, r.top + r.height / 2, map.viewBox);
+    catatKlik(frameById(session.ui.frameId), point, "tutup-overlay");
     session.ui.frameId = session.ui.overlayDari;
     session.ui.overlayDari = null;
+    save();
     renderTask();
   });
   $("#btnSorot").addEventListener("click", () => {
