@@ -476,3 +476,17 @@ dicatat untuk lanjutan. Dikerjakan native oleh Planner, tanpa commit/push.
 - Seleksi partisipan kosong → pesan "Pilih minimal satu partisipan" (bukan "semua"), sengaja
   berbeda dari `pilihSesi([])`=semua demi menghindari bocor data.
 - Asumsi: PNG frame seukuran `viewBox` (1440×900) — ditandai komentar di `gambarHeatmap`.
+
+## FASE 8 — Worker 1 (Fase 8) (`feat/fase8-data`, `wt-8-data`)
+
+| Task | Status | Bukti |
+|------|--------|-------|
+| 8.1 rekam `t`, `target`, `tutup-overlay` | selesai | `catatKlik(frame, point, jenis, target = null)` menambah `t: Date.now() - active.mulai_tugas` + `target`; `clickHotspot` meneruskan `hotspot.target`; `#overlayClose` merekam `tutup-overlay` di pusat tombol via `toFrameSpace` + `save()` sebelum pindah frame. `node --check public/app.js` exit 0. |
+| 8.2 fungsi murni metrik klik + SUS | selesai | `public/logic.js`: `RAGE_MIN=3`, `RAGE_JEDA_MS=1000`, `RAGE_JARAK=40`, `targetDiharapkan`, `firstClickPerTugas`, `rageClickPerTugas`, `skorSus`, `gradeSus`, `ringkasSus`. Tes `tests/check-fase8-logic.mjs` (ditulis dulu, merah, lalu hijau): SUS 100/0/50/75, jawaban hilang/range/desimal/string/9 item, semua batas grade, first-click benar/salah/rekaman lama tanpa target/tanpa `t`/titik rusak, rage 3=1, 2=0, jeda>1000=0, jarak>40=0, 4 klik=1 klaster, beda frame tak digabung, `ringkasSus` aktif/nonaktif/kosong. Asersi statis `app.js`: `t: Date.now() - active.mulai_tugas`, `hotspot.target`, `tutup-overlay`, `overlayClose`, signature `catatKlik`. |
+| 8.3 template & config SUS | selesai | `templates/kuisioner-sus.json` baru (`jenis:"sus"`, skala 1–5, `instruksi`, 10 item `SUS1..SUS10` baku Indonesia, ganjil positif/ganap negatif); `demo/config.json` → `kuesioner.jenis:"sus"` + 10 item sama. `templates/kuisioner.json` (`baku-7`) tidak disentuh. |
+
+### Verifikasi
+- `OK check`, `OK check-map`, `OK check-admin-logic`, `OK check-heatmap-logic`, `OK check-fase8-logic`; `node --check public/app.js public/logic.js` exit 0.
+- Data lama tanpa `t`/`target`/`klik` aman: metrik melewati field hilang, `firstClick` menganggap `target == null` cocok, `rageClick` melewati klik tanpa `t`/`x`/`y`.
+
+Blokir: nol. Catatan: `firstClickPerTugas` membulatkan `rate` 2 desimal (`round`), `rataDetik` 1 desimal (`bulat1`); `skorSus` 1 desimal. `innerHTML`/file admin/server/tools tidak disentuh.

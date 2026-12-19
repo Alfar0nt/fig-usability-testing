@@ -1,0 +1,17 @@
+{
+  "jenis": "sus",
+  "skala": { "min": 1, "max": 5, "label": ["Sangat Tidak Setuju", "Tidak Setuju", "Netral", "Setuju", "Sangat Setuju"] },
+  "instruksi": "Beri nilai 1 (sangat tidak setuju) sampai 5 (sangat setuju) untuk setiap pernyataan tentang sistem yang baru Anda gunakan.",
+  "items": [
+    { "kode": "SUS1", "pernyataan": "Saya berpikir akan sering menggunakan sistem ini." },
+    { "kode": "SUS2", "pernyataan": "Saya merasa sistem ini terlalu rumit." },
+    { "kode": "SUS3", "pernyataan": "Saya merasa sistem ini mudah digunakan." },
+    { "kode": "SUS4", "pernyataan": "Saya membutuhkan bantuan orang teknis untuk dapat menggunakan sistem ini." },
+    { "kode": "SUS5", "pernyataan": "Saya merasa fitur-fitur sistem ini berjalan sebagaimana mestinya." },
+    { "kode": "SUS6", "pernyataan": "Saya merasa terlalu banyak hal yang tidak konsisten pada sistem ini." },
+    { "kode": "SUS7", "pernyataan": "Saya membayangkan kebanyakan orang akan cepat memahami cara menggunakan sistem ini." },
+    { "kode": "SUS8", "pernyataan": "Saya merasa sistem ini sangat membingungkan untuk digunakan." },
+    { "kode": "SUS9", "pernyataan": "Saya merasa percaya diri menggunakan sistem ini." },
+    { "kode": "SUS10", "pernyataan": "Saya perlu mempelajari banyak hal terlebih dahulu sebelum bisa menggunakan sistem ini." }
+  ]
+}
