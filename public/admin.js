@@ -1,6 +1,7 @@
 import {
   sesiTerakhirPerKode, urutkan, namaMode, persen, detailPartisipan, ringkasPerTugas,
   modelLaporan, pilihSesi, heatmapPerTugas,
+  targetDiharapkan, firstClickPerTugas, rageClickPerTugas, ringkasSus,
 } from "./logic.js";
 
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="fig-usability-testing">
@@ -30,8 +31,13 @@ const state = {
   sortRespons: { kunci: "partisipan", arah: "asc" },
   seleksi: { kode: new Set(), tugas: new Set() },
   peta: null,
+  config: null,
   heatmapFrame: null,
+  heatmapCetak: new Map(),
+  heatmapCetakCache: null,
 };
+const gambarCache = new Map();
+let spriteHeatmap = null;
 let panels = {};
 
 const app = () => document.getElementById("laporanApp");
@@ -111,6 +117,15 @@ function cariCocok(...teks) {
 
 function sesi() {
   return sesiTerakhirPerKode(state.data?.records || []);
+}
+
+function sesiTerpilih() {
+  return pilihSesi(sesiTerakhirPerKode(state.data?.records || []), { partisipan: [...state.seleksi.kode] });
+}
+
+function sesiLaporan() {
+  const records = pilihSesi(state.data?.records || [], { partisipan: [...state.seleksi.kode] });
+  return pilihSesi(sesiTerakhirPerKode(records), { tugas: [...state.seleksi.tugas] });
 }
 
 function renderFilterBar() {
@@ -233,6 +248,36 @@ function renderRingkasan(panel) {
     ]));
   }
 
+  const sus = ringkasSus(sesi(), state.data?.kuesioner || [], state.config?.kuesioner?.jenis);
+  if (sus.aktif) {
+    const seksiSus = el("section", { class: "sus", "data-sus": "" }, [
+      el("h2", { text: "Skor SUS" }),
+      el("p", {
+        class: "sus-skor", "data-sus-skor": "",
+        text: sus.skor == null
+          ? "Belum ada jawaban lengkap."
+          : `${sus.skor} / 100 · Grade ${sus.grade} (${sus.label})`,
+      }),
+    ]);
+    const tabelSus = el("table", { class: "tabel" });
+    tabelSus.append(el("thead", {}, [el("tr", {}, [el("th", { text: "Kode" }), el("th", { class: "num", text: "Skor" })])]));
+    const tbodySus = el("tbody");
+    if (!sus.perPartisipan.length) {
+      tbodySus.append(el("tr", {}, [el("td", { colspan: 2, text: "Belum ada jawaban lengkap." })]));
+    }
+    for (const row of sus.perPartisipan) {
+      tbodySus.append(el("tr", {}, [
+        el("td", { text: row.kode }),
+        el("td", { class: "num", text: row.skor == null ? "—" : String(row.skor) }),
+      ]));
+    }
+    tabelSus.append(tbodySus);
+    seksiSus.append(tabelSus);
+    panel.append(seksiSus);
+  } else {
+    panel.append(el("p", { class: "muted", "data-sus-nonaktif": "", text: "Skor SUS belum aktif (kuesioner bukan jenis sus)." }));
+  }
+
   panel.append(el("h2", { text: "Narasi DRAFT" }));
   const narasi = summary.narrative || {};
   for (const [kunci, judul] of [["effectiveness", "Efektivitas"], ["efficiency", "Efisiensi"], ["satisfaction", "Kepuasan"]]) {
@@ -342,39 +387,100 @@ function barisRespons(tugasId) {
     && cariCocok(row.partisipan, teksInput(row.input), teksFollowUp(row.followUp)));
 }
 
-function gambarHeatmap(canvas, frameId, titik, viewBox) {
+function muatGambar(url) {
+  if (!url) return Promise.resolve(null);
+  if (!gambarCache.has(url)) {
+    gambarCache.set(url, new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    }));
+  }
+  return gambarCache.get(url);
+}
+
+function ambilSpriteHeatmap() {
+  if (spriteHeatmap) return spriteHeatmap;
+  const ukuran = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = ukuran;
+  canvas.height = ukuran;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(ukuran / 2, ukuran / 2, 0, ukuran / 2, ukuran / 2, ukuran / 2);
+    g.addColorStop(0, "rgba(255,80,40,0.55)");
+    g.addColorStop(0.45, "rgba(255,180,0,0.30)");
+    g.addColorStop(1, "rgba(40,120,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, ukuran, ukuran);
+  }
+  spriteHeatmap = canvas;
+  return spriteHeatmap;
+}
+
+async function gambarHeatmap(canvas, frameId, titik, viewBox) {
   const w = Number(viewBox?.width) || 1440;
   const h = Number(viewBox?.height) || 900;
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const lukisTitik = () => {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    const radius = Math.max(24, Math.min(w, h) / 12);
-    for (const t of titik) {
-      const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, radius);
-      g.addColorStop(0, "rgba(255,80,40,0.55)");
-      g.addColorStop(0.45, "rgba(255,180,0,0.30)");
-      g.addColorStop(1, "rgba(40,120,255,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  };
   // Catatan: PNG frame diasumsikan seukuran viewBox (1440×900); bila tidak, titik sesat.
   const frame = (state.peta?.frames || []).find((f) => String(f.id) === String(frameId));
-  if (frame?.image) {
-    const img = new Image();
-    img.onload = () => { ctx.drawImage(img, 0, 0, w, h); lukisTitik(); };
-    img.onerror = lukisTitik; // degradasi: titik saja di atas latar kosong
-    img.src = `/${frame.image}`;
-  } else {
-    lukisTitik();
+  const img = frame?.image ? await muatGambar(`/${frame.image}`) : null;
+  ctx.save();
+  if (img) ctx.drawImage(img, 0, 0, w, h);
+  else { ctx.fillStyle = "#0b1020"; ctx.fillRect(0, 0, w, h); }
+  ctx.restore();
+  const sprite = ambilSpriteHeatmap();
+  const radius = Math.max(24, Math.min(w, h) / 12);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const t of titik) {
+    ctx.drawImage(sprite, t.x - radius, t.y - radius, radius * 2, radius * 2);
   }
+  ctx.restore();
+}
+
+function rinciJenis(titik) {
+  const rinci = {};
+  for (const t of titik || []) rinci[t.jenis] = (rinci[t.jenis] || 0) + 1;
+  return rinci;
+}
+
+async function siapkanHeatmapCetak() {
+  const kode = [...state.seleksi.kode].sort().join(",");
+  const tugas = [...state.seleksi.tugas].sort().join(",");
+  const kunci = `${kode}|${tugas}|${(state.data?.records || []).length}`;
+  if (state.heatmapCetakCache === kunci) return state.heatmapCetak;
+  const peta = new Map();
+  if (!state.peta || !kode || !tugas) {
+    state.heatmapCetak = peta;
+    state.heatmapCetakCache = kunci;
+    return peta;
+  }
+  const terpilih = sesiLaporan();
+  const viewBox = state.peta.viewBox;
+  for (const item of state.data?.tugas || []) {
+    if (!state.seleksi.tugas.has(item.id)) continue;
+    for (const grup of heatmapPerTugas(terpilih, item.id)) {
+      try {
+        const canvas = document.createElement("canvas");
+        await gambarHeatmap(canvas, grup.frame, grup.titik, viewBox);
+        peta.set(`${item.id}::${grup.frame}`, {
+          dataUrl: canvas.toDataURL("image/png"),
+          jumlah: grup.jumlah,
+          rinci: rinciJenis(grup.titik),
+        });
+      } catch {
+        // Degradasi: lewati frame yang gagal di-encode (mis. SecurityError) agar cetak tetap jalan.
+      }
+    }
+  }
+  state.heatmapCetak = peta;
+  state.heatmapCetakCache = kunci;
+  return peta;
 }
 
 function seksiHeatmap(item) {
@@ -396,22 +502,46 @@ function seksiHeatmap(item) {
   const chips = el("div", { class: "heatmap-chips" });
   for (const g of frameList) {
     const nama = (state.peta?.frames || []).find((f) => String(f.id) === String(g.frame))?.name;
+    const aktif = String(g.frame) === String(frameAktif);
     chips.append(el("button", {
       type: "button",
-      class: `heatmap-chip${String(g.frame) === String(frameAktif) ? " aktif" : ""}`,
+      class: `heatmap-chip${aktif ? " aktif" : ""}`,
       "data-heatmap-frame": g.frame,
+      "aria-pressed": String(aktif),
       text: `Frame ${g.frame}${nama ? ` · ${nama}` : ""} (${g.jumlah})`,
       onclick: () => { state.heatmapFrame = g.frame; renderAktif(); },
     }));
   }
   const grup = frameList.find((g) => String(g.frame) === String(frameAktif)) || frameList[0];
-  const rinci = {};
-  for (const t of grup.titik) rinci[t.jenis] = (rinci[t.jenis] || 0) + 1;
+  const rinci = rinciJenis(grup.titik);
   const teksRinci = Object.entries(rinci).map(([jenis, n]) => `${n} ${jenis}`).join(" · ");
-  const canvas = el("canvas", { class: "heatmap-canvas", "data-heatmap-canvas": "" });
+  const canvas = el("canvas", {
+    class: "heatmap-canvas", "data-heatmap-canvas": "",
+    role: "img", "aria-label": `Heatmap klik frame ${grup.frame} — ${grup.jumlah} klik${teksRinci ? ` (${teksRinci})` : ""}`,
+  });
   const jumlah = el("p", { class: "heatmap-jumlah", "data-heatmap-jumlah": "", text: `${grup.jumlah} klik${teksRinci ? ` — ${teksRinci}` : ""}` });
   seksi.append(chips, canvas, jumlah);
-  queueMicrotask(() => gambarHeatmap(canvas, grup.frame, grup.titik, state.peta?.viewBox));
+  queueMicrotask(() => { gambarHeatmap(canvas, grup.frame, grup.titik, state.peta?.viewBox); });
+  return seksi;
+}
+
+function seksiMetrikKlik(item) {
+  const seksi = el("section", { class: "metrik-klik", "data-metrik-klik": "" });
+  const barisFirst = el("p", { class: "metrik-baris", "data-metrik-first": item.id });
+  const barisRage = el("p", { class: "metrik-baris", "data-metrik-rage": item.id });
+  if (!state.seleksi.kode.size) {
+    barisFirst.textContent = "First-click: Pilih minimal satu partisipan.";
+  } else {
+    const terpilih = sesiTerpilih();
+    const target = targetDiharapkan(state.peta, item);
+    const first = firstClickPerTugas(terpilih, item.id, target);
+    barisFirst.textContent = first.total
+      ? `First-click benar ${first.rate == null ? "—" : `${first.rate}%`} (${first.benar}/${first.total}) · rata ${first.rataDetik == null ? "—" : `${first.rataDetik} dtk`}`
+      : "First-click: belum ada klik terekam.";
+    const rage = rageClickPerTugas(terpilih, item.id);
+    barisRage.textContent = `Rage-click ${rage.total}×`;
+  }
+  seksi.append(barisFirst, barisRage);
   return seksi;
 }
 
@@ -429,7 +559,7 @@ function renderPerTugas(panel) {
     sidebar.append(el("button", {
       class: `daftar-item${String(item.id) === String(state.tugasId) ? " aktif" : ""}`,
       type: "button", "data-tugas-id": item.id,
-      onclick: () => { state.tugasId = item.id; renderAktif(); },
+      onclick: () => { state.tugasId = item.id; state.heatmapFrame = null; renderAktif(); },
     }, [
       el("strong", { text: item.id }),
       el("span", { class: "sub", text: `${singkat(item.skenario, 48)} · ${r ? persen(r.berhasil, r.total) : "—"}` }),
@@ -453,7 +583,7 @@ function renderPerTugas(panel) {
       kartuAngka("Kesalahan", angka(r.kesalahan), "baris dengan hambatan"),
     ]),
   ]);
-  konten.append(seksiHeatmap(item));
+  konten.append(seksiHeatmap(item), seksiMetrikKlik(item));
 
   if (Array.isArray(state.data?.followUp) && state.data.followUp.length) {
     konten.append(el("h3", { text: "Jawaban lanjutan (agregat)" }));
@@ -832,6 +962,51 @@ function bangunDokumen(model) {
     el("p", { text: `Rata-rata keseluruhan: ${summary.rataKeseluruhan == null ? "—" : `${angka(summary.rataKeseluruhan)}/5`}` }),
   ]));
 
+  const susCetak = ringkasSus(sesi(), state.data?.kuesioner || [], state.config?.kuesioner?.jenis);
+  if (susCetak.aktif) {
+    frag.append(el("section", { "data-sus-cetak": "" }, [
+      el("h2", { text: "Skor SUS" }),
+      el("p", {
+        text: susCetak.skor == null
+          ? "Belum ada jawaban lengkap."
+          : `${susCetak.skor} / 100 · Grade ${susCetak.grade} (${susCetak.label})`,
+      }),
+      tabelDokumen(["Kode", "Skor"], susCetak.perPartisipan.map((row) => [row.kode, row.skor == null ? "—" : row.skor])),
+    ]));
+  }
+
+  const terpilihCetak = sesiLaporan();
+  const tugasCetak = (state.data?.tugas || []).filter((item) => state.seleksi.tugas.has(item.id));
+  frag.append(el("section", { "data-metrik-cetak": "" }, [
+    el("h2", { text: "Metrik Klik per Tugas" }),
+    tabelDokumen(["Tugas", "First-click benar", "Rata waktu klik pertama", "Rage-click"], tugasCetak.map((item) => {
+      const first = firstClickPerTugas(terpilihCetak, item.id, targetDiharapkan(state.peta, item));
+      const rage = rageClickPerTugas(terpilihCetak, item.id);
+      return [
+        item.id,
+        first.total ? `${first.rate == null ? "—" : `${first.rate}%`} (${first.benar}/${first.total})` : "belum ada klik",
+        first.rataDetik == null ? "—" : `${first.rataDetik} dtk`,
+        `Rage-click ${rage.total}×`,
+      ];
+    })),
+  ]));
+
+  if (state.heatmapCetak?.size) {
+    const seksiCetak = el("section", { "data-heatmap-cetak": "" }, [
+      el("h2", { text: "Heatmap klik (pratinjau)" }),
+      el("p", { class: "muted", text: "Penyematan ke PDF final menyusul." }),
+    ]);
+    for (const [kunci, isi] of state.heatmapCetak) {
+      const [tugasId, frame] = kunci.split("::");
+      const rinci = Object.entries(isi.rinci || {}).map(([jenis, n]) => `${n} ${jenis}`).join(" · ");
+      seksiCetak.append(el("figure", { class: "heatmap-cetak-item" }, [
+        el("img", { src: isi.dataUrl, alt: `Heatmap klik ${tugasId} frame ${frame} — ${isi.jumlah} klik` }),
+        el("figcaption", { text: `Tugas ${tugasId} · Frame ${frame} · ${isi.jumlah} klik${rinci ? ` — ${rinci}` : ""}` }),
+      ]));
+    }
+    frag.append(seksiCetak);
+  }
+
   const distribusi = Object.entries(summary.distribusiKategori || {});
   const maks = Math.max(1, ...distribusi.map(([, jumlah]) => Number(jumlah) || 0));
   frag.append(el("section", {}, [
@@ -931,10 +1106,11 @@ function pilihanBerubah(penuh = false) {
     if (semuaTugas) semuaTugas.checked = tugasIds.length > 0 && tugasIds.every((id) => state.seleksi.tugas.has(id));
   }
   updateTombolCetak();
-  perbaruiDokumen();
+  siapkanHeatmapCetak().then(() => { if (state.data) perbaruiDokumen(); });
 }
 
 async function cetakSekarang() {
+  await siapkanHeatmapCetak();
   const model = perbaruiDokumen();
   if (!model) {
     updateTombolCetak();
@@ -969,8 +1145,12 @@ async function muat() {
     state.data = await response.json();
     try { state.peta = await (await fetch("/api/prototype", { cache: "no-store" })).json(); }
     catch { state.peta = null; }
+    try { state.config = await (await fetch("/api/config", { cache: "no-store" })).json(); }
+    catch { state.config = null; }
     state.seleksi.kode = new Set((state.data.records || []).map((sesiItem) => sesiItem.kode));
     state.seleksi.tugas = new Set((state.data.tugas || []).map((item) => item.id));
+    state.heatmapCetakCache = null;
+    await siapkanHeatmapCetak();
     renderChrome();
     renderAktif();
   } catch (error) {

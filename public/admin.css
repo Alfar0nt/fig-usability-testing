@@ -140,6 +140,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   #cetakLaporan, #cetakLaporan * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .cetak-partisipan { break-before: auto; }
   .cetak-tanda-tangan { margin-top: 4mm; font-size: 8pt; }
+  [data-heatmap-cetak] figure { break-inside: avoid; }
+  [data-sus-cetak], [data-metrik-cetak] { break-inside: avoid; }
 }
 
 /* Heatmap klik (Fase 7 MVP — dashboard saja; cetak menyusul) */
@@ -150,3 +152,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .heatmap-chip.aktif { background: #14233b; color: #fff; border-color: #14233b; }
 .heatmap-canvas { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid #d9e0e8; border-radius: .5rem; background: #0b1020; }
 .heatmap-jumlah { margin: .45rem 0 0; font-size: .85rem; color: #43526a; }
+
+/* Metrik klik + SUS (Fase 8) */
+.metrik-klik { margin: .9rem 0 .4rem; padding: .55rem .7rem; border: 1px solid #e3e9f0; border-radius: .5rem; background: #fbfcfe; }
+.metrik-baris { margin: .15rem 0; font-size: .86rem; color: #27364c; font-variant-numeric: tabular-nums; }
+.sus { margin: 0 0 1rem; padding: .75rem .85rem; border: 1px solid #d9e0e8; border-left: 4px solid #155eef; border-radius: .55rem; background: #fff; }
+.sus h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.sus-skor { margin: 0 0 .55rem; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Heatmap cetak (Fase 8) */
+.heatmap-cetak-item { margin: 0 0 4mm; break-inside: avoid; }
+.heatmap-cetak-item img { display: block; width: 100%; max-width: 100%; height: auto; border: .2mm solid #bbb; border-radius: 1mm; }
+.heatmap-cetak-item figcaption { margin-top: 1mm; font-size: 8pt; color: #333; }
