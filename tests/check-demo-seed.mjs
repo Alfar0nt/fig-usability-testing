@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { KUNCI_RECORDS, bacaRecords, buatDemoFetch, gabungSeed } from "../site-src/demo-api.js";
+import { bacaRecords, buatDemoFetch, gabungSeed } from "../site-src/demo-api.js";
 import { modelLaporan, ringkasSus, rageClickPerTugas, firstClickPerTugas, targetDiharapkan } from "../public/logic.js";
 
 const baca = (rel) => JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
