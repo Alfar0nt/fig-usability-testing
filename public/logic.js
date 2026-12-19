@@ -640,9 +640,11 @@ export function firstClickPerTugas(sesi, tugasId, targetDiharapkan = null) {
 }
 
 export function rageClickPerTugas(sesi, tugasId) {
-  const perFrame = new Map();
+  const klaster = [];
+  // Per sesi: `t` relatif awal tugas masing-masing, jadi klik lintas partisipan tak boleh digabung.
   for (const s of Array.isArray(sesi) ? sesi : []) {
     const tugas = (s.tugas || []).find((t) => String(t.id) === String(tugasId));
+    const perFrame = new Map();
     for (const k of Array.isArray(tugas?.klik) ? tugas.klik : []) {
       const t = Number(k?.t), x = Number(k?.x), y = Number(k?.y);
       if (!Number.isFinite(t) || !Number.isFinite(x) || !Number.isFinite(y)) continue;
@@ -650,23 +652,22 @@ export function rageClickPerTugas(sesi, tugasId) {
       if (!perFrame.has(frame)) perFrame.set(frame, []);
       perFrame.get(frame).push({ t, x, y });
     }
-  }
-  const klaster = [];
-  for (const [frame, daftar] of perFrame) {
-    daftar.sort((a, b) => a.t - b.t);
-    let awal = 0;
-    while (awal < daftar.length) {
-      let akhir = awal;
-      while (
-        akhir + 1 < daftar.length
-        && daftar[akhir + 1].t - daftar[awal].t <= RAGE_JEDA_MS
-        && Math.hypot(daftar[akhir + 1].x - daftar[awal].x, daftar[akhir + 1].y - daftar[awal].y) <= RAGE_JARAK
-      ) akhir++;
-      const jumlah = akhir - awal + 1;
-      if (jumlah >= RAGE_MIN) {
-        klaster.push({ frame, mulai: daftar[awal].t, jumlah });
-        awal = akhir + 1;
-      } else awal++;
+    for (const [frame, daftar] of perFrame) {
+      daftar.sort((a, b) => a.t - b.t);
+      let awal = 0;
+      while (awal < daftar.length) {
+        let akhir = awal;
+        while (
+          akhir + 1 < daftar.length
+          && daftar[akhir + 1].t - daftar[awal].t <= RAGE_JEDA_MS
+          && Math.hypot(daftar[akhir + 1].x - daftar[awal].x, daftar[akhir + 1].y - daftar[awal].y) <= RAGE_JARAK
+        ) akhir++;
+        const jumlah = akhir - awal + 1;
+        if (jumlah >= RAGE_MIN) {
+          klaster.push({ frame, mulai: daftar[awal].t, jumlah });
+          awal = akhir + 1;
+        } else awal++;
+      }
     }
   }
   klaster.sort((a, b) => a.mulai - b.mulai);
@@ -702,6 +703,6 @@ export function ringkasSus(sesi, items, jenis = "") {
     return skor == null ? [] : [{ kode: s.kode, skor }];
   });
   const skor = perPartisipan.length ? bulat1(average(perPartisipan.map((p) => p.skor))) : null;
-  const grade = gradeSus(skor);
-  return { aktif: true, skor, grade, label: grade?.label ?? null, jumlah: perPartisipan.length, perPartisipan };
+  const nilaiGrade = gradeSus(skor);
+  return { aktif: true, skor, grade: nilaiGrade?.grade ?? null, label: nilaiGrade?.label ?? null, jumlah: perPartisipan.length, perPartisipan };
 }

@@ -16,6 +16,12 @@ Dokumen tambahan (aditif; apa pun yang tidak disebut di sana mengikuti induk):
 - **`docs/specs/2026-12-12-reporting-dashboard-export-pdf-design.md`** — Fase 6: dashboard
   reporting interaktif (`/admin`: Ringkasan/Per Tugas/Per Partisipan, filter, sort, seleksi
   subset) + export PDF print-to-PDF (watermark logo, tautan GitHub, footer, disklaimer).
+- **`docs/specs/2026-12-15-heatmap-klik-design.md`** — Fase 7: rekam klik per tugas + heatmap
+  canvas per frame di `/admin` (MVP), lalu Fase 8: heatmap cetak (preload + cache dataURL +
+  sprite gradien), a11y chip/canvas, rekam `tutup-overlay`.
+- **Fase 8 (2026-12-19)** — `t` (ms relatif) + `target` per klik; metrik first-click &
+  rage-click; skor SUS 0–100 + grade (`templates/kuisioner-sus.json`, `demo/config.json`);
+  section cetak `[data-heatmap-cetak]`, `[data-sus-cetak]`, `[data-metrik-cetak]`.
 
 Ringkas (detail ada di dokumen itu):
 

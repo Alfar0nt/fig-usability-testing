@@ -66,11 +66,14 @@ Yang kamu dapat setelah setup:
 - Server Node tanpa dependency: partisipan membuka `http://<ip-lan>:8080/` dari laptopnya sendiri,
   atau `https://<acak>.trycloudflare.com/?t=<token>` bila kamu menjalankan mode publik — jumlah
   partisipan ikut `config.partisipan.jumlah` (default 5, jadi slot `P1`–`P5`).
-- Wizard 4 langkah: identitas → tugas → kuesioner Likert → selesai.
-- Pencatatan otomatis per tugas: waktu, jumlah langkah, jalur layar, status berhasil/gagal, dan
-  setiap klik meleset beserta koordinatnya.
-- Halaman penguji `/admin` berupa dashboard interaktif: tab **Ringkasan**, **Per Tugas**, dan
-  **Per Partisipan**, filter mode/status + pencarian, sort tabel, dan pemilihan subset
+- Wizard 4 langkah: identitas → tugas → kuesioner (Likert baku-7 atau **SUS** 10 item via
+  `templates/kuisioner-sus.json`) → selesai.
+- Pencatatan otomatis per tugas: waktu, jumlah langkah, jalur layar, status berhasil/gagal,
+  setiap klik (koordinat, jenis, waktu relatif, target hotspot), metrik **first-click** dan
+  **rage-click**, plus heatmap klik per frame.
+- Halaman penguji `/admin` berupa dashboard interaktif: tab **Ringkasan** (termasuk skor **SUS**
+  otomatis + grade A–F), **Per Tugas** (heatmap canvas per frame, first-click, rage-click),
+  dan **Per Partisipan**, filter mode/status + pencarian, sort tabel, dan pemilihan subset
   partisipan × tugas. Export **PDF** (print-to-PDF) dari subset yang dipilih; sesi jelajah bebas
   (`BEBAS`) tampil terpisah dan tidak dicampur ke success rate.
 - Ekspor CSV (`/admin.csv`), ringkasan JSON, dan laporan markdown berlabel `DRAFT`.
@@ -218,7 +221,7 @@ Keempat gambar di bawah diambil dari mode demo (`node server.mjs --demo`, protot
 |---|---|
 | ![Identitas](assets/readme/01-identitas.png) | ![Tugas](assets/readme/02-tugas.png) |
 
-| Langkah 3 — kuesioner | Dashboard penguji |
+| Langkah 3 — kuesioner | Dashboard penguji (tab Per Tugas: heatmap & metrik klik) |
 |---|---|
 | ![Kuesioner](assets/readme/03-kuesioner.png) | ![Dashboard admin](assets/readme/04-admin.png) |
 
@@ -258,15 +261,28 @@ Alur sesi:
 
 ### Dashboard `/admin` dan export PDF
 
-- Tiga tab: **Ringkasan** (success rate, waktu, kepuasan, narasi DRAFT, tabel & bar per tugas),
-  **Per Tugas** (sidebar tugas + tabel respons), **Per Partisipan** (master-detail + tombol
-  Sebelumnya/Berikutnya).
+- Tiga tab: **Ringkasan** (success rate, waktu, kepuasan, skor SUS + grade bila
+  `config.kuesioner.jenis` = `"sus"`, narasi DRAFT, tabel & bar per tugas), **Per Tugas**
+  (sidebar tugas, heatmap klik per frame dengan chip frame, metrik first-click & rage-click,
+  tabel respons), **Per Partisipan** (master-detail + tombol Sebelumnya/Berikutnya).
+- **Heatmap klik** menampilkan sebaran klik semua partisipan terpilih di atas gambar frame
+  (hotspot/buntu/meleset/input/tutup-overlay), mengikuti seleksi partisipan; seleksi kosong
+  menampilkan "Pilih minimal satu partisipan".
+- **First-click** = apakah klik pertama tugas mengenai hotspot yang diharapkan (menuju goal di
+  jalur terpendek) beserta rata-rata waktu klik pertama; **rage-click** = 1 klaster bila ≥ 3
+  klik dalam 1 detik pada radius ≤ 40 px frame. Keduanya dihitung per tugas dari sesi terakhir
+  tiap partisipan.
+- **SUS** dihitung dari 10 item (item ganjil positif, genap negatif, skala 1–5): skor 0–100 per
+  partisipan lalu dirata-rata, dengan grade A ≥ 80,3 · B ≥ 68 · C ≥ 51 · D ≥ 38 · F di bawahnya.
+  Kuesioner `baku-7` tetap didukung dan menampilkan pesan SUS nonaktif.
 - Filter **mode sesi** (termasuk "tanpa mode" untuk rekaman lama), **status**, dan kotak cari;
   klik judul kolom tabel respons untuk mengurutkan.
 - Panel **Pilih untuk laporan** menentukan isi PDF: centang partisipan dan tugas yang dipilih
   (default semua). Tombol **Unduh PDF** nonaktif bila salah satu daftar kosong.
 - **Unduh PDF** membuka dialog cetak browser: pilih **Save as PDF**, matikan
-  **Headers and footers** agar footer laporan tidak ganda.
+  **Headers and footers** agar footer laporan tidak ganda. Dokumen cetak memuat tabel metrik
+  klik (first-click & rage-click), skor SUS (bila aktif), dan pratinjau heatmap klik per tugas
+  sebagai gambar PNG.
 - Ringkasan memakai **percobaan terakhir** per kode partisipan (badge `percobaan N`); sesi
   jelajah bebas `BEBAS` ditampilkan terpisah dan tidak dihitung dalam success rate.
 - Di mode publik, dashboard, `/admin.csv`, `/api/summary`, dan `/api/report` hanya terbuka
@@ -280,7 +296,11 @@ Alur sesi:
 |---|---|
 | **Effectiveness** | Persentase tugas berstatus `Berhasil` per tugas, dari seluruh partisipan (default 5) |
 | **Efficiency** | Waktu penyelesaian (detik) dan jumlah langkah per tugas |
-| **Satisfaction** | Rata-rata Likert 1–5 atas 7 pernyataan baku (bisa diubah lewat `config.json`) |
+| **Satisfaction** | Rata-rata Likert 1–5 atas 7 pernyataan baku (bisa diubah lewat `config.json`), atau skor SUS bila kuesioner jenis `sus` |
+| **SUS** | Skor System Usability Scale 0–100 + grade A–F bila `config.kuesioner.jenis` = `"sus"` (10 item) |
+| **First-click** | % klik pertama tugas yang mengenai hotspot benar + rata-rata waktu klik pertama |
+| **Rage-click** | Jumlah klaster ≥ 3 klik dalam 1 detik pada radius ≤ 40 px frame (per partisipan) |
+| **Heatmap klik** | Sebaran koordinat klik per tugas × frame; tampil di `/admin` dan dokumen cetak |
 
 Setiap klik yang tidak mengenai hotspot dicatat dengan `jarak_hotspot_px` dan `kategori_klik`:
 

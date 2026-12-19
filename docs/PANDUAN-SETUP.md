@@ -26,7 +26,8 @@ node -v            # harus v20 atau lebih
 
 Lalu:
 
-1. Salin `templates/kuisioner.json` menjadi bagian `kuesioner` di `config.json` bila ingin
+1. Salin `templates/kuisioner.json` (Likert baku-7) atau `templates/kuisioner-sus.json`
+   (SUS 10 item, `jenis: "sus"`) menjadi bagian `kuesioner` di `config.json` bila ingin
    mengubah pernyataan.
 2. Ekspor frame ke `public/frames/<id>.png` (lebar 1440).
 3. `node tools/build-map.mjs --config config.json --raw tools/raw/<nama>.json`

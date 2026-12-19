@@ -1,6 +1,6 @@
 # fig-usability-testing — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Repo template yang, lewat satu prompt dan bimbingan agen, mengubah prototipe Figma/FigCraft apa pun menjadi sesi usability testing 5 partisipan yang terukur (effectiveness, efficiency, satisfaction) plus ekspor hasil siap disalin ke `Pedoman Evaluasi Usability`.
 
@@ -339,7 +339,7 @@ assert.throws(() => buildMap(figcraftRaw, cfg({ viewBox: { width: 800, height: 6
 
 # FASE 2 — Fitur Bergaya Maze
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Menambah lima pengalaman bergaya Maze ke harness yang sudah ada — input teks asli,
 panel instruksi mengapung, layar penuh, pertanyaan lanjutan per tugas, dan mode sesi
@@ -682,7 +682,7 @@ Yang paling mungkin menggigit pemakai, urut peluang:
 
 # Fase 3 — Akses publik opsional (`--public`)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (Worker 1) atau `superpowers:executing-plans`. Langkah memakai kotak centang (`- [ ]`).
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (Worker 1) atau `superpowers:executing-plans`. Langkah memakai kotak centang (`- [x]`).
 
 **Goal:** Menambah mode `--public` yang memaparkan harness ke internet lewat tunnel Cloudflare, dengan otentikasi dua token (admin & peserta per-slot P1..P5) supaya data partisipan tidak pernah bisa dibaca dari tautan yang beredar.
 
@@ -1931,7 +1931,7 @@ assert.match(js, /LOGO_SVG/);
   export PDF + hint matikan *Headers and footers* browser). Perbarui `.ai/DESIGN.md` (daftar spec
   aditif) + `.ai/APP-FLOW.md` (alur ekspor) + `.ai/TRD.md` (rute `/api/report`).
 - [x] Tulis bukti di `.ai/STATUS.md` (Fase 6). Hapus worktree + branch worker setelah merge.
-- [x] **Jangan** commit/push remote tanpa instruksi pengguna.
+- [x] **Jangan** commit/push remote tanpa instruksi pengguna (dipatuhi: tanpa push).
 
 ### Bukti integrasi (Planner, 2026-12-13)
 
@@ -2053,7 +2053,7 @@ frame pada `<canvas>` (0 dependensi) dan menyematkan PNG hasilnya ke dokumen cet
 - Consumes: —
 - Produces: `heatmapPerTugas(sesi, tugasId)` sesuai Kontrak.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `tests/check-heatmap-logic.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — `tests/check-heatmap-logic.mjs`:
 
 ```js
 import assert from "node:assert/strict";
@@ -2082,8 +2082,8 @@ assert.equal(heatmapPerTugas(bad, "T1")[0].jumlah, 1);    // titik rusak dibuang
 console.log("OK check-heatmap-logic");
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-logic.mjs` (import tak ada / `TypeError`).
-- [ ] **Step 3: Implementasi** — append ke `public/logic.js`:
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-logic.mjs` (import tak ada / `TypeError`).
+- [x] **Step 3: Implementasi** — append ke `public/logic.js`:
 
 ```js
 export function heatmapPerTugas(sesi, tugasId) {
@@ -2104,8 +2104,8 @@ export function heatmapPerTugas(sesi, tugasId) {
 }
 ```
 
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
-- [ ] **Step 5: Commit** — `git add public/logic.js tests/check-heatmap-logic.mjs && git commit -m "feat(heatmap): helper heatmapPerTugas + tes"`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
+- [x] **Step 5: Commit** — `git add public/logic.js tests/check-heatmap-logic.mjs && git commit -m "feat(heatmap): helper heatmapPerTugas + tes"`.
 
 ### Task 7.2: rekam klik di klien + guard `restoreSession` + asersi statis
 
@@ -2116,7 +2116,7 @@ export function heatmapPerTugas(sesi, tugasId) {
 - Produces: setiap klik terekam; record tugas memuat `klik` + `klik_dipotong`; `restoreSession`
   menjamin `tugas[].klik` array.
 
-- [ ] **Step 1: Tulis tes yang gagal** — tambah ke `tests/check-heatmap-logic.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — tambah ke `tests/check-heatmap-logic.mjs`:
 
 ```js
 import { readFileSync } from "node:fs";
@@ -2132,8 +2132,8 @@ assert.deepEqual(lama.tugas[0].klik, []);               // guard: klik dibuat ar
 console.log("OK check-heatmap-logic");
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-logic.mjs`.
-- [ ] **Step 3: Implementasi** —
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-logic.mjs`.
+- [x] **Step 3: Implementasi** —
   - `public/logic.js` — di `restoreSession`, setelah `if (!Array.isArray(session.tugas)) session.tugas = [];`
     tambah: `for (const t of session.tugas) if (t && !Array.isArray(t.klik)) t.klik = [];`
   - `public/app.js`:
@@ -2159,16 +2159,16 @@ console.log("OK check-heatmap-logic");
     - `isiContoh(hotspot)`: di akhir, tambah
       `catatKlik(frameById(session.ui.frameId), { x: hotspot.x + hotspot.w / 2, y: hotspot.y + hotspot.h / 2 }, "input");`
       (tak direkam bila bukan saat tugas aktif — `catatKlik` sudah menolak bila `activeTask()` kosong).
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
   Pastikan `node --check public/app.js` dan `node --check public/logic.js` exit 0.
-- [ ] **Step 5: Commit** — `git add public/app.js public/logic.js tests/check-heatmap-logic.mjs && git commit -m "feat(heatmap): rekam semua klik per tugas + guard restoreSession"`.
+- [x] **Step 5: Commit** — `git add public/app.js public/logic.js tests/check-heatmap-logic.mjs && git commit -m "feat(heatmap): rekam semua klik per tugas + guard restoreSession"`.
 
 ### Task 7.3: verifikasi worktree 1
 
-- [ ] **Step 1:** `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
-- [ ] **Step 2:** `node tests/check.mjs` → `OK check` (regresi: `appSource`/`logicSource` lama tetap lulus).
-- [ ] **Step 3:** `node --check public/app.js` dan `node --check public/logic.js` → exit 0.
-- [ ] **Step 4:** Tulis hasil di blok **Worker 1 (Fase 7)** `.ai/STATUS.md` (worker hanya bloknya).
+- [x] **Step 1:** `node tests/check-heatmap-logic.mjs` → `OK check-heatmap-logic`.
+- [x] **Step 2:** `node tests/check.mjs` → `OK check` (regresi: `appSource`/`logicSource` lama tetap lulus).
+- [x] **Step 3:** `node --check public/app.js` dan `node --check public/logic.js` → exit 0.
+- [x] **Step 4:** Tulis hasil di blok **Worker 1 (Fase 7)** `.ai/STATUS.md` (worker hanya bloknya).
   Commit bila ada perubahan status.
 
 ## Worker 2 — render heatmap di dashboard (`feat/heatmap-tampil`, `wt-7-tampil`)
@@ -2183,7 +2183,7 @@ memeriksa **sumber statis** (`node --check` tak meresolusi import); perilaku nya
 **Interfaces:**
 - Produces: kelas `.heatmap*`; tes statis.
 
-- [ ] **Step 1: Tulis tes yang gagal** — `tests/check-heatmap-admin.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — `tests/check-heatmap-admin.mjs`:
 
 ```js
 import assert from "node:assert/strict";
@@ -2195,14 +2195,14 @@ assert.match(css, /@media print/);
 console.log("OK check-heatmap-admin");
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-admin.mjs`.
-- [ ] **Step 3: Implementasi** — append ke `public/admin.css`: `.heatmap` (blok seksi),
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-admin.mjs`.
+- [x] **Step 3: Implementasi** — append ke `public/admin.css`: `.heatmap` (blok seksi),
   `.heatmap-chip`/`.heatmap-chip.aktif` (tombol pemilih frame), `.heatmap-canvas`
   (`max-width: 100%; height: auto; image-rendering: auto; border: 1px solid …;`),
   `.heatmap-jumlah` (teks angka), `.heatmap-cetak` (gambar pada dokumen cetak).
   Pastikan `@media print` tetap ada dan `.heatmap-cetak` tak tersembunyi saat cetak.
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs`.
-- [ ] **Step 5: Commit** — `git add public/admin.css tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): CSS seksi heatmap dashboard + cetak"`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs`.
+- [x] **Step 5: Commit** — `git add public/admin.css tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): CSS seksi heatmap dashboard + cetak"`.
 
 ### Task 7.5: `admin.js` — muat peta + seksi heatmap pada tab Per Tugas (canvas)
 
@@ -2213,7 +2213,7 @@ console.log("OK check-heatmap-admin");
   `sesiTerakhirPerKode`/`pilihSesi` yang sudah ada.
 - Produces: `state.peta`; seksi `[data-heatmap]` dengan chip + `canvas[data-heatmap-canvas]`.
 
-- [ ] **Step 1: Tulis tes yang gagal** — tambah ke `tests/check-heatmap-admin.mjs`:
+- [x] **Step 1: Tulis tes yang gagal** — tambah ke `tests/check-heatmap-admin.mjs`:
 
 ```js
 const js = readFileSync(new URL("../public/admin.js", import.meta.url), "utf8");
@@ -2229,8 +2229,8 @@ assert.ok(innerHtml.every((v) => v === "LOGO_SVG"), "satu-satunya innerHTML sah:
 console.log("OK check-heatmap-admin");
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-admin.mjs`.
-- [ ] **Step 3: Implementasi** — di `public/admin.js`:
+- [x] **Step 2: Jalankan, pastikan gagal** — `node tests/check-heatmap-admin.mjs`.
+- [x] **Step 3: Implementasi** — di `public/admin.js`:
   - Impor `heatmapPerTugas` dari `./logic.js`.
   - `state.peta = null`; di `muat()`, setelah `state.data = await response.json();` tambah
     `try { state.peta = await (await fetch("/api/prototype", { cache: "no-store" })).json(); } catch { state.peta = null; }`.
@@ -2248,8 +2248,8 @@ console.log("OK check-heatmap-admin");
     Frame terpilih = `state.heatmapFrame` bila ada di `frameList`, else frame dengan `jumlah` terbesar.
   - Panggil `konten.append(seksiHeatmap(item));` di `renderPerTugas` (setelah kartu angka).
   - Frame terpilih tunggal untuk seluruh panel: `state.heatmapFrame`.
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs` + `node --check public/admin.js`.
-- [ ] **Step 5: Commit** — `git add public/admin.js tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): seksi heatmap canvas di tab Per Tugas"`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs` + `node --check public/admin.js`.
+- [x] **Step 5: Commit** — `git add public/admin.js tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): seksi heatmap canvas di tab Per Tugas"`.
 
 ### Task 7.6: `admin.js` — heatmap di dokumen cetak
 
@@ -2259,35 +2259,35 @@ console.log("OK check-heatmap-admin");
 - Consumes: `heatmapPerTugas`, `state.data.records`, `state.seleksi`.
 - Produces: `[data-heatmap-cetak]` berisi `<img>` (dataURL) pada fragmen cetak.
 
-- [ ] **Step 1: Tulis tes yang gagal** — tambah:
+- [x] **Step 1: Tulis tes yang gagal** — tambah:
 
 ```js
 assert.match(js, /data-heatmap-cetak/);
 ```
 
-- [ ] **Step 2: Jalankan, pastikan gagal**.
-- [ ] **Step 3: Implementasi** — di `bangunDokumen`, setelah fragmen `frag` selesai (sebelum `<tfoot>`),
+- [x] **Step 2: Jalankan, pastikan gagal**.
+- [x] **Step 3: Implementasi** — di `bangunDokumen`, setelah fragmen `frag` selesai (sebelum `<tfoot>`),
   tambah seksi "Heatmap klik": untuk tiap `tugas` terpilih (`state.seleksi.tugas`), untuk tiap frame
   dari `heatmapPerTugas(sesi-terpilih, tugas.id)` → buat `canvas` offscreen, `gambarHeatmap(...)`,
   lalu `img.src = canvas.toDataURL("image/png")` di dalam wadah `[data-heatmap-cetak]` (dengan
   caption frame + `n` titik sebagai teks). **Judul: "Heatmap klik (pratinjau)"** dan catatan
   *"Penyematan ke PDF final menyusul."* Bila `state.peta` null → lewati seksi (tanpa crash).
-- [ ] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs` + `node --check public/admin.js`.
-- [ ] **Step 5: Commit** — `git add public/admin.js tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): pratinjau heatmap di dokumen cetak"`.
+- [x] **Step 4: Jalankan, pastikan lulus** — `node tests/check-heatmap-admin.mjs` + `node --check public/admin.js`.
+- [x] **Step 5: Commit** — `git add public/admin.js tests/check-heatmap-admin.mjs && git commit -m "feat(heatmap): pratinjau heatmap di dokumen cetak"`.
 
 ### Task 7.7: verifikasi worktree 2
 
-- [ ] **Step 1:** `node tests/check-heatmap-admin.mjs` → `OK check-heatmap-admin`.
-- [ ] **Step 2:** `node --check public/admin.js` → exit 0.
-- [ ] **Step 3:** Tulis hasil di blok **Worker 2 (Fase 7)** `.ai/STATUS.md`.
+- [x] **Step 1:** `node tests/check-heatmap-admin.mjs` → `OK check-heatmap-admin`.
+- [x] **Step 2:** `node --check public/admin.js` → exit 0.
+- [x] **Step 3:** Tulis hasil di blok **Worker 2 (Fase 7)** `.ai/STATUS.md`.
 
 ## Planner — integrasi, E2E, dokumen
 
-- [ ] Merge worktree 1 (`feat/heatmap-rekam`) lalu worktree 2 (`feat/heatmap-tampil`) ke `master` lokal
+- [x] Merge worktree 1 (`feat/heatmap-rekam`) lalu worktree 2 (`feat/heatmap-tampil`) ke `master` lokal
   (setelah worker melapor + planner review diff).
-- [ ] `node tests/check.mjs`, `node tests/check-map.mjs`, `node tests/check-admin-logic.mjs`,
+- [x] `node tests/check.mjs`, `node tests/check-map.mjs`, `node tests/check-admin-logic.mjs`,
   `node tests/check-heatmap-logic.mjs`, `node tests/check-heatmap-admin.mjs` → semua OK.
-- [ ] `node server.mjs --demo` + Brave headless (CDP): E2E 3 mode —
+- [x] `node server.mjs --demo` + Brave headless (CDP): E2E 3 mode —
   - `expert`/`pemula`: selesaikan ≥1 tugas dengan beberapa klik (termasuk satu klik meleset) →
     tab **Per Tugas** menampilkan seksi heatmap dengan `n>0`; chip frame mengganti gambar; angka
     `[data-heatmap-jumlah]` cocok.
@@ -2296,12 +2296,12 @@ assert.match(js, /data-heatmap-cetak/);
     `src` diawali `data:image/png`; `page.pdf({ format: "A4", printBackground: true })` → buffer
     diawali `%PDF`; dashboard tersembunyi.
   - 0 error konsol. Verifikasi juga **data lama tanpa `klik`** (tanpa crash) dan **titik rusak**.
-- [ ] Regenerasi `assets/readme/04-admin.png` (tampilkan seksi heatmap).
-- [ ] Perbarui `README.md` (bagian dashboard: heatmap klik per tugas) + `docs/PANDUAN-SESI.md`
+- [x] Regenerasi `assets/readme/04-admin.png` (tampilkan seksi heatmap).
+- [x] Perbarui `README.md` (bagian dashboard: heatmap klik per tugas) + `docs/PANDUAN-SESI.md`
   (cara membaca heatmap; catatan MVP: PDF menyusul) + `.ai/DESIGN.md`/`.ai/APP-FLOW.md` bila perlu
   + `.ai/STATUS.md` (Fase 7) + `.ai/IMPLEMENTATION-PLAN.md` (centang task).
-- [ ] Hapus worktree + branch worker setelah verifikasi.
-- [ ] **Jangan** commit/push remote tanpa instruksi pengguna.
+- [x] Hapus worktree + branch worker setelah verifikasi.
+- [x] **Jangan** commit/push remote tanpa instruksi pengguna (dipatuhi: tanpa push).
 
 ## DoD Fase 7
 
@@ -2336,12 +2336,12 @@ dicatat untuk dilanjutkan. Dikerjakan **native oleh Planner** (tanpa worktree/wo
   5/3 klik, kanvas PNG ~75 KB), ganti frame berfungsi, 0 error konsol.
 
 **Ditunda (catat, lanjut nanti):**
-- [ ] **7.6 heatmap di dokumen cetak/PDF** + watermark/footer/pagination. Kritik W2: render cetak
+- [x] **7.6 heatmap di dokumen cetak/PDF** + watermark/footer/pagination. Kritik W2: render cetak
   butuh **preload gambar** (async `img.onload` vs `bangunDokumen` sinkron) + cache dataURL; tanpa itu
   kanvas kosong. Tambah sprite radial + cache demi performa.
-- [ ] A11y lanjutan: `aria-pressed` pada chip, `alt` deskriptif per frame; rekam klik tombol overlay-close.
-- [ ] E2E 3 mode penuh, regenerasi `assets/readme/04-admin.png`, README/PANDUAN-SESI.
-- [ ] (Opsional) heatmap per partisipan di tab Per Partisipan.
+- [x] A11y lanjutan: `aria-pressed` pada chip, `alt` deskriptif per frame; rekam klik tombol overlay-close.
+- [x] E2E 3 mode penuh, regenerasi `assets/readme/04-admin.png`, README/PANDUAN-SESI.
+- [ ] (Opsional, belum dikerjakan) heatmap per partisipan di tab Per Partisipan.
 
 **Catatan:** seleksi partisipan kosong → heatmap menampilkan pesan "Pilih minimal satu", bukan
 "semua" (cegah bocor data); sengaja berbeda dari `pilihSesi([])`=semua.
@@ -2393,49 +2393,49 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
 ### Task 8.1 (Worker 1) — rekam `t`, `target`, `tutup-overlay`
 
 **Files:** Modify `public/app.js`.
-- [ ] Tambah `t` dan `target` di `catatKlik`; teruskan `hotspot.target` dari `clickHotspot`.
-- [ ] Rekam `tutup-overlay` di handler `#overlayClose` (pusat tombol via `toFrameSpace`).
-- [ ] `node --check public/app.js`; jalankan suite yang ada → tetap hijau.
+- [x] Tambah `t` dan `target` di `catatKlik`; teruskan `hotspot.target` dari `clickHotspot`.
+- [x] Rekam `tutup-overlay` di handler `#overlayClose` (pusat tombol via `toFrameSpace`).
+- [x] `node --check public/app.js`; jalankan suite yang ada → tetap hijau.
 
 ### Task 8.2 (Worker 1) — fungsi murni metrik klik + SUS
 
 **Files:** Modify `public/logic.js`; Add `tests/check-fase8-logic.mjs`.
-- [ ] Tulis tes gagal dulu untuk semua kontrak logika di atas (kasus: SUS 100/0/setengah, jawaban
+- [x] Tulis tes gagal dulu untuk semua kontrak logika di atas (kasus: SUS 100/0/setengah, jawaban
   hilang/range salah, grade batas; first-click benar/salah/rekaman lama tanpa target/waktu;
   `targetDiharapkan`; rage 3 cepat = 1, 2 = 0, jeda >1000ms = 0, jarak >40 = 0, 4 klik = 1 klaster).
-- [ ] Implementasi di `public/logic.js`.
-- [ ] Tambah asersi statis `public/app.js`: `t:\s*Date\.now\(\)\s*-\s*active\.mulai_tugas`,
+- [x] Implementasi di `public/logic.js`.
+- [x] Tambah asersi statis `public/app.js`: `t:\s*Date\.now\(\)\s*-\s*active\.mulai_tugas`,
   `hotspot\.target`, `tutup-overlay`, `overlayClose`.
-- [ ] `node tests/check-fase8-logic.mjs` → OK; `node --check public/logic.js`.
+- [x] `node tests/check-fase8-logic.mjs` → OK; `node --check public/logic.js`.
 
 ### Task 8.3 (Worker 1) — template & config SUS
 
 **Files:** Add `templates/kuisioner-sus.json`; Modify `demo/config.json`.
-- [ ] Template `jenis: "sus"`, skala 1–5, instruksi, 10 item `SUS1..SUS10` (ganjil positif, genap negatif,
+- [x] Template `jenis: "sus"`, skala 1–5, instruksi, 10 item `SUS1..SUS10` (ganjil positif, genap negatif,
   pernyataan SUS baku berbahasa Indonesia).
-- [ ] `demo/config.json`: ganti `kuesioner` ke `jenis: "sus"` + 10 item yang sama.
-- [ ] **Jangan** ubah `templates/kuisioner.json` (tetap `baku-7`, diuji `check-map.mjs`).
-- [ ] Tes: `demo/config.json` jenis `sus` + 10 item; template ada + 10 item.
-- [ ] Jalankan `node tests/check.mjs`, `check-map.mjs`, `check-admin-logic.mjs`, `check-heatmap-logic.mjs`,
+- [x] `demo/config.json`: ganti `kuesioner` ke `jenis: "sus"` + 10 item yang sama.
+- [x] **Jangan** ubah `templates/kuisioner.json` (tetap `baku-7`, diuji `check-map.mjs`).
+- [x] Tes: `demo/config.json` jenis `sus` + 10 item; template ada + 10 item.
+- [x] Jalankan `node tests/check.mjs`, `check-map.mjs`, `check-admin-logic.mjs`, `check-heatmap-logic.mjs`,
   `check-fase8-logic.mjs` → semua OK.
-- [ ] Tulis blok **Worker 1 (Fase 8)** di `.ai/STATUS.md` (worktree sendiri; Planner merge).
+- [x] Tulis blok **Worker 1 (Fase 8)** di `.ai/STATUS.md` (worktree sendiri; Planner merge).
 
 ### Task 8.4 (Worker 2) — admin: metrik klik + SUS
 
 **Files:** Modify `public/admin.js`, `public/admin.css`; Add `tests/check-fase8-admin.mjs`.
-- [ ] Impor `firstClickPerTugas, rageClickPerTugas, ringkasSus, targetDiharapkan` dari `./logic.js`.
-- [ ] `state.config = null`; di `muat()` ambil `/api/config` (try/catch → null) bersama `/api/prototype`.
-- [ ] Helper `sesiTerpilih()` = `pilihSesi(sesiTerakhirPerKode(state.data?.records || []), { partisipan: [...state.seleksi.kode] })`;
+- [x] Impor `firstClickPerTugas, rageClickPerTugas, ringkasSus, targetDiharapkan` dari `./logic.js`.
+- [x] `state.config = null`; di `muat()` ambil `/api/config` (try/catch → null) bersama `/api/prototype`.
+- [x] Helper `sesiTerpilih()` = `pilihSesi(sesiTerakhirPerKode(state.data?.records || []), { partisipan: [...state.seleksi.kode] })`;
   `sesiLaporan()` = `pilihSesi(sesiTerakhirPerKode(pilihSesi(state.data?.records || [], { partisipan: [...state.seleksi.kode] })), { tugas: [...state.seleksi.tugas] })`.
-- [ ] Tab **Per Tugas**: setelah `seksiHeatmap(item)` tambah baris metrik (textContent via `el`):
+- [x] Tab **Per Tugas**: setelah `seksiHeatmap(item)` tambah baris metrik (textContent via `el`):
   `[data-metrik-first="<id>"]` → `First-click benar 80% (4/5) · rata 2.3 dtk` (atau
   `First-click: belum ada klik terekam.` / `Pilih minimal satu partisipan.` bila seleksi kosong);
   `[data-metrik-rage="<id>"]` → `Rage-click 2×`. Pakai `targetDiharapkan(state.peta, item)`.
-- [ ] Tab **Ringkasan**: `const sus = ringkasSus(sesi(), state.data?.kuesioner || [], state.config?.kuesioner?.jenis)`.
+- [x] Tab **Ringkasan**: `const sus = ringkasSus(sesi(), state.data?.kuesioner || [], state.config?.kuesioner?.jenis)`.
   Bila `sus.aktif` → kartu/section `[data-sus]`: `[data-sus-skor]` berisi
   `78.5 / 100 · Grade B (Baik)` (atau `Belum ada jawaban lengkap.`) + tabel per partisipan.
   Bila tidak aktif → `<p class="muted" data-sus-nonaktif>` "Skor SUS belum aktif (kuesioner bukan jenis sus)."
-- [ ] **7.6 Heatmap cetak**:
+- [x] **7.6 Heatmap cetak**:
   - `gambarHeatmap` jadi async + cache gambar `muatGambar(url)` (Map url → Promise<Image|null>) dan
     sprite gradien radial 128×128 (canvas offscreen, sekali buat) yang digambar per titik dengan
     `globalCompositeOperation = "lighter"`; `onerror` → latar gelap + titik tetap.
@@ -2449,25 +2449,25 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
     "Heatmap klik (pratinjau)" + catatan "Penyematan ke PDF final menyusul." berisi `<figure>` per
     (tugas, frame): `<img src=dataURL alt="Heatmap klik <tugas> frame <frame> — <n> klik">` +
     `<figcaption>`. Lewati section bila cache kosong.
-- [ ] **Cetak SUS + metrik klik**: di `bangunDokumen` tambah `[data-sus-cetak]` (bila SUS aktif: skor,
+- [x] **Cetak SUS + metrik klik**: di `bangunDokumen` tambah `[data-sus-cetak]` (bila SUS aktif: skor,
   grade, label, tabel Kode/Skor) dan `[data-metrik-cetak]` tabel "Metrik klik per tugas" (Tugas,
   First-click benar, Rata waktu klik pertama, Rage-click) memakai `sesiLaporan()`.
-- [ ] **A11y**: chip `aria-pressed: String(aktif)`; canvas `role: "img"`, `aria-label` deskriptif
+- [x] **A11y**: chip `aria-pressed: String(aktif)`; canvas `role: "img"`, `aria-label` deskriptif
   (`Heatmap klik frame <id> — <n> klik`).
-- [ ] Tes `tests/check-fase8-admin.mjs` **statis saja** (jangan impor fungsi logic baru — worktree 2
+- [x] Tes `tests/check-fase8-admin.mjs` **statis saja** (jangan impor fungsi logic baru — worktree 2
   belum punya merge Worker 1): asersi regex untuk impor 4 fungsi, `data-metrik-first`,
   `data-metrik-rage`, `data-sus-skor`, `data-sus-nonaktif`, `data-sus-cetak`, `data-metrik-cetak`,
   `data-heatmap-cetak`, `aria-pressed`, `aria-label`, `siapkanHeatmapCetak`, `/api/config`,
   `toDataURL("image/png")`; larangan `innerHTML`/`outerHTML`/`eval` sama seperti `check-admin-logic.mjs`;
   `node --check public/admin.js`.
-- [ ] `node tests/check-fase8-admin.mjs` → OK. Tulis blok **Worker 2 (Fase 8)** di `.ai/STATUS.md`.
+- [x] `node tests/check-fase8-admin.mjs` → OK. Tulis blok **Worker 2 (Fase 8)** di `.ai/STATUS.md`.
 
 ### Task 8.5 (Planner) — integrasi, E2E, dokumen
 
-- [ ] Review diff kedua worker; merge `feat/fase8-data` lalu `feat/fase8-admin` ke `master` lokal.
-- [ ] `node tests/check.mjs`, `check-map.mjs`, `check-admin-logic.mjs`, `check-heatmap-logic.mjs`,
+- [x] Review diff kedua worker; merge `feat/fase8-data` lalu `feat/fase8-admin` ke `master` lokal.
+- [x] `node tests/check.mjs`, `check-map.mjs`, `check-admin-logic.mjs`, `check-heatmap-logic.mjs`,
   `check-fase8-logic.mjs`, `check-fase8-admin.mjs` → semua OK; `node --check` app/logic/admin.
-- [ ] E2E Brave headless (CDP, `node server.mjs --demo --port <port>`):
+- [x] E2E Brave headless (CDP, `node server.mjs --demo --port <port>`):
   - expert/pemula: klik meleset + hotspot + 3 klik cepat berdekatan → sesi tersimpan dengan
     `tugas[].klik[].t` & `target`; tab Per Tugas menampilkan heatmap, `[data-metrik-first]` rate benar,
     `[data-metrik-rage]` ≥ 1×; chip frame ganti gambar; `aria-pressed` berubah.
@@ -2477,9 +2477,9 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
     `[data-sus-cetak]`, `[data-metrik-cetak]`; `page.pdf({ format: "A4", printBackground: true })`
     → `%PDF`; dashboard tersembunyi; 0 error konsol.
   - Data lama tanpa `t`/`target`/`klik` + titik rusak (NaN/Infinity) → tanpa crash.
-- [ ] Regenerasi `assets/readme/04-admin.png`; perbarui `README.md`, `docs/PANDUAN-SESI.md`,
+- [x] Regenerasi `assets/readme/04-admin.png`; perbarui `README.md`, `docs/PANDUAN-SESI.md`,
   `.ai/DESIGN.md`/`.ai/APP-FLOW.md` bila perlu, `.ai/STATUS.md`, centang plan ini.
-- [ ] Hapus worktree + branch worker setelah verifikasi. **Jangan** push/commit remote tanpa instruksi.
+- [x] Hapus worktree + branch worker setelah verifikasi. **Jangan** push/commit remote tanpa instruksi.
 
 ## DoD Fase 8
 
@@ -2496,3 +2496,33 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
 5. `templates/kuisioner-sus.json` + `demo/config.json` SUS; `templates/kuisioner.json` (baku-7) utuh.
 6. Tidak ada `innerHTML` data mentah; `server.mjs`/`tools/*` tidak diubah.
 7. README, PANDUAN-SESI, screenshot admin, `.ai/STATUS.md`, plan diperbarui; tanpa klaim usang.
+
+
+### STATUS EKSEKUSI — Fase 8 (Planner, 2026-12-19)
+
+- [x] **8.1–8.3 Worker 1** (`feat/fase8-data`, commit `c41e02e`): `catatKlik` merekam `t` (ms relatif)
+  + `target`; `#overlayClose` → `tutup-overlay`; di `public/logic.js`:
+  `targetDiharapkan`, `firstClickPerTugas`, `rageClickPerTugas` (klaster per partisipan — perbaikan
+  Planner: tak digabung lintas sesi), `skorSus`, `gradeSus`, `ringkasSus` (`grade` string + `label`);
+  `templates/kuisioner-sus.json` + `demo/config.json` jenis `sus` 10 item; `tests/check-fase8-logic.mjs`.
+- [x] **8.4 Worker 2** (`feat/fase8-admin`, commit `a01df5d`): `state.config` via `/api/config`;
+  `seksiMetrikKlik` (`[data-metrik-first]`, `[data-metrik-rage]`); kartu SUS Ringkasan
+  (`[data-sus-skor]` / `[data-sus-nonaktif]`); `gambarHeatmap` async + cache `muatGambar` + sprite
+  128×128 + `siapkanHeatmapCetak()` + `await` di `cetakSekarang()`; cetak `[data-heatmap-cetak]`
+  (img dataURL + alt + figcaption), `[data-sus-cetak]`, `[data-metrik-cetak]`; a11y chip
+  `aria-pressed`, canvas `role="img"` + `aria-label`; `tests/check-fase8-admin.mjs`.
+- [x] **Merge** Planner: `feat/fase8-data` → `feat/fase8-admin` ke `master` lokal (tanpa push);
+  konflik `.ai/STATUS.md` digabung manual.
+- [x] **Suite:** `OK check`, `OK check-map`, `OK check-admin-logic`, `OK check-heatmap-logic`,
+  `OK check-fase8-logic`, `OK check-fase8-admin`; `node --check` app/logic/admin exit 0.
+- [x] **E2E Brave headless** (CDP 9339, `node server.mjs --demo --port 8091`, data seed dikosongkan
+  lalu dipulihkan): P1 expert 3 klik cepat meleset (`t` 68/153/239 ms) + hotspot `target` →
+  `T1` 4 klik; P2 freeroam 3 klik `BEBAS`; `/api/report` memuat `t`/`target`; Ringkasan
+  `75 / 100 · Grade B (Baik)`; Per Tugas `First-click benar 0% (0/1) · rata 0.1 dtk`,
+  `Rage-click 1×`; heatmap 4 klik (3 meleset · 1 hotspot) + `aria-pressed`/`role=img`; cetak:
+  `[data-heatmap-cetak] img[src^="data:image/png"]`, `[data-sus-cetak]`, `[data-metrik-cetak]`,
+  dashboard tersembunyi; `page.pdf` 115.776 byte diawali `%PDF`; 0 error konsol.
+- [x] **7.6 + a11y + overlay-close** tuntas di atas; **dokumen & screenshot:** `README.md`,
+  `docs/PANDUAN-SESI.md`, `.ai/DESIGN.md`, `.ai/APP-FLOW.md`, `.ai/STATUS.md`,
+  `assets/readme/04-admin.png` (tab Per Tugas: heatmap + metrik klik).
+- [x] Worktree `wt-8-data`/`wt-8-admin` + branch dihapus setelah merge; tanpa push remote.

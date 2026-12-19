@@ -444,7 +444,7 @@ Catatan untuk planner E2E:
   `OK check`; E2E admin sintetis (3 halaman PDF 63 KB) `E2E ADMIN OK` — footer `static` di
   `<tfoot>`, watermark `fixed`, 0 error konsol. Data demo P1..P3 dipulihkan setelah uji.
 
-## FASE 7 — Heatmap klik per tugas (Fast MVP, 2026-12-15)
+## FASE 7 — Heatmap klik per tugas (Fast MVP 2026-12-15; sisa dituntaskan di FASE 8)
 
 Arahan pemilik: delivery cepat untuk live demo — fokus "heatmap tampil di `/admin`"; sisa fitur
 dicatat untuk lanjutan. Dikerjakan native oleh Planner, tanpa commit/push.
@@ -465,12 +465,11 @@ dicatat untuk lanjutan. Dikerjakan native oleh Planner, tanpa commit/push.
   8/8 cek PASS — klik terekam `meleset,hotspot`; 2 chip (Frame 3=5, Frame 12=3); kanvas PNG ~75 KB;
   ganti frame 12 → 3 klik; 0 error konsol. Seed `data/demo-results.json` dihapus setelah uji.
 
-### Ditunda (lanjut nanti)
-1. Heatmap di **cetak/PDF** (7.6). Blocker dari kritik W2: `img.onload` async vs `bangunDokumen`
-   sinkron → perlu preload `Image` + cache dataURL; plus sprite gradient untuk performa.
-2. A11y lanjutan (`aria-pressed`, `alt` per frame), rekam klik overlay-close.
-3. E2E 3 mode penuh + regenerasi `assets/readme/04-admin.png` + README/PANDUAN-SESI.
-4. (Opsional) heatmap per partisipan di tab Per Partisipan.
+### Dituntaskan di Fase 8 (2026-12-19)
+1. [x] Heatmap di **cetak/PDF** (7.6) — preload `muatGambar` + cache dataURL + sprite gradien.
+2. [x] A11y lanjutan (`aria-pressed`, `role="img"`/`aria-label`, `alt`), rekam klik overlay-close.
+3. [x] E2E 3 mode (expert/pemula/freeroam) + regenerasi `assets/readme/04-admin.png` + README/PANDUAN-SESI.
+4. [ ] (Opsional, belum) heatmap per partisipan di tab Per Partisipan.
 
 ### Catatan desain
 - Seleksi partisipan kosong → pesan "Pilih minimal satu partisipan" (bukan "semua"), sengaja
@@ -516,3 +515,22 @@ Blokir: nol. Catatan: `firstClickPerTugas` membulatkan `rate` 2 desimal (`round`
 - **Bukti:** `node --check public/admin.js` exit 0; `OK check-fase8-admin`; regresi
   `OK check-admin-logic`, `OK check-heatmap-logic`. Suite `check-fase8-logic.mjs`/E2E dijalankan
   Planner setelah merge Worker 1 (worktree ini belum punya fungsi baru di `public/logic.js`).
+
+## FASE 8 — Planner: integrasi, E2E, dokumen (2026-12-19)
+
+- Merge lokal `feat/fase8-data` + `feat/fase8-admin` ke `master` (tanpa push). Perbaikan Planner
+  pasca-merge: `rageClickPerTugas` mengklaster per sesi (t relatif tiap partisipan; test lintas
+  sesi ditambah) dan `ringkasSus` mengembalikan `grade` string + `label` (bukan objek).
+- Suite hijau: `OK check`, `OK check-map`, `OK check-admin-logic`, `OK check-heatmap-logic`,
+  `OK check-fase8-logic`, `OK check-fase8-admin`; `node --check` app/logic/admin exit 0.
+- E2E Brave headless (CDP 9339, `--demo --port 8091`): P1 expert (3 rage meleset + hotspot
+  bertarget, 5 tugas, SUS netral=50), P2 freeroam (3 klik `BEBAS`, SUS=100). `/api/report`:
+  klik punya `t`+`target`; Ringkasan `75 / 100 · Grade B (Baik)`; Per Tugas
+  `First-click benar 0% (0/1) · rata 0.1 dtk`, `Rage-click 1×`; heatmap 4 klik (3 meleset ·
+  1 hotspot), chip `aria-pressed`, canvas `role=img`+`aria-label`; cetak memuat img heatmap
+  `data:image/png`, `[data-sus-cetak]`, `[data-metrik-cetak]`, dashboard `display:none`;
+  `page.pdf` 115.776 byte `%PDF`; 0 error konsol. `data/demo-results.json` dipulihkan dari backup.
+- Dokumen: `README.md`, `docs/PANDUAN-SESI.md` (bagian "Cara membaca metrik Maze-style"),
+  `.ai/DESIGN.md`, `.ai/APP-FLOW.md`, `assets/readme/04-admin.png` (Per Tugas + heatmap +
+  metrik klik), centang Fase 8 di `.ai/IMPLEMENTATION-PLAN.md`.
+- Worktree `wt-8-data`, `wt-8-admin` + branch `feat/fase8-*` dihapus. Tidak ada commit/push remote.

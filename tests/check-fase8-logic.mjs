@@ -66,6 +66,12 @@ assert.equal(rageClickPerTugas(RG([{ jenis: "hotspot" }, ...cepat(3)]), "T1").to
 // frame berbeda tidak digabung
 const beda = [klik({ frame: 3, t: 0 }), klik({ frame: 4, t: 50 }), klik({ frame: 3, t: 100 })];
 assert.equal(rageClickPerTugas(RG(beda), "T1").total, 0);
+// lintas partisipan tidak digabung (t relatif per sesi)
+const duaSesi = [
+  { kode: "P1", tugas: [{ id: "T1", klik: cepat(2) }] },
+  { kode: "P2", tugas: [{ id: "T1", klik: cepat(2) }] },
+];
+assert.equal(rageClickPerTugas(duaSesi, "T1").total, 0);
 assert.deepEqual(rageClickPerTugas([], "T1"), { total: 0, klaster: [] });
 
 // ---------- SUS ----------
@@ -120,7 +126,8 @@ assert.equal(rs.aktif, true);
 assert.equal(rs.jumlah, 2);
 assert.deepEqual(rs.perPartisipan, [{ kode: "P1", skor: 100 }, { kode: "P2", skor: 75 }]);
 assert.equal(rs.skor, 87.5);
-assert.deepEqual(rs.grade, { grade: "A", label: "Sangat baik" });
+assert.equal(rs.grade, "A");
+assert.equal(rs.label, "Sangat baik");
 assert.equal(ringkasSus(SESI_SUS, ITEMS, "sus").skor, 87.5); // case-insensitive
 const rsKosong = ringkasSus([{ kode: "P1", kuesioner: null }], ITEMS, "sus");
 assert.equal(rsKosong.aktif, true);

@@ -50,9 +50,12 @@ terminal mencetak **dua** tautan per slot — pemula dan jelajah bebas, token sa
 
 Otomatis (masuk `data/results.json`): waktu per tugas, jumlah langkah, jumlah kesalahan +
 koordinat klik yang meleset, `jarak_hotspot_px`, `kategori_klik`, jumlah `navigasi-buntu`, jumlah
-`klik_tanpa_data`, jalur layar, status (`Berhasil`/`Gagal`), `selesai_via`, jawaban Likert,
-komentar, **nilai kolom input** (`input[]`: nama, jenis, terisi, panjang, nilai), **jawaban
-pertanyaan lanjutan** (`follow_up`), mode sesi (`mode_sesi`), dan penanda `jalur_cocok`.
+`klik_tanpa_data`, jalur layar, status (`Berhasil`/`Gagal`), `selesai_via`, jawaban kuesioner
+(Likert atau SUS), komentar, **nilai kolom input** (`input[]`: nama, jenis, terisi, panjang,
+nilai), **jawaban pertanyaan lanjutan** (`follow_up`), mode sesi (`mode_sesi`), penanda
+`jalur_cocok`, dan **daftar klik per tugas** (`klik[]`: `frame`, `x`, `y`, `jenis`, `t` ms
+relatif awal tugas, `target` frame hotspot; dibatasi 1500 klik per tugas dengan penanda
+`klik_dipotong`).
 
 Nilai kolom bertipe `password` **tidak pernah** disimpan (selalu `nilai: null` dan tidak muncul
 di CSV) — pastikan kolom sandi di prototipe memang didaftarkan sebagai `jenis: "password"` di
@@ -86,17 +89,37 @@ menuju jalan buntu, atau layar tanpa hotspot sama sekali).
 ## 5. Setelah semua sesi
 
 1. `http://<ip-lan>:8080/admin` → cek 5 kode muncul, tiap tab terisi.
-2. Tinjau dashboard: tab **Ringkasan** (angka + narasi DRAFT), **Per Tugas** (tabel respons),
-   **Per Partisipan** (detail per peserta). Filter mode/status dan kotak cari membantu memisahkan
-   sesi pilot `BEBAS` dari tugas sungguhan.
+2. Tinjau dashboard: tab **Ringkasan** (angka + skor SUS + narasi DRAFT), **Per Tugas**
+   (heatmap klik per frame, first-click, rage-click, tabel respons), **Per Partisipan** (detail
+   per peserta). Filter mode/status dan kotak cari membantu memisahkan sesi pilot `BEBAS` dari
+   tugas sungguhan.
 3. Pilih subset di panel **Pilih untuk laporan** (default semua), lalu **Unduh PDF** → pilih
    **Save as PDF** dan **matikan Headers and footers** di dialog cetak. Nama berkas otomatis
    `Laporan-Usability-<aplikasi>-<tanggal>`. PDF berisi watermark logo, tautan GitHub, footer
-   `with ♥ Dhiar Harianto`, dan disklaimer DRAFT.
+   `with ♥ Dhiar Harianto`, disklaimer DRAFT, tabel metrik klik, skor SUS (bila aktif), dan
+   pratinjau heatmap klik sebagai gambar.
 4. Tekan `CSV penuh` / `/admin.csv` → simpan sebagai arsip mentah (memuat **semua** percobaan).
 5. Salin `data/results.json` ke tempat aman sebelum server dijalankan ulang untuk keperluan lain.
 6. Baru olah narasi. Semua bagian naratif di `/admin` dan `data/laporan.md` berlabel **DRAFT** —
    wajib kamu edit sebelum masuk laporan.
+
+### Cara membaca metrik Maze-style
+
+- **Heatmap klik** (tab Per Tugas): pilih chip frame untuk melihat sebaran klik partisipan
+  terpilih di frame itu; angka di bawah kanvas memuat `n` klik dan rinciannya (hotspot, buntu,
+  meleset, input, tutup-overlay). Titik menumpuk di satu area = kandidat elemen membingungkan.
+  Seleksi partisipan kosong sengaja menampilkan "Pilih minimal satu partisipan" (bukan semua).
+- **First-click benar** = persentase tugas yang klik pertamanya mengenai hotspot benar (hotspot
+  yang menuju goal pada jalur terpendek); **rata** = rata-rata jeda dari mulai tugas ke klik
+  pertama. Rekaman lama tanpa `target` dianggap benar bila jenisnya hotspot.
+- **Rage-click** = jumlah klaster ≥ 3 klik dalam 1 detik pada radius ≤ 40 px frame (dihitung
+  per partisipan, tidak digabung antarpartisipan). Angka tinggi menandakan frustrasi.
+- **Skor SUS** (tab Ringkasan): aktif bila `config.kuesioner.jenis` = `"sus"` (10 item, skala
+  1–5; template `templates/kuisioner-sus.json`). Item ganjil positif, genap negatif; skor
+  0–100 per partisipan lalu dirata-rata; grade A ≥ 80,3 · B ≥ 68 · C ≥ 51 · D ≥ 38 · F.
+  Kuesioner `baku-7` tetap jalan dan menampilkan "Skor SUS belum aktif".
+- Batas: PDF memuat heatmap sebagai pratinjau gambar; verifikasi tata letak halaman cetak di
+  dialog print sebelum dibagikan.
 
 ## 6. Kalau ada yang aneh
 

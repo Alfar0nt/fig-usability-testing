@@ -13,7 +13,7 @@ prompt dari README
       │                        belum ──> generate 5 dari alur frame
       ├─ Q6 indikator + batasan tiap tugas
       ├─ Q7 peran/persona + aturanPeran
-      ├─ Q8 kuesioner: 7 baku | ubah/tambah/hapus
+      ├─ Q8 kuesioner: 7 baku | SUS 10 item (templates/kuisioner-sus.json) | ubah/tambah/hapus
       ├─ Q9 port + nama berkas hasil
       ├─ Q10 mode sesi default (pemula|expert)
       ├─ Q11 posisi panel instruksi + ciutkan otomatis
@@ -48,13 +48,15 @@ Langkah 1 Identitas  ── kode P1..P5, karakteristik, pengalaman, perangkat te
         ↓
 Langkah 2 Tugas      ── frame TERKUNCI + diredupkan, teks soal selalu terlihat
         ↓ tekan "Mulai Tugas" → timer mulai, klik dihitung
-        setiap klik: hotspot? → navigasi (langkah++)
+        setiap klik direkam: frame, x, y, jenis, t (ms relatif), target
+                     hotspot? → navigasi (langkah++)
                      selain itu → kesalahan + jarak + kategori
                      hotspot target:null → navigasi-buntu
+                     tutup overlay → jenis "tutup-overlay"
         tugas dinilai selesai otomatis (goal tercapai) atau lewat tombol manual
         ulangi untuk T1..T5 (chips progres di topbar)
         ↓
-Langkah 3 Kuesioner  ── grid Likert 1–5 dari config.kuesioner.items (7 baku) + kolom komentar
+Langkah 3 Kuesioner  ── grid Likert 1–5 dari config.kuesioner.items (7 baku atau SUS 10 item) + kolom komentar
         ↓
 Langkah 4 Simpan     ── POST /api/state, tampil ringkasan; kode boleh diulang → percobaan++
 ```
@@ -63,13 +65,15 @@ Langkah 4 Simpan     ── POST /api/state, tampil ringkasan; kode boleh diulan
 
 ```
 /admin                dashboard interaktif:
-                      Ringkasan  — angka + narasi DRAFT + bar per tugas (BEBAS terpisah)
-                      Per Tugas  — sidebar tugas, tabel respons, sort kolom
+                      Ringkasan  — angka + skor SUS + narasi DRAFT + bar per tugas (BEBAS terpisah)
+                      Per Tugas  — sidebar tugas, heatmap klik per frame (chip + canvas),
+                                   first-click & rage-click, tabel respons, sort kolom
                       Per Partisipan — master-detail, percobaan terakhir, BEBAS
                       filter mode/status + cari; pilih subset partisipan × tugas
       ↓ Unduh PDF (window.print → Save as PDF; matikan Headers and footers)
 PDF laporan            watermark logo + tautan GitHub + footer `with ♥ Dhiar Harianto`
-                      + disklaimer DRAFT; hanya partisipan/tugas terpilih
+                      + disklaimer DRAFT + metrik klik + SUS + heatmap PNG (dataURL)
+                      hanya partisipan/tugas terpilih
 /admin.csv            unduhan mentah (semua percobaan)
 data/laporan.md       tabel ringkas + narasi DRAFT + distribusi kategori
 data/summary.json     untuk dibaca agen
