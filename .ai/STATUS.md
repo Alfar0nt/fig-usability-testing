@@ -476,3 +476,29 @@ dicatat untuk lanjutan. Dikerjakan native oleh Planner, tanpa commit/push.
 - Seleksi partisipan kosong → pesan "Pilih minimal satu partisipan" (bukan "semua"), sengaja
   berbeda dari `pilihSesi([])`=semua demi menghindari bocor data.
 - Asumsi: PNG frame seukuran `viewBox` (1440×900) — ditandai komentar di `gambarHeatmap`.
+
+## FASE 8 — SUS + First-click + Rage-click + tuntas Fase 7 (2026-12-19)
+
+### Worker 2 — admin (`feat/fase8-admin`, `wt-8-admin`)
+
+- **Selesai (Task 8.4):**
+  - `public/admin.js`: impor `targetDiharapkan, firstClickPerTugas, rageClickPerTugas, ringkasSus`;
+    `state.config` dari `/api/config` (try/catch → null); helper `sesiTerpilih()` + `sesiLaporan()`.
+  - Tab **Per Tugas**: `seksiMetrikKlik` — `[data-metrik-first="<id>"]` (rate, benar/total, rata dtk;
+    fallback "belum ada klik terekam" / "Pilih minimal satu partisipan.") + `[data-metrik-rage="<id>"]`
+    (`Rage-click N×`); reset `state.heatmapFrame` saat ganti tugas.
+  - Tab **Ringkasan**: section `[data-sus]` + `[data-sus-skor]` + tabel per partisipan bila SUS aktif;
+    bila tidak → `p.muted[data-sus-nonaktif]` "Skor SUS belum aktif (kuesioner bukan jenis sus)."
+  - **7.6 Heatmap cetak**: `gambarHeatmap` async + cache `muatGambar` + sprite gradien 128×128
+    (`lighter`, `onerror` → latar gelap + titik); `siapkanHeatmapCetak()` async dengan
+    `state.heatmapCetak` (`Map tugasId::frame → {dataUrl,jumlah,rinci}`) + signature cache; dipanggil
+    di `muat()`, `pilihanBerubah().then(perbaruiDokumen)`, dan `await` di `cetakSekarang()`.
+    `bangunDokumen` menambah section `[data-heatmap-cetak]` berisi `<figure>` `img[src=dataUrl][alt]`
+    + `figcaption`, plus `[data-sus-cetak]` dan `[data-metrik-cetak]` (pakai `sesiLaporan()`).
+  - **A11y**: chip `aria-pressed`, canvas `role="img"` + `aria-label` deskriptif.
+  - `public/admin.css`: gaya `.metrik-klik`, `.sus`, `.heatmap-cetak-item`, aturan print
+    `break-inside: avoid` untuk figure/tabel SUS/metrik.
+  - `tests/check-fase8-admin.mjs` (statis + `node --check` via spawnSync).
+- **Bukti:** `node --check public/admin.js` exit 0; `OK check-fase8-admin`; regresi
+  `OK check-admin-logic`, `OK check-heatmap-logic`. Suite `check-fase8-logic.mjs`/E2E dijalankan
+  Planner setelah merge Worker 1 (worktree ini belum punya fungsi baru di `public/logic.js`).
