@@ -2526,3 +2526,12 @@ Prasyarat: MVP heatmap Fase 7 sudah di-commit lokal di `master` (tanpa push).
   `docs/PANDUAN-SESI.md`, `.ai/DESIGN.md`, `.ai/APP-FLOW.md`, `.ai/STATUS.md`,
   `assets/readme/04-admin.png` (tab Per Tugas: heatmap + metrik klik).
 - [x] Worktree `wt-8-data`/`wt-8-admin` + branch dihapus setelah merge; tanpa push remote.
+
+## FASE 9 — Live demo statis Cloudflare Pages (2026-12-19)
+
+- [x] **9.1 Branch + generator + shell** (`demo-live` dari `master`, `32ce840`, `b11f41b`): `scripts/build-demo-site.mjs`, `site-src/`, `site/` commit, `tests/check-demo-site.mjs`.
+- [x] **9.2 Shim `/api/*` + localStorage** (`db39b38`, perbaikan `be3ab80` lazy): `site-src/demo-api.js` (`buatDemoFetch`, `buatDemoFetchLazy`, `bacaRecords` filter, `tulisRecords` boolean, POST 507, `gabungSeed` -1), `tests/check-demo-api.mjs`; `/api/report` pakai `computeSummary`.
+- [x] **9.3 Banner/seed/reset/print** (`7dc4c1f`, `9cdb909`): `site-src/demo-notice.js/css`, `demo-seed.json` (D1 75 SUS, D2 100 SUS), `tests/check-demo-seed.mjs`.
+- [x] **9.4 Fix final review** (`08483d9`): POST/gabungSeed gagal tulis → 507/-1 + pesan; filter record valid; `_redirects` `/admin` → `/admin.html` + build/test; docs typo & plan lazy; 9 suite OK + E2E 29 ok 0 error.
+- [x] **9.5 Dokumen & verifikasi** (`ae76cd7`): `docs/LIVE-DEMO.md`, README, plan/spec, `.ai/STATUS.md`; re-review scope bersih (3 minor ditunda: gabungSeed seed invalid, plan snippet stale, test assert build-only).
+- [ ] Push `demo-live` — menunggu instruksi eksplisit pengguna; `master` tidak disentuh. Worktree `wt-demo-live` belum dihapus.
