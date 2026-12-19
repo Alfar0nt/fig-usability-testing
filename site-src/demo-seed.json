@@ -1,1 +1,253 @@
-[]
+[
+  {
+    "kode": "D1",
+    "karakteristik": "Fiktif — mahasiswa, terbiasa aplikasi olahraga",
+    "pengalaman": "Pernah",
+    "perangkat": {
+      "browser": "Chrome 131",
+      "os": "Windows 11",
+      "layar": "1440x900",
+      "ua": "data contoh (fiktif)"
+    },
+    "mulai": "2026-12-10T09:00:00.000Z",
+    "selesai": "2026-12-10T09:03:45.000Z",
+    "percobaan": 1,
+    "mode_sesi": "expert",
+    "ui": { "step": 4, "frameId": 44, "tugasAktif": null, "overlayDari": null },
+    "tugas": [
+      {
+        "id": "T1",
+        "role": "customer",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 18.5,
+        "jumlah_langkah": 1,
+        "jumlah_kesalahan": 3,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [
+          {
+            "layar": "01 Beranda",
+            "frameId": 3,
+            "x": 110,
+            "y": 600,
+            "jarak_hotspot_px": 10,
+            "kategori_klik": "berdekatan"
+          },
+          {
+            "layar": "01 Beranda",
+            "frameId": 3,
+            "x": 110,
+            "y": 600,
+            "jarak_hotspot_px": 10,
+            "kategori_klik": "berdekatan"
+          },
+          {
+            "layar": "01 Beranda",
+            "frameId": 3,
+            "x": 110,
+            "y": 600,
+            "jarak_hotspot_px": 10,
+            "kategori_klik": "berdekatan"
+          }
+        ],
+        "jalur": [3, 12],
+        "kriteria_sukses": "goal",
+        "jalur_diharapkan": [3, 12],
+        "jalur_cocok": true,
+        "input": [],
+        "klik": [
+          { "frame": 3, "x": 110, "y": 600, "jenis": "meleset", "t": 100, "target": null },
+          { "frame": 3, "x": 110, "y": 600, "jenis": "meleset", "t": 200, "target": null },
+          { "frame": 3, "x": 110, "y": 600, "jenis": "meleset", "t": 300, "target": null },
+          { "frame": 3, "x": 280, "y": 592, "jenis": "hotspot", "t": 950, "target": 12 }
+        ],
+        "klik_dipotong": false,
+        "follow_up": {
+          "FU1": "ya",
+          "FU2": 4,
+          "FU3": "Ada CTA di kanan bawah, tapi saya klik tanpa membaca labelnya."
+        }
+      },
+      {
+        "id": "T2",
+        "role": "customer",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 42,
+        "jumlah_langkah": 2,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [3, 79, 43],
+        "kriteria_sukses": "goal",
+        "jalur_diharapkan": [3, 79, 43],
+        "jalur_cocok": true,
+        "input": [],
+        "klik": [
+          { "frame": 3, "x": 1368, "y": 44, "jenis": "hotspot", "t": 800, "target": 79 },
+          { "frame": 79, "x": 720, "y": 512, "jenis": "hotspot", "t": 2600, "target": 43 }
+        ],
+        "klik_dipotong": false,
+        "follow_up": {
+          "FU1": "ya",
+          "FU2": 6,
+          "FU3": "Menu jernih, tetapi saya perlu klik dulu sebelum tahu pilihan."
+        }
+      },
+      {
+        "id": "T3",
+        "role": "customer",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 11,
+        "jumlah_langkah": 1,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [12, 3],
+        "kriteria_sukses": "goal",
+        "jalur_diharapkan": [12, 3],
+        "jalur_cocok": true,
+        "input": [],
+        "klik": [
+          { "frame": 12, "x": 200, "y": 136, "jenis": "hotspot", "t": 1200, "target": 3 }
+        ],
+        "klik_dipotong": false,
+        "follow_up": {
+          "FU1": "ya",
+          "FU2": 7,
+          "FU3": "Tombol kembali jelas di pojok kiri atas."
+        }
+      },
+      {
+        "id": "T4",
+        "role": "customer",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 38,
+        "jumlah_langkah": 1,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [42, 43],
+        "kriteria_sukses": "goal",
+        "jalur_diharapkan": [42, 43],
+        "jalur_cocok": true,
+        "input": [
+          {
+            "nama": "Catatan",
+            "jenis": "teks",
+            "terisi": true,
+            "panjang": 19,
+            "nilai": "Tolong siapkan bola"
+          }
+        ],
+        "klik": [
+          { "frame": 42, "x": 420, "y": 620, "jenis": "input", "t": 1200, "target": null },
+          { "frame": 42, "x": 330, "y": 752, "jenis": "hotspot", "t": 2400, "target": 43 }
+        ],
+        "klik_dipotong": false,
+        "follow_up": {
+          "FU1": "ya",
+          "FU2": 5,
+          "FU3": "Kolom Catatan terasa sempit untuk catatan panjang."
+        }
+      },
+      {
+        "id": "T5",
+        "role": "customer",
+        "status": "Berhasil",
+        "selesai_via": "goal",
+        "waktu_detik": 15,
+        "jumlah_langkah": 1,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [43, 3],
+        "kriteria_sukses": "goal",
+        "jalur_diharapkan": [43, 3],
+        "jalur_cocok": true,
+        "input": [],
+        "klik": [
+          { "frame": 43, "x": 580, "y": 784, "jenis": "hotspot", "t": 1800, "target": 3 }
+        ],
+        "klik_dipotong": false,
+        "follow_up": {
+          "FU1": "ya",
+          "FU2": 6,
+          "FU3": "Opsi batal ada di samping tombol bayar, mudah ditemukan."
+        }
+      }
+    ],
+    "kuesioner": {
+      "SUS1": 4,
+      "SUS2": 2,
+      "SUS3": 4,
+      "SUS4": 1,
+      "SUS5": 4,
+      "SUS6": 2,
+      "SUS7": 4,
+      "SUS8": 2,
+      "SUS9": 4,
+      "SUS10": 3
+    },
+    "komentar": "Fiktif: klik CTA tanpa membaca label di T1, lalu menyelesaikan tugas dengan cepat.",
+    "bantuan": { "sorotKlik": false, "sorotKlikKali": 0 }
+  },
+  {
+    "kode": "D2",
+    "karakteristik": "Fiktif — pengunjung baru, tidak pernah memakai aplikasi",
+    "pengalaman": "Belum Pernah",
+    "perangkat": {
+      "browser": "Brave 1.62",
+      "os": "Linux",
+      "layar": "1366x768",
+      "ua": "data contoh (fiktif)"
+    },
+    "mulai": "2026-12-10T09:30:00.000Z",
+    "selesai": "2026-12-10T09:33:12.500Z",
+    "percobaan": 1,
+    "mode_sesi": "freeroam",
+    "ui": { "step": 4, "frameId": 13, "tugasAktif": null, "overlayDari": null },
+    "tugas": [
+      {
+        "id": "BEBAS",
+        "role": "-",
+        "status": "Bebas",
+        "waktu_detik": 192.5,
+        "jumlah_langkah": 2,
+        "jumlah_kesalahan": 0,
+        "jumlah_navigasi_buntu": 0,
+        "jumlah_klik_tanpa_data": 0,
+        "kesalahan_hambatan": [],
+        "jalur": [3, 12, 13],
+        "kriteria_sukses": null,
+        "input": [],
+        "klik": [
+          { "frame": 3, "x": 280, "y": 592, "jenis": "hotspot", "t": 4200, "target": 12 },
+          { "frame": 12, "x": 300, "y": 410, "jenis": "hotspot", "t": 18600, "target": 13 }
+        ],
+        "klik_dipotong": false
+      }
+    ],
+    "kuesioner": {
+      "SUS1": 5,
+      "SUS2": 1,
+      "SUS3": 5,
+      "SUS4": 1,
+      "SUS5": 5,
+      "SUS6": 1,
+      "SUS7": 5,
+      "SUS8": 1,
+      "SUS9": 5,
+      "SUS10": 1
+    },
+    "komentar": "Fiktif: jelajah bebas tanpa tugas dan tanpa batas waktu.",
+    "bantuan": { "sorotKlik": false, "sorotKlikKali": 0 }
+  }
+]
