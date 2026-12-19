@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usability Test</title>
+  <meta name="description" content="Harness usability testing prototipe Figma/FigCraft">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/public/style.css">
+  <link rel="stylesheet" href="/public/demo-notice.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-line1">
+      <strong id="appName">Memuat aplikasi…</strong>
+      <span class="spacer"></span>
+      <span id="chips" class="chips" aria-label="Progres tugas"></span>
+      <span id="timer" class="timer">00:00.0</span>
+      <button id="btnSorot" type="button" class="ghost" aria-pressed="false">Sorot area klik</button>
+    </div>
+    <div class="topbar-line2">
+      <p id="staticHint" class="static-hint"></p>
+      <div class="task-actions">
+        <button id="btnBerhasil" type="button">Tugas Berhasil</button>
+        <button id="btnGagal" type="button">Gagal</button>
+        <button id="btnSelesaiJelajah" type="button" hidden>Selesai menjelajah</button>
+        <ul id="taskstatus" class="taskstatus" aria-label="Status tugas"></ul>
+      </div>
+    </div>
+  </header>
+  <section id="kartuMisi" class="lembar" role="dialog" aria-modal="true" aria-labelledby="kartuMisiJudul" hidden>
+    <p id="kartuMisiProgress" class="progress"></p>
+    <h2 id="kartuMisiJudul"></h2>
+    <p id="skenario" class="skenario">Menyiapkan tugas…</p>
+    <p id="kartuMisiMeta" class="meta-instruksi"></p>
+    <div class="lembar-aksi">
+      <button id="btnMulai" type="button" class="primary">Mulai</button>
+      <button id="btnLanjutKuesioner" type="button" class="primary" hidden>Lanjut ke Kuesioner</button>
+    </div>
+  </section>
+  <aside id="dockPil" class="dock" aria-label="Instruksi tugas" hidden>
+    <div class="dock-isi">
+      <p id="skenarioDock" class="skenario"></p>
+      <p class="meta-instruksi"><span id="roleBadge" class="badge"></span><span id="progress" class="progress"></span></p>
+    </div>
+    <div class="dock-aksi"><button id="btnDock" type="button" class="ghost" aria-expanded="true">Sembunyikan instruksi</button></div>
+  </aside>
+  <p id="srStatus" role="status" class="sr-only"></p>
+  <p id="scaleNotice" class="notice" role="status" hidden>Tampilan diperkecil agar muat. Gunakan zoom browser bila perlu.</p>
+  <main id="app">
+    <section data-step="1" class="panel">
+      <h1 id="formTitle">Identitas partisipan</h1>
+      <p id="formIntro"></p>
+      <form id="formIdentitas" novalidate>
+        <label>Kode partisipan <input id="kode" required autocomplete="off"></label>
+        <p id="kodeHint" class="muted"></p>
+        <label>Karakteristik <textarea id="karakteristik" rows="2" required></textarea></label>
+        <fieldset>
+          <legend>Pengalaman dengan aplikasi serupa</legend>
+          <label><input type="radio" name="pengalaman" value="Pernah" required> Pernah</label>
+          <label><input type="radio" name="pengalaman" value="Belum Pernah"> Belum pernah</label>
+        </fieldset>
+        <details>
+          <summary>Perangkat terdeteksi</summary>
+          <label>Browser <input id="perangkatBrowser"></label>
+          <label>OS <input id="perangkatOs"></label>
+          <label>Layar <input id="perangkatLayar"></label>
+        </details>
+        <p id="identitasError" class="error" hidden></p>
+        <button type="submit" class="primary">Lanjut ke tugas</button>
+      </form>
+    </section>
+
+    <section data-step="2" class="testing" hidden>
+      <div id="viewport" class="viewport">
+        <div id="stage" class="stage is-locked">
+          <img id="frameImg" alt="" draggable="false">
+          <div id="hotspots" class="hotspots"></div>
+          <div id="inputLayer" class="input-layer"></div>
+          <div id="overlayWrap" class="overlay-wrap" hidden>
+            <button id="overlayClose" type="button" class="overlay-close">Tutup overlay</button>
+          </div>
+        </div>
+      </div>
+      <p id="hintFrame" class="hint-frame" hidden></p>
+    </section>
+
+    <section data-step="3" class="panel lembar" hidden>
+      <h1>Kuesioner</h1>
+      <p id="instruksiSkala"></p>
+      <div id="likert"></div>
+      <label>Komentar bebas <textarea id="komentar" rows="3"></textarea></label>
+      <p id="kuesionerError" class="error" hidden></p>
+      <button id="btnKirim" type="button" class="primary">Kirim jawaban</button>
+    </section>
+
+    <section data-step="4" class="panel" hidden>
+      <h1>Selesai</h1>
+      <p id="hasil"></p>
+      <button id="btnBaru" type="button">Mulai sesi baru</button>
+    </section>
+  </main>
+  <div id="followUpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="followUpTitle" hidden>
+    <div class="modal-card lembar">
+      <h2 id="followUpTitle">Pertanyaan lanjutan</h2>
+      <p class="modal-intro">Jawab singkat untuk menutup tugas ini.</p>
+      <div id="followUpBody"></div>
+      <p id="followUpError" class="error" hidden>Jawab semua pertanyaan wajib sebelum lanjut.</p>
+      <button id="btnFollowUpLanjut" type="button" class="primary">Lanjut</button>
+    </div>
+  </div>
+  <script type="module" src="/public/demo-api.js"></script>
+  <script type="module" src="/public/demo-notice.js"></script>
+  <script type="module" src="/public/app.js"></script>
+</body>
+</html>

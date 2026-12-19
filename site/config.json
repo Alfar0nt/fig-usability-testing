@@ -1,0 +1,60 @@
+{
+  "aplikasi": "Demo Futsal",
+  "deskripsi": "Prototipe 6 frame + 1 overlay untuk mode demo dan screenshot README.",
+  "sumber": { "jenis": "figcraft", "link": "demo", "halaman": "Demo Futsal", "pageId": 2 },
+  "mcp": { "tersedia": true, "nama": "figcraft" },
+  "viewBox": { "width": 1440, "height": 900 },
+  "partisipan": { "jumlah": 5, "prefixKode": "P" },
+  "peran": ["customer"],
+  "aturanPeran": {
+    "01": "customer",
+    "02": "customer",
+    "03": "customer",
+    "04": "customer",
+    "05": "customer",
+    "06": "customer",
+    "07": "customer"
+  },
+  "publik": { "ingin": false, "sumber": "cloudflared" },
+  "aturanInput": [
+    { "cocok": "catatan", "label": "Catatan", "jenis": "teks", "nilaiContoh": "Tolong siapkan bola" }
+  ],
+  "followUp": [
+    { "kode": "FU1", "jenis": "ya-tidak", "pertanyaan": "Apakah kamu berhasil menyelesaikan tugas ini?" },
+    { "kode": "FU2", "jenis": "skala", "min": 1, "max": 7, "label": { "1": "Sangat sulit", "7": "Sangat mudah" }, "pertanyaan": "Seberapa mudah tugas ini?" },
+    { "kode": "FU3", "jenis": "teks", "pertanyaan": "Apa yang membuatnya sulit?" }
+  ],
+  "tugas": {
+    "jumlah": 5,
+    "sumber": "manual",
+    "items": [
+      { "id": "T1", "role": "customer", "start": "01 Beranda", "goal": "02 Cari Lapangan",
+        "skenario": "Dari beranda, buka daftar lapangan.", "indikator": "Halaman daftar lapangan terbuka.", "batasan": "Tanpa lewat menu." },
+      { "id": "T2", "role": "customer", "start": "01 Beranda", "goal": "05 Pembayaran",
+        "skenario": "Buka menu, pilih Pembayaran, lalu selesaikan sampai halaman pembayaran.", "indikator": "Halaman pembayaran terbuka.", "batasan": "Lewat menu (overlay), satu percobaan." },
+      { "id": "T3", "role": "customer", "start": "02 Cari Lapangan", "goal": "01 Beranda",
+        "skenario": "Kembali ke beranda dari daftar lapangan.", "indikator": "Beranda tampil kembali.", "batasan": "Tanpa mengubah filter." },
+      { "id": "T4", "role": "customer", "start": "04 Form Booking", "goal": "05 Pembayaran",
+        "skenario": "Isi kolom Catatan, lalu lanjut ke pembayaran.", "indikator": "Kolom Catatan terisi dan halaman pembayaran terbuka.", "batasan": "Catatan diisi sebelum menekan Lanjut." },
+      { "id": "T5", "role": "customer", "start": "05 Pembayaran", "goal": "01 Beranda",
+        "skenario": "Batalkan pembayaran dan kembali ke beranda.", "indikator": "Beranda tampil kembali.", "batasan": "Tanpa menekan Bayar." }
+    ]
+  },
+  "kuesioner": {
+    "jenis": "sus",
+    "instruksi": "Beri nilai 1 (sangat tidak setuju) sampai 5 (sangat setuju) untuk setiap pernyataan tentang sistem yang baru Anda gunakan.",
+    "items": [
+      { "kode": "SUS1", "pernyataan": "Saya berpikir akan sering menggunakan sistem ini." },
+      { "kode": "SUS2", "pernyataan": "Saya merasa sistem ini terlalu rumit." },
+      { "kode": "SUS3", "pernyataan": "Saya merasa sistem ini mudah digunakan." },
+      { "kode": "SUS4", "pernyataan": "Saya membutuhkan bantuan orang teknis untuk dapat menggunakan sistem ini." },
+      { "kode": "SUS5", "pernyataan": "Saya merasa fitur-fitur sistem ini berjalan sebagaimana mestinya." },
+      { "kode": "SUS6", "pernyataan": "Saya merasa terlalu banyak hal yang tidak konsisten pada sistem ini." },
+      { "kode": "SUS7", "pernyataan": "Saya membayangkan kebanyakan orang akan cepat memahami cara menggunakan sistem ini." },
+      { "kode": "SUS8", "pernyataan": "Saya merasa sistem ini sangat membingungkan untuk digunakan." },
+      { "kode": "SUS9", "pernyataan": "Saya merasa percaya diri menggunakan sistem ini." },
+      { "kode": "SUS10", "pernyataan": "Saya perlu mempelajari banyak hal terlebih dahulu sebelum bisa menggunakan sistem ini." }
+    ]
+  },
+  "server": { "port": 8080, "hasil": "data/demo-results.json", "direktoriPrototipe": "demo" }
+}
