@@ -534,3 +534,24 @@ Blokir: nol. Catatan: `firstClickPerTugas` membulatkan `rate` 2 desimal (`round`
   `.ai/DESIGN.md`, `.ai/APP-FLOW.md`, `assets/readme/04-admin.png` (Per Tugas + heatmap +
   metrik klik), centang Fase 8 di `.ai/IMPLEMENTATION-PLAN.md`.
 - Worktree `wt-8-data`, `wt-8-admin` + branch `feat/fase8-*` dihapus. Tidak ada commit/push remote.
+
+## FASE 9 — Live demo statis (Planner, 2026-12-19)
+
+- Branch `demo-live` (dari `master`, tanpa memodifikasi `master`); generator
+  `scripts/build-demo-site.mjs` → `site/` (commit), `site-src/` (shim, banner, seed, shell).
+- Shim `fetch` `/api/*` + localStorage (`demo-api.js`): `/api/config`, `/api/prototype`,
+  `/api/whoami`, `/api/state` GET/POST, `/api/report` (computeSummary di browser). E2E pertama
+  menemukan top-level await menunda pemasangan shim sebelum `app.js` → perbaikan
+  `buatDemoFetchLazy` (pasang sync, aset dimuat saat pertama `/api/*`); test lazy ditambah.
+- Banner MODE DEMO + `localStorage`, panel admin "Isi data contoh"/"Reset data demo"
+  (dedupe `kode+mulai`), seed fiktif D1 expert 75 SUS / D2 freeroam 100 SUS, footer cetak
+  "DEMO — data lokal browser", `/admin.csv` disembunyikan.
+- Dokumen: `docs/LIVE-DEMO.md`, README (bagian Live demo), `docs/superpowers/plans/...`,
+  spec `docs/specs/2026-12-19-live-demo-statis-design.md`.
+- Verifikasi: 9 suite hijau (`check`, `check-map`, `check-admin-logic`, `check-heatmap-logic`,
+  `check-fase8-logic`, `check-fase8-admin`, `check-demo-site`, `check-demo-api`,
+  `check-demo-seed`); `node --check` 3 file demo OK; E2E Brave headless CDP 9340 (static
+  server 8092): P1 expert 5 tugas + SUS → `/admin.html`, seed 3 record (idempoten),
+  SUS/heatmap terisi, `/admin.csv` tersembunyi, footer cetak DEMO, PDF 279.517 byte `%PDF`,
+  0 error konsol, reset kosong. Perbaikan shim re-build + suite OK.
+- Belum push; `master` tidak disentuh. Worktree `wt-demo-live` dipakai untuk seluruh Fase 9.

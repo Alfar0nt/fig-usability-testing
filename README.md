@@ -161,6 +161,15 @@ powershell -ExecutionPolicy Bypass -File scripts/allow-port.ps1 -Port 8080
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
+### Live demo statis (Cloudflare Pages)
+
+Demo publik statis ada di branch `demo-live`, bukan `master`. Siapkan dengan `site/` yang
+sudah di-commit; deploy Cloudflare Pages dengan build command kosong dan output directory
+`site`, lalu custom domain `demo-fig-ut.dhiarharianto.work`. Semua data peserta di
+`localStorage` browser (tanpa backend/token); dashboard admin bisa diisi data contoh dan
+di-reset dari browser. Lihat [docs/LIVE-DEMO.md](docs/LIVE-DEMO.md) untuk arsitektur, build,
+deploy, dan batasan.
+
 ## Akses publik (opsional)
 
 Kalau peserta tidak bisa berada di Wi-Fi yang sama, penguji bisa membuka harness ke internet
